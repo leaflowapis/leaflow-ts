@@ -923,14 +923,6 @@ export type SubnetId = string;
 export type InstanceNetworkInterfaceId = string;
 
 /**
- * Compute OperationLog TypeID. UUID text is not accepted.
- * @minLength 39
- * @maxLength 39
- * @pattern ^operationlog_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
- */
-export type OperationLogId = string;
-
-/**
  * Compute VirtualPrivateCloudPeering TypeID. UUID text is not accepted.
  * @minLength 37
  * @maxLength 37
@@ -2157,71 +2149,6 @@ export interface CreateNetworkInterfaceAddressRequestBody {
 
 export interface NetworkInterfaceAttachmentList {
   items: NetworkInterfaceAttachment[];
-  pagination: OffsetPagination;
-}
-
-/**
- * `user` when a user of the project initiated the operation, `platform` when the platform performed it.
- */
-export type OperationLogResourceActorType =
-  (typeof OperationLogResourceActorType)[keyof typeof OperationLogResourceActorType];
-
-export const OperationLogResourceActorType = {
-  user: "user",
-  platform: "platform",
-} as const;
-
-/**
- * Path and query parameters of the request. Fields such as passwords are redacted
- */
-export type OperationLogResourcePayload = { [key: string]: unknown };
-
-/**
- * `succeeded` means the operation took effect. `rejected` means it was refused with a 4xx the caller can act on, such as a validation failure, a conflict or an exhausted quota. `failed` means the platform failed to carry it out (5xx).
- */
-export type OperationLogResourceOutcome =
-  (typeof OperationLogResourceOutcome)[keyof typeof OperationLogResourceOutcome];
-
-export const OperationLogResourceOutcome = {
-  succeeded: "succeeded",
-  rejected: "rejected",
-  failed: "failed",
-} as const;
-
-export interface OperationLogResource {
-  /** Name of the operation; matches the operation id of the endpoint */
-  action: string;
-  /**
-   * The user who initiated the operation. Null when `actor_type` is `platform`
-   * @nullable
-   */
-  user_id: string | null;
-  /**
-   * Display name of the user recorded when the operation occurred. Null when `actor_type` is `platform` or when no name was recorded; empty string when the account had no display name.
-   * @nullable
-   */
-  user_name: string | null;
-  /** `user` when a user of the project initiated the operation, `platform` when the platform performed it. */
-  actor_type: OperationLogResourceActorType;
-  created_at: string;
-  /**
-   * Brief reason for the failure; null when `outcome` is `succeeded`
-   * @nullable
-   */
-  failure: string | null;
-  id: OperationLogId;
-  /** Path and query parameters of the request. Fields such as passwords are redacted */
-  payload: OperationLogResourcePayload;
-  region_id: RegionId | null;
-  /** Empty for create operations: the id of the new resource is in the response, not in the request path */
-  subject_id: string;
-  subject_type: string;
-  /** `succeeded` means the operation took effect. `rejected` means it was refused with a 4xx the caller can act on, such as a validation failure, a conflict or an exhausted quota. `failed` means the platform failed to carry it out (5xx). */
-  outcome: OperationLogResourceOutcome;
-}
-
-export interface OperationLogListResponseBody {
-  items: OperationLogResource[];
   pagination: OffsetPagination;
 }
 
@@ -3946,26 +3873,6 @@ export type ListLaunchTemplateVersionsParams = {
 };
 
 export type ListNetworkInterfacesParams = {
-  /**
-   * 1-based page number. Defaults to 1.
-   * @minimum 1
-   * @maximum 2147483647
-   */
-  page?: number;
-  /**
-   * Items per page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  page_size?: number;
-};
-
-export type ListOperationLogsParams = {
-  /**
-   * Return a single kind of operation; the value matches the operation id of the endpoint
-   * @maxLength 64
-   */
-  action?: string;
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1

@@ -113,7 +113,6 @@ import type {
   ListLaunchTemplateVersionsParams,
   ListLaunchTemplatesParams,
   ListNetworkInterfacesParams,
-  ListOperationLogsParams,
   ListPrivateImagesParams,
   ListPublicImagesParams,
   ListQuotasParams,
@@ -135,9 +134,6 @@ import type {
   NetworkInterfaceId,
   NetworkInterfaceListResponseBody,
   NewLaunchTemplateVersion,
-  OperationLogId,
-  OperationLogListResponseBody,
-  OperationLogResource,
   PasswordChoice,
   PrivateImageListResponseBody,
   PrivateImageResource,
@@ -3939,112 +3935,6 @@ export const deleteNetworkInterfaceAddress = async (
     status: res.status,
     headers: res.headers,
   } as deleteNetworkInterfaceAddressResponse;
-};
-
-export type listOperationLogsResponse200 = {
-  data: OperationLogListResponseBody;
-  status: 200;
-};
-
-export type listOperationLogsResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listOperationLogsResponseSuccess = listOperationLogsResponse200 & {
-  headers: Headers;
-};
-export type listOperationLogsResponseError = listOperationLogsResponseDefault & {
-  headers: Headers;
-};
-
-export type listOperationLogsResponse =
-  | listOperationLogsResponseSuccess
-  | listOperationLogsResponseError;
-
-export const getListOperationLogsUrl = (params?: ListOperationLogsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/operation-logs?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/operation-logs`;
-};
-
-/**
- * Records every write operation in the project: who performed it, when, on what, and its outcome. Read operations are not recorded.
- *
- * Operations performed by the platform have `actor_type` set to `platform`, with `user_id` and `user_name` set to null.
- *
- * Fields such as passwords are replaced with a placeholder as the record is written and never appear in `payload`.
- * @summary List the operation log of the project
- */
-export const listOperationLogs = async (
-  params?: ListOperationLogsParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listOperationLogsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListOperationLogsUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listOperationLogsResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listOperationLogsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listOperationLogsResponse;
-};
-
-export type getOperationLogResponse200 = {
-  data: OperationLogResource;
-  status: 200;
-};
-
-export type getOperationLogResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type getOperationLogResponseSuccess = getOperationLogResponse200 & {
-  headers: Headers;
-};
-export type getOperationLogResponseError = getOperationLogResponseDefault & {
-  headers: Headers;
-};
-
-export type getOperationLogResponse = getOperationLogResponseSuccess | getOperationLogResponseError;
-
-export const getGetOperationLogUrl = (operationLogId: OperationLogId) => {
-  return `https://compute.leaflow.cloud/api/v2/operation-logs/${encodeURIComponent(String(operationLogId))}`;
-};
-
-/**
- * Returns one entry of the project's operation log.
- * @summary Retrieve an operation log entry
- */
-export const getOperationLog = async (
-  operationLogId: OperationLogId,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<getOperationLogResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetOperationLogUrl(operationLogId), {
-    ...options,
-    method: "GET",
-  });
-  const data: getOperationLogResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as getOperationLogResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getOperationLogResponse;
 };
 
 export type listPrivateImagesResponse200 = {

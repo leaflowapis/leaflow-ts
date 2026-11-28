@@ -1828,64 +1828,6 @@ export const DeleteNetworkInterfaceAddressParams = zod.strictObject({
 });
 
 /**
- * Records every write operation in the project: who performed it, when, on what, and its outcome. Read operations are not recorded.
- *
- * Operations performed by the platform have `actor_type` set to `platform`, with `user_id` and `user_name` set to null.
- *
- * Fields such as passwords are replaced with a placeholder as the record is written and never appear in `payload`.
- * @summary List the operation log of the project
- */
-export const listOperationLogsQueryActionMax = 64;
-
-export const listOperationLogsQueryPageDefault = 1;
-export const listOperationLogsQueryPageMax = 2147483647;
-
-export const listOperationLogsQueryPageSizeDefault = 50;
-export const listOperationLogsQueryPageSizeMax = 200;
-
-export const ListOperationLogsQueryParams = zod.strictObject({
-  action: zod
-    .string()
-    .max(listOperationLogsQueryActionMax)
-    .optional()
-    .describe(
-      "Return a single kind of operation; the value matches the operation id of the endpoint",
-    ),
-  page: zod
-    .int()
-    .min(1)
-    .max(listOperationLogsQueryPageMax)
-    .default(listOperationLogsQueryPageDefault)
-    .describe("1-based page number. Defaults to 1."),
-  page_size: zod
-    .int()
-    .min(1)
-    .max(listOperationLogsQueryPageSizeMax)
-    .default(listOperationLogsQueryPageSizeDefault)
-    .describe("Items per page. Defaults to 50; at most 200."),
-});
-
-/**
- * Returns one entry of the project's operation log.
- * @summary Retrieve an operation log entry
- */
-export const getOperationLogPathOperationLogIdMin = 39;
-export const getOperationLogPathOperationLogIdMax = 39;
-
-export const getOperationLogPathOperationLogIdRegExp = new RegExp(
-  "^operationlog_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
-);
-
-export const GetOperationLogParams = zod.strictObject({
-  operationLogId: zod
-    .string()
-    .min(getOperationLogPathOperationLogIdMin)
-    .max(getOperationLogPathOperationLogIdMax)
-    .regex(getOperationLogPathOperationLogIdRegExp)
-    .describe("Compute OperationLog TypeID. UUID text is not accepted."),
-});
-
-/**
  * Lists the private images of this project, newest first, in every status: including while a capture is in progress and after it failed. Private images of other projects are never listed.
  *
  * A private image is usable only by the project that captured it from one of its instances. Its storage is metered by the hour on a subscription of the project.
