@@ -1642,27 +1642,12 @@ export const DocumentFormat = {
   text: "text",
 } as const;
 
-/**
- * Actionable plan lifecycle status (`draft`, `approved`, `executing`, `completed`, `archived`).
- * Null on ordinary shared documents and structured data assets that do not track execution status.
- */
-export type DocumentStatus = (typeof DocumentStatus)[keyof typeof DocumentStatus];
-
-export const DocumentStatus = {
-  draft: "draft",
-  approved: "approved",
-  executing: "executing",
-  completed: "completed",
-  archived: "archived",
-} as const;
-
 export interface DocumentRefResource {
   documentId: string;
   /** @nullable */
   slug: string | null;
   title: string;
   format: DocumentFormat;
-  status: DocumentStatus | null;
   /** @minimum 1 */
   revision: number;
 }
@@ -1897,7 +1882,6 @@ export interface DocumentResource {
   title: string;
   summary: string;
   format: DocumentFormat;
-  status: DocumentStatus | null;
   content: string;
   contentHash: string;
   tags: string[];
@@ -2433,7 +2417,6 @@ export interface DocumentSummaryResource {
   title: string;
   summary: string;
   format: DocumentFormat;
-  status: DocumentStatus | null;
   /**
    * Optional first inline image URL extracted from the document body for card cover thumbnails.
    * @nullable
@@ -2485,7 +2468,6 @@ export interface CreateDocumentRequestBody {
   /** @maxLength 500 */
   summary?: string;
   format?: DocumentFormat;
-  status?: DocumentStatus | null;
   /** @maxLength 524288 */
   content?: string;
   /**
@@ -2517,7 +2499,6 @@ export interface UpdateDocumentRequestBody {
   title?: string;
   /** @maxLength 500 */
   summary?: string;
-  status?: DocumentStatus | null;
   /** @maxLength 524288 */
   content?: string;
   /**
@@ -2537,9 +2518,6 @@ export interface SearchDocumentsRequestBody {
    */
   ids?: string[];
   format?: DocumentFormat;
-  status?: DocumentStatus;
-  /** When `true`, returns only actionable plan documents (`status IS NOT NULL`); when `false`, returns only ordinary documents (`status IS NULL`). */
-  hasStatus?: boolean;
   /** @maxLength 64 */
   sourceThreadId?: string;
   /**

@@ -28,7 +28,6 @@
  */
 import * as zod from "zod";
 import { DocumentFormat } from "./documentFormat.zod.js";
-import { DocumentStatus } from "./documentStatus.zod.js";
 
 export const searchDocumentsRequestBodyIdsMax = 200;
 
@@ -48,13 +47,6 @@ export const searchDocumentsRequestBodyLimitMax = 200;
 export const SearchDocumentsRequestBody = zod.strictObject({
   ids: zod.array(zod.string()).min(1).max(searchDocumentsRequestBodyIdsMax).optional(),
   format: DocumentFormat.optional(),
-  status: DocumentStatus.optional(),
-  hasStatus: zod
-    .boolean()
-    .optional()
-    .describe(
-      "When `true`, returns only actionable plan documents (`status IS NOT NULL`); when `false`, returns only ordinary documents (`status IS NULL`).",
-    ),
   sourceThreadId: zod.string().max(searchDocumentsRequestBodySourceThreadIdMax).optional(),
   groupId: zod
     .string()

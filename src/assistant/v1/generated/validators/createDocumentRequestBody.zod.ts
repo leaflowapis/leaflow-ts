@@ -28,7 +28,6 @@
  */
 import * as zod from "zod";
 import { DocumentFormat } from "./documentFormat.zod.js";
-import { DocumentStatus } from "./documentStatus.zod.js";
 
 export const createDocumentRequestBodyGroupIdMax = 64;
 
@@ -58,7 +57,6 @@ export const CreateDocumentRequestBody = zod.strictObject({
   title: zod.string().min(1).max(createDocumentRequestBodyTitleMax),
   summary: zod.string().max(createDocumentRequestBodySummaryMax).optional(),
   format: DocumentFormat.optional(),
-  status: zod.union([DocumentStatus, zod.null()]).optional(),
   content: zod.string().max(createDocumentRequestBodyContentMax).optional(),
   tags: zod
     .array(zod.string().max(createDocumentRequestBodyTagsItemMax))

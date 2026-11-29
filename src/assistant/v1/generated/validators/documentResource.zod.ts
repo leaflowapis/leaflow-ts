@@ -29,7 +29,6 @@
 import * as zod from "zod";
 import { AnnotationCountsResource } from "./annotationCountsResource.zod.js";
 import { DocumentFormat } from "./documentFormat.zod.js";
-import { DocumentStatus } from "./documentStatus.zod.js";
 import { DocumentTaskCountsResource } from "./documentTaskCountsResource.zod.js";
 
 export const DocumentResource = zod.strictObject({
@@ -44,7 +43,6 @@ export const DocumentResource = zod.strictObject({
   title: zod.string(),
   summary: zod.string(),
   format: DocumentFormat,
-  status: zod.union([DocumentStatus, zod.null()]),
   content: zod.string(),
   contentHash: zod.string(),
   tags: zod.array(zod.string()),

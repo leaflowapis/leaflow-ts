@@ -28,14 +28,12 @@
  */
 import * as zod from "zod";
 import { DocumentFormat } from "./documentFormat.zod.js";
-import { DocumentStatus } from "./documentStatus.zod.js";
 
 export const DocumentRefResource = zod.strictObject({
   documentId: zod.string(),
   slug: zod.string().nullable(),
   title: zod.string(),
   format: DocumentFormat,
-  status: zod.union([DocumentStatus, zod.null()]),
   revision: zod.int().min(1),
 });
 

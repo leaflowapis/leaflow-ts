@@ -27,7 +27,6 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { DocumentStatus } from "./documentStatus.zod.js";
 
 export const updateDocumentRequestBodyGroupIdMax = 64;
 
@@ -54,7 +53,6 @@ export const UpdateDocumentRequestBody = zod.strictObject({
   slug: zod.string().max(updateDocumentRequestBodySlugMax).nullish(),
   title: zod.string().min(1).max(updateDocumentRequestBodyTitleMax).optional(),
   summary: zod.string().max(updateDocumentRequestBodySummaryMax).optional(),
-  status: zod.union([DocumentStatus, zod.null()]).optional(),
   content: zod.string().max(updateDocumentRequestBodyContentMax).optional(),
   tags: zod
     .array(zod.string().max(updateDocumentRequestBodyTagsItemMax))
