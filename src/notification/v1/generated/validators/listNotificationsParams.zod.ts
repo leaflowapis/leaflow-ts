@@ -65,6 +65,8 @@ export const listNotificationsParamsOffsetMax = 10000;
 
 export const listNotificationsParamsTypeMax = 128;
 
+export const listNotificationsParamsServiceMax = 64;
+
 export const listNotificationsParamsIncludeArchivedDefault = false;
 export const ListNotificationsParams = zod.strictObject({
   limit: zod
@@ -79,6 +81,7 @@ export const ListNotificationsParams = zod.strictObject({
     .default(listNotificationsParamsOffsetDefault),
   scope: NotificationScope.optional(),
   type: zod.string().max(listNotificationsParamsTypeMax).optional(),
+  service: zod.string().max(listNotificationsParamsServiceMax).optional(),
   min_severity: NotificationSeverity.optional(),
   read: zod
     .boolean()

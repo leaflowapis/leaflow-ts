@@ -84,6 +84,8 @@ export const listNotificationsQueryOffsetMax = 10000;
 
 export const listNotificationsQueryTypeMax = 128;
 
+export const listNotificationsQueryServiceMax = 64;
+
 export const listNotificationsQueryIncludeArchivedDefault = false;
 
 export const ListNotificationsQueryParams = zod.strictObject({
@@ -108,6 +110,13 @@ export const ListNotificationsQueryParams = zod.strictObject({
     .max(listNotificationsQueryTypeMax)
     .optional()
     .describe("Return only notifications of this type; omit for all types"),
+  service: zod
+    .string()
+    .max(listNotificationsQueryServiceMax)
+    .optional()
+    .describe(
+      "Return only notifications reported by this service; omit for all services. The value is\nthe `service` of an entry in the catalogue at `/api/v1/notification-types`.",
+    ),
   min_severity: zod
     .enum(["info", "warning", "error", "critical"])
     .optional()

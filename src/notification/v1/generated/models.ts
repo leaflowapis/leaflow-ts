@@ -617,6 +617,12 @@ export type ListNotificationsParams = {
    */
   type?: string;
   /**
+   * Return only notifications reported by this service; omit for all services. The value is
+   * the `service` of an entry in the catalogue at `/api/v1/notification-types`.
+   * @maxLength 64
+   */
+  service?: string;
+  /**
    * Return only notifications at or above this severity; omit for all severities
    */
   min_severity?: NotificationSeverity;
