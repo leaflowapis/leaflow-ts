@@ -28,7 +28,6 @@
  */
 import * as zod from "zod";
 import { AgentCreatorResource } from "./agentCreatorResource.zod.js";
-import { AgentExecutionPolicy } from "./agentExecutionPolicy.zod.js";
 import { AgentRuntime } from "./agentRuntime.zod.js";
 import { AgentWebhookResource } from "./agentWebhookResource.zod.js";
 import { ApprovalMode } from "./approvalMode.zod.js";
@@ -52,7 +51,6 @@ export const AgentResource = zod
     description: zod.string(),
     instructions: zod.string(),
     runtime: AgentRuntime,
-    executionPolicy: AgentExecutionPolicy,
     serviceAccountId: zod.string().describe("The IAM service account user id this agent acts as."),
     threadId: zod.string().describe("The single conversation thread belonging to this agent."),
     modelId: zod.string(),

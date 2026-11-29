@@ -27,11 +27,13 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
+import { WorkflowInFlightPolicy } from "./workflowInFlightPolicy.zod.js";
 
 export const rollbackWorkflowRequestBodyChangeSummaryMax = 2000;
 
 export const RollbackWorkflowRequestBody = zod.strictObject({
   changeSummary: zod.string().min(1).max(rollbackWorkflowRequestBodyChangeSummaryMax),
+  inFlightPolicy: WorkflowInFlightPolicy.optional(),
 });
 
 export type RollbackWorkflowRequestBody = zod.input<typeof RollbackWorkflowRequestBody>;

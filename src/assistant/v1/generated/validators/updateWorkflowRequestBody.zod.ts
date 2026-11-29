@@ -45,7 +45,6 @@ export const UpdateWorkflowRequestBody = zod.strictObject({
   whenToUse: zod.string().max(updateWorkflowRequestBodyWhenToUseMax).optional(),
   eligibilityRules: zod.string().max(updateWorkflowRequestBodyEligibilityRulesMax).optional(),
   status: zod.enum(["disabled", "active", "archived"]).optional(),
-  requirePersonalUser: zod.boolean().optional(),
   visibility: WorkflowVisibility.optional(),
   inputSchema: FormSchema.optional(),
   nodes: zod.array(WorkflowNode).optional(),

@@ -38,7 +38,6 @@ export const WorkflowStepRunResource = zod.strictObject({
   nodeId: zod.string(),
   nodeName: zod.string(),
   nodeType: WorkflowNodeType,
-  requirePersonalUser: zod.boolean(),
   isCompensation: zod.boolean(),
   attempt: zod.int().min(1),
   status: WorkflowStepStatus,

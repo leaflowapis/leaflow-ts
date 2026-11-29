@@ -39,6 +39,11 @@ export const WorkflowRunSummaryResource = zod
     workflowSlug: zod.string(),
     workflowName: zod.string(),
     workflowRevision: zod.int(),
+    activeWorkflowRevision: zod
+      .int()
+      .describe(
+        "Current active published revision of the parent workflow (greater than workflowRevision when the workflow was updated after this run started).",
+      ),
     externalRef: zod.string().nullable(),
     title: zod.string(),
     status: WorkflowRunStatus,

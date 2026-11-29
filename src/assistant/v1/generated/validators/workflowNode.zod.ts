@@ -53,12 +53,6 @@ export const WorkflowNode = zod.strictObject({
   condition: zod.record(zod.string(), zod.unknown()).nullish(),
   assignees: zod.array(WorkflowAssignee),
   quorum: WorkflowQuorum,
-  requirePersonalUser: zod
-    .boolean()
-    .optional()
-    .describe(
-      'When true, only real personal IAM users (`owner_project_id == ""`) may approve or complete this node;\nany service account or agent SA is rejected with 403 `SERVICE_ACCOUNT_FORBIDDEN`.',
-    ),
   slaSeconds: zod.int().min(1),
   outputSchema: zod.union([FormSchema, zod.null()]).optional(),
   compensation: zod.union([WorkflowCompensationSpec, zod.null()]).optional(),

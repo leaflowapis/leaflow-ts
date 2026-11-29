@@ -40,17 +40,13 @@ export const WorkflowRevisionResource = zod.strictObject({
   workflowId: zod.string(),
   revision: zod.int().min(1),
   state: WorkflowRevisionState,
-  requirePersonalUser: zod.boolean(),
   inputSchema: FormSchema,
   nodes: zod.array(WorkflowNode),
   minDurationSeconds: zod.int().min(workflowRevisionResourceMinDurationSecondsMin),
   maxDurationSeconds: zod.int().min(workflowRevisionResourceMaxDurationSecondsMin),
   restoredFromRevision: zod.int().nullable(),
   changeSummary: zod.string(),
-  publishedBy: zod
-    .string()
-    .nullable()
-    .describe("IAM user id of the personal user who published this revision."),
+  publishedBy: zod.string().nullable().describe("IAM user id that published this revision."),
   publishedAt: zod.iso.datetime({ offset: true }).nullable(),
   createdAt: zod.iso.datetime({ offset: true }),
 });

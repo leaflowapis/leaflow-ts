@@ -27,7 +27,6 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { AgentExecutionPolicy } from "./agentExecutionPolicy.zod.js";
 import { AgentRuntime } from "./agentRuntime.zod.js";
 import { ApprovalMode } from "./approvalMode.zod.js";
 import { ReasoningEffort } from "./reasoningEffort.zod.js";
@@ -63,7 +62,6 @@ export const UpdateAgentRequestBody = zod.strictObject({
   description: zod.string().max(updateAgentRequestBodyDescriptionMax).optional(),
   instructions: zod.string().max(updateAgentRequestBodyInstructionsMax).optional(),
   runtime: AgentRuntime.optional(),
-  executionPolicy: AgentExecutionPolicy.optional(),
   modelId: zod.string().min(1).max(updateAgentRequestBodyModelIdMax).optional(),
   reasoningEffort: zod.union([ReasoningEffort, zod.null()]).optional(),
   approvalMode: ApprovalMode.optional(),

@@ -27,7 +27,6 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { AgentExecutionPolicy } from "./agentExecutionPolicy.zod.js";
 import { AgentRuntime } from "./agentRuntime.zod.js";
 import { ApprovalMode } from "./approvalMode.zod.js";
 import { ReasoningEffort } from "./reasoningEffort.zod.js";
@@ -55,7 +54,6 @@ export const CreateGroupRequestBody = zod.strictObject({
   description: zod.string().max(createGroupRequestBodyDescriptionMax).optional(),
   instructions: zod.string().max(createGroupRequestBodyInstructionsMax).optional(),
   runtime: AgentRuntime.optional(),
-  executionPolicy: AgentExecutionPolicy.optional(),
   modelId: zod.string().min(1).max(createGroupRequestBodyModelIdMax).optional(),
   reasoningEffort: ReasoningEffort.optional(),
   approvalMode: ApprovalMode.optional(),

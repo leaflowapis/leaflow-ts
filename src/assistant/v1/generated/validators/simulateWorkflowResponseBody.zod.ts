@@ -32,7 +32,6 @@ import { SimulateWorkflowNodePreview } from "./simulateWorkflowNodePreview.zod.j
 export const SimulateWorkflowResponseBody = zod.strictObject({
   revision: zod.int(),
   estimatedDurationSeconds: zod.int(),
-  hasPersonalUserApprovalOnPath: zod.boolean(),
   nodes: zod.array(SimulateWorkflowNodePreview),
 });
 

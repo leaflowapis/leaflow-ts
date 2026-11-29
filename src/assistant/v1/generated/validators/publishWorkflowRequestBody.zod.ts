@@ -27,12 +27,14 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
+import { WorkflowInFlightPolicy } from "./workflowInFlightPolicy.zod.js";
 
 export const publishWorkflowRequestBodyChangeSummaryMax = 2000;
 
 export const PublishWorkflowRequestBody = zod.strictObject({
   changeSummary: zod.string().min(1).max(publishWorkflowRequestBodyChangeSummaryMax),
   wakeStakeholderAgents: zod.boolean().optional(),
+  inFlightPolicy: WorkflowInFlightPolicy.optional(),
 });
 
 export type PublishWorkflowRequestBody = zod.input<typeof PublishWorkflowRequestBody>;

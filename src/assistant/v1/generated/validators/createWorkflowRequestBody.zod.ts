@@ -52,7 +52,6 @@ export const CreateWorkflowRequestBody = zod.strictObject({
   description: zod.string().max(createWorkflowRequestBodyDescriptionMax).optional(),
   whenToUse: zod.string().max(createWorkflowRequestBodyWhenToUseMax).optional(),
   eligibilityRules: zod.string().max(createWorkflowRequestBodyEligibilityRulesMax).optional(),
-  requirePersonalUser: zod.boolean().optional(),
   visibility: WorkflowVisibility.optional(),
   inputSchema: FormSchema,
   nodes: zod.array(WorkflowNode),

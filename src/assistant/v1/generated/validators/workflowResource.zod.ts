@@ -33,6 +33,8 @@ import { WorkflowVisibility } from "./workflowVisibility.zod.js";
 
 export const workflowResourceActiveRevisionMin = 0;
 
+export const workflowResourceInFlightRunCountMin = 0;
+
 export const workflowResourceMinDurationSecondsMin = 0;
 
 export const workflowResourceMaxDurationSecondsMin = 0;
@@ -45,10 +47,13 @@ export const WorkflowResource = zod.strictObject({
   whenToUse: zod.string(),
   eligibilityRules: zod.string(),
   status: WorkflowStatus,
-  requirePersonalUser: zod.boolean(),
   visibility: WorkflowVisibility,
   activeRevision: zod.int().min(workflowResourceActiveRevisionMin),
   draftRevision: zod.int().nullable(),
+  inFlightRunCount: zod
+    .int()
+    .min(workflowResourceInFlightRunCountMin)
+    .describe("Number of currently non-terminal runs on this workflow."),
   minDurationSeconds: zod.int().min(workflowResourceMinDurationSecondsMin),
   maxDurationSeconds: zod.int().min(workflowResourceMaxDurationSecondsMin),
   canManage: zod.boolean(),

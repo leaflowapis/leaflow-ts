@@ -197,18 +197,6 @@ export const AgentRuntime = {
   external: "external",
 } as const;
 
-/**
- * `standard` allows the agent to run mutating platform/machine/vault operations within its IAM
- * permissions; `workflow_gated` physically blocks mutating external tool executions at runtime
- * unless the turn was dispatched by the workflow engine for an approved execution step.
- */
-export type AgentExecutionPolicy = (typeof AgentExecutionPolicy)[keyof typeof AgentExecutionPolicy];
-
-export const AgentExecutionPolicy = {
-  standard: "standard",
-  workflow_gated: "workflow_gated",
-} as const;
-
 export interface ThreadTaskSummaryResource {
   /** @minimum 0 */
   total: number;
@@ -388,7 +376,6 @@ export interface AgentResource {
   description: string;
   instructions: string;
   runtime: AgentRuntime;
-  executionPolicy: AgentExecutionPolicy;
   /** The IAM service account user id this agent acts as. */
   serviceAccountId: string;
   /** The single conversation thread belonging to this agent. */
@@ -463,7 +450,6 @@ export interface CreateGroupRequestBody {
   /** @maxLength 32000 */
   instructions?: string;
   runtime?: AgentRuntime;
-  executionPolicy?: AgentExecutionPolicy;
   /**
    * @minLength 1
    * @maxLength 128
@@ -496,7 +482,6 @@ export interface UpdateGroupRequestBody {
   /** @maxLength 32000 */
   instructions?: string;
   runtime?: AgentRuntime;
-  executionPolicy?: AgentExecutionPolicy;
   /**
    * @minLength 1
    * @maxLength 128
@@ -539,7 +524,6 @@ export interface CreateAgentRequestBody {
   /** @maxLength 32000 */
   instructions?: string;
   runtime?: AgentRuntime;
-  executionPolicy?: AgentExecutionPolicy;
   /**
    * @minLength 1
    * @maxLength 128
@@ -578,7 +562,6 @@ export interface UpdateAgentRequestBody {
   /** @maxLength 32000 */
   instructions?: string;
   runtime?: AgentRuntime;
-  executionPolicy?: AgentExecutionPolicy;
   /**
    * @minLength 1
    * @maxLength 128
@@ -3011,11 +2994,6 @@ export interface WorkflowNode {
   condition?: WorkflowNodeCondition;
   assignees: WorkflowAssignee[];
   quorum: WorkflowQuorum;
-  /**
-   * When true, only real personal IAM users (`owner_project_id == ""`) may approve or complete this node;
-   * any service account or agent SA is rejected with 403 `SERVICE_ACCOUNT_FORBIDDEN`.
-   */
-  requirePersonalUser?: boolean;
   /** @minimum 1 */
   slaSeconds: number;
   outputSchema?: FormSchema | null;
@@ -3031,13 +3009,27 @@ export const WorkflowRevisionState = {
   superseded: "superseded",
 } as const;
 
+/**
+ * Controls how existing in-flight runs on older revisions are handled when publishing or rolling back
+ * a workflow revision: `keep_running` lets old runs finish on their pinned revision, `return_in_flight`
+ * returns running runs to their initiators so resubmitting upgrades them to the new revision, and
+ * `cancel_in_flight` immediately cancels all in-flight runs on older revisions.
+ */
+export type WorkflowInFlightPolicy =
+  (typeof WorkflowInFlightPolicy)[keyof typeof WorkflowInFlightPolicy];
+
+export const WorkflowInFlightPolicy = {
+  keep_running: "keep_running",
+  return_in_flight: "return_in_flight",
+  cancel_in_flight: "cancel_in_flight",
+} as const;
+
 export interface WorkflowRevisionResource {
   id: string;
   workflowId: string;
   /** @minimum 1 */
   revision: number;
   state: WorkflowRevisionState;
-  requirePersonalUser: boolean;
   inputSchema: FormSchema;
   nodes: WorkflowNode[];
   /** @minimum 0 */
@@ -3048,7 +3040,7 @@ export interface WorkflowRevisionResource {
   restoredFromRevision: number | null;
   changeSummary: string;
   /**
-   * IAM user id of the personal user who published this revision.
+   * IAM user id that published this revision.
    * @nullable
    */
   publishedBy: string | null;
@@ -3065,12 +3057,16 @@ export interface WorkflowResource {
   whenToUse: string;
   eligibilityRules: string;
   status: WorkflowStatus;
-  requirePersonalUser: boolean;
   visibility: WorkflowVisibility;
   /** @minimum 0 */
   activeRevision: number;
   /** @nullable */
   draftRevision: number | null;
+  /**
+   * Number of currently non-terminal runs on this workflow.
+   * @minimum 0
+   */
+  inFlightRunCount: number;
   /** @minimum 0 */
   minDurationSeconds: number;
   /** @minimum 0 */
@@ -3112,7 +3108,6 @@ export interface CreateWorkflowRequestBody {
   whenToUse?: string;
   /** @maxLength 4000 */
   eligibilityRules?: string;
-  requirePersonalUser?: boolean;
   visibility?: WorkflowVisibility;
   inputSchema: FormSchema;
   nodes: WorkflowNode[];
@@ -3140,7 +3135,6 @@ export interface UpdateWorkflowRequestBody {
   /** @maxLength 4000 */
   eligibilityRules?: string;
   status?: UpdateWorkflowRequestBodyStatus;
-  requirePersonalUser?: boolean;
   visibility?: WorkflowVisibility;
   inputSchema?: FormSchema;
   nodes?: WorkflowNode[];
@@ -3153,6 +3147,7 @@ export interface PublishWorkflowRequestBody {
    */
   changeSummary: string;
   wakeStakeholderAgents?: boolean;
+  inFlightPolicy?: WorkflowInFlightPolicy;
 }
 
 export interface RollbackWorkflowRequestBody {
@@ -3161,6 +3156,7 @@ export interface RollbackWorkflowRequestBody {
    * @maxLength 2000
    */
   changeSummary: string;
+  inFlightPolicy?: WorkflowInFlightPolicy;
 }
 
 export interface WorkflowRevisionListResponseBody {
@@ -3178,7 +3174,6 @@ export interface SimulateWorkflowNodePreview {
   nodeId: string;
   name: string;
   type: WorkflowNodeType;
-  requirePersonalUser: boolean;
   willExecute: boolean;
   /** @nullable */
   skipReason: string | null;
@@ -3188,7 +3183,6 @@ export interface SimulateWorkflowNodePreview {
 export interface SimulateWorkflowResponseBody {
   revision: number;
   estimatedDurationSeconds: number;
-  hasPersonalUserApprovalOnPath: boolean;
   nodes: SimulateWorkflowNodePreview[];
 }
 
@@ -3286,7 +3280,6 @@ export interface WorkflowStepRunResource {
   nodeId: string;
   nodeName: string;
   nodeType: WorkflowNodeType;
-  requirePersonalUser: boolean;
   isCompensation: boolean;
   /** @minimum 1 */
   attempt: number;
@@ -3340,6 +3333,8 @@ export interface WorkflowRunSummaryResource {
   workflowSlug: string;
   workflowName: string;
   workflowRevision: number;
+  /** Current active published revision of the parent workflow (greater than workflowRevision when the workflow was updated after this run started). */
+  activeWorkflowRevision: number;
   /** @nullable */
   externalRef: string | null;
   title: string;
@@ -3377,6 +3372,8 @@ export interface WorkflowRunResource {
   workflowSlug: string;
   workflowName: string;
   workflowRevision: number;
+  /** Current active published revision of the parent workflow (greater than workflowRevision when the workflow was updated after this run started). */
+  activeWorkflowRevision: number;
   /** @nullable */
   externalRef: string | null;
   title: string;

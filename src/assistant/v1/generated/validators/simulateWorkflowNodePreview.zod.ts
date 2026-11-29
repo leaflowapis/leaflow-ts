@@ -33,7 +33,6 @@ export const SimulateWorkflowNodePreview = zod.strictObject({
   nodeId: zod.string(),
   name: zod.string(),
   type: WorkflowNodeType,
-  requirePersonalUser: zod.boolean(),
   willExecute: zod.boolean(),
   skipReason: zod.string().nullable(),
   slaSeconds: zod.int(),
