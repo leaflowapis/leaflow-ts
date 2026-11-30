@@ -29,6 +29,7 @@
 import * as zod from "zod";
 import { AgentCreatorResource } from "./agentCreatorResource.zod.js";
 import { AgentRuntime } from "./agentRuntime.zod.js";
+import { AgentToolset } from "./agentToolset.zod.js";
 import { AgentWebhookResource } from "./agentWebhookResource.zod.js";
 import { ApprovalMode } from "./approvalMode.zod.js";
 import { CollaborationMode } from "./collaborationMode.zod.js";
@@ -38,6 +39,8 @@ import { ReasoningEffort } from "./reasoningEffort.zod.js";
 import { SubagentCountResource } from "./subagentCountResource.zod.js";
 import { ThreadStatus } from "./threadStatus.zod.js";
 import { ThreadTaskSummaryResource } from "./threadTaskSummaryResource.zod.js";
+
+export const agentResourceDisabledToolsetsMax = 5;
 
 export const AgentResource = zod
   .strictObject({
@@ -57,6 +60,12 @@ export const AgentResource = zod
     reasoningEffort: zod.union([ReasoningEffort, zod.null()]),
     mode: CollaborationMode,
     approvalMode: ApprovalMode,
+    disabledToolsets: zod
+      .array(AgentToolset)
+      .max(agentResourceDisabledToolsetsMax)
+      .describe(
+        "Optional built-in toolsets disabled for this agent (`[]` when all built-in toolsets are enabled).",
+      ),
     status: ThreadStatus,
     activity: zod.string().nullable(),
     recentMessage: zod.string().nullable(),

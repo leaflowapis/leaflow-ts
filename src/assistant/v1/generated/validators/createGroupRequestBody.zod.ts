@@ -28,6 +28,7 @@
  */
 import * as zod from "zod";
 import { AgentRuntime } from "./agentRuntime.zod.js";
+import { AgentToolset } from "./agentToolset.zod.js";
 import { ApprovalMode } from "./approvalMode.zod.js";
 import { ReasoningEffort } from "./reasoningEffort.zod.js";
 
@@ -43,6 +44,8 @@ export const createGroupRequestBodyInstructionsMax = 32000;
 export const createGroupRequestBodyModelIdMax = 128;
 
 export const createGroupRequestBodyWebhookDebounceSecondsMax = 300;
+
+export const createGroupRequestBodyDisabledToolsetsMax = 5;
 
 export const CreateGroupRequestBody = zod.strictObject({
   slug: zod
@@ -63,6 +66,13 @@ export const CreateGroupRequestBody = zod.strictObject({
     .min(1)
     .max(createGroupRequestBodyWebhookDebounceSecondsMax)
     .optional(),
+  disabledToolsets: zod
+    .array(AgentToolset)
+    .max(createGroupRequestBodyDisabledToolsetsMax)
+    .optional()
+    .describe(
+      "Optional built-in toolsets to disable for this group's 1:1 lead agent (`leaflow`, `web`, `fleet`, `compute`, `media`).",
+    ),
 });
 
 export type CreateGroupRequestBody = zod.input<typeof CreateGroupRequestBody>;

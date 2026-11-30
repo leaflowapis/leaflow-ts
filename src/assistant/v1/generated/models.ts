@@ -197,6 +197,22 @@ export const AgentRuntime = {
   external: "external",
 } as const;
 
+/**
+ * Optional built-in capability packs that may be disabled per agent or group lead while keeping core
+ * collaboration, governance, memory, files, and subagent tools active: `leaflow` (`leaflow__*` user-facing
+ * console API), `web` (`web__search`, `web__fetch`), `fleet` (`machine__*` and Fleet host tools),
+ * `compute` (`instance__*`), and `media` (`images__*`, `audio__*`).
+ */
+export type AgentToolset = (typeof AgentToolset)[keyof typeof AgentToolset];
+
+export const AgentToolset = {
+  leaflow: "leaflow",
+  web: "web",
+  fleet: "fleet",
+  compute: "compute",
+  media: "media",
+} as const;
+
 export interface ThreadTaskSummaryResource {
   /** @minimum 0 */
   total: number;
@@ -384,6 +400,11 @@ export interface AgentResource {
   reasoningEffort: ReasoningEffort | null;
   mode: CollaborationMode;
   approvalMode: ApprovalMode;
+  /**
+   * Optional built-in toolsets disabled for this agent (`[]` when all built-in toolsets are enabled).
+   * @maxItems 5
+   */
+  disabledToolsets: AgentToolset[];
   status: ThreadStatus;
   /** @nullable */
   activity: string | null;
@@ -463,6 +484,11 @@ export interface CreateGroupRequestBody {
    * @maximum 300
    */
   webhookDebounceSeconds?: number;
+  /**
+   * Optional built-in toolsets to disable for this group's 1:1 lead agent (`leaflow`, `web`, `fleet`, `compute`, `media`).
+   * @maxItems 5
+   */
+  disabledToolsets?: AgentToolset[];
 }
 
 export interface UpdateGroupRequestBody {
@@ -495,6 +521,11 @@ export interface UpdateGroupRequestBody {
    * @maximum 300
    */
   webhookDebounceSeconds?: number;
+  /**
+   * Replace disabled built-in toolsets for this group's lead agent (`[]` re-enables all built-in toolsets).
+   * @maxItems 5
+   */
+  disabledToolsets?: AgentToolset[];
 }
 
 export interface AgentListResponseBody {
@@ -537,6 +568,11 @@ export interface CreateAgentRequestBody {
    * @maximum 300
    */
   webhookDebounceSeconds?: number;
+  /**
+   * Optional built-in toolsets to disable for this agent (`leaflow`, `web`, `fleet`, `compute`, `media`).
+   * @maxItems 5
+   */
+  disabledToolsets?: AgentToolset[];
 }
 
 export interface UpdateAgentRequestBody {
@@ -575,6 +611,11 @@ export interface UpdateAgentRequestBody {
    * @maximum 300
    */
   webhookDebounceSeconds?: number;
+  /**
+   * Replace disabled built-in toolsets (`[]` re-enables all built-in toolsets).
+   * @maxItems 5
+   */
+  disabledToolsets?: AgentToolset[];
 }
 
 /**

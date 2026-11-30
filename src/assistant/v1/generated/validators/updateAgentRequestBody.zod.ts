@@ -28,6 +28,7 @@
  */
 import * as zod from "zod";
 import { AgentRuntime } from "./agentRuntime.zod.js";
+import { AgentToolset } from "./agentToolset.zod.js";
 import { ApprovalMode } from "./approvalMode.zod.js";
 import { ReasoningEffort } from "./reasoningEffort.zod.js";
 
@@ -45,6 +46,8 @@ export const updateAgentRequestBodyInstructionsMax = 32000;
 export const updateAgentRequestBodyModelIdMax = 128;
 
 export const updateAgentRequestBodyWebhookDebounceSecondsMax = 300;
+
+export const updateAgentRequestBodyDisabledToolsetsMax = 5;
 
 export const UpdateAgentRequestBody = zod.strictObject({
   groupId: zod
@@ -71,6 +74,11 @@ export const UpdateAgentRequestBody = zod.strictObject({
     .min(1)
     .max(updateAgentRequestBodyWebhookDebounceSecondsMax)
     .optional(),
+  disabledToolsets: zod
+    .array(AgentToolset)
+    .max(updateAgentRequestBodyDisabledToolsetsMax)
+    .optional()
+    .describe("Replace disabled built-in toolsets (`[]` re-enables all built-in toolsets)."),
 });
 
 export type UpdateAgentRequestBody = zod.input<typeof UpdateAgentRequestBody>;
