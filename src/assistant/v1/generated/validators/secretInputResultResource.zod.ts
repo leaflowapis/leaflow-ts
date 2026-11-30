@@ -30,8 +30,7 @@ import * as zod from "zod";
 
 export const SecretInputResultResource = zod.strictObject({
   status: zod.enum(["stored", "declined", "superseded"]),
-  secretId: zod.string().nullable(),
-  slug: zod.string(),
+  secretId: zod.string(),
   secretType: zod.string(),
   fieldKeys: zod.array(zod.string()),
   submittedByUserId: zod.string().nullable(),

@@ -1802,7 +1802,8 @@ export interface SecretInputFieldResource {
 }
 
 export interface SecretInputRequestResource {
-  slug: string;
+  /** Id to store the secret under; the assistant chooses it. */
+  secretId: string;
   name: string;
   secretType: SecretInputRequestResourceSecretType;
   mode: SecretInputRequestResourceMode;
@@ -1822,9 +1823,7 @@ export const SecretInputResultResourceStatus = {
 
 export interface SecretInputResultResource {
   status: SecretInputResultResourceStatus;
-  /** @nullable */
-  secretId: string | null;
-  slug: string;
+  secretId: string;
   secretType: string;
   fieldKeys: string[];
   /** @nullable */
@@ -2226,17 +2225,11 @@ export interface SubmitSecretInputRequestBody {
   /** Set true when the person chooses to skip or decline providing the credential. */
   declined?: boolean;
   /**
-   * Vault secret identifier (`sec_...`) returned after the client wrote directly to Vault.
+   * Id of the secret, as chosen when it was stored. Required unless declined.
    * @maxLength 64
    * @nullable
    */
   secretId?: string | null;
-  /**
-   * Vault secret slug stored by the client.
-   * @maxLength 64
-   * @nullable
-   */
-  slug?: string | null;
   /**
    * @maxLength 32
    * @nullable

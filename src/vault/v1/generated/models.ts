@@ -17,8 +17,9 @@
  *   `/api/v1/api-keys`, `/api/v1/kv-secrets`, `/api/v1/ssh-keys`, `/api/v1/tls-certificates`,
  *   `/api/v1/docker-registries`, `/api/v1/secure-notes`) with exact request validation and public
  *   metadata fields.
- * - All collections share one project-wide `id` and `slug` namespace. `GET /api/v1/secrets` and
- *   `GET /api/v1/secrets:lookup` search and resolve secrets across every type at once.
+ * - Every secret is identified by its `slug`, the only identifier this API exposes.
+ *   `GET /api/v1/secrets` and `GET /api/v1/secrets:lookup` search and resolve secrets across
+ *   every type at once.
  * - Public halves — such as SSH public keys, PEM certificate chains, certificate SANs and expiry
  *   timestamps, registry server addresses, usernames, and KV field names — are included directly
  *   on resource responses. Private keys, passwords, tokens, TOTP seeds, and note contents are
@@ -118,7 +119,6 @@ export const SecretStatus = {
  * Cross-type summary returned by unified search and lookup.
  */
 export interface SecretSummaryResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -166,7 +166,6 @@ export interface SecretSummaryListResponse {
 }
 
 export interface LoginSecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -216,7 +215,7 @@ export interface CreateLoginRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -314,7 +313,6 @@ export interface UpdateLoginRequest {
 export type RevealLoginResponseFields = { [key: string]: string };
 
 export interface RevealLoginResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -333,7 +331,6 @@ export interface TotpCodeResponse {
 }
 
 export interface BasicAuthSecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -378,7 +375,7 @@ export interface CreateBasicAuthRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -462,7 +459,6 @@ export interface UpdateBasicAuthRequest {
 }
 
 export interface RevealBasicAuthResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -471,7 +467,6 @@ export interface RevealBasicAuthResponse {
 }
 
 export interface ApiKeySecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -520,7 +515,7 @@ export interface CreateApiKeyRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -598,7 +593,6 @@ export interface UpdateApiKeyRequest {
 export type RevealApiKeyResponseFields = { [key: string]: string };
 
 export interface RevealApiKeyResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -608,7 +602,6 @@ export interface RevealApiKeyResponse {
 }
 
 export interface KvSecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -655,7 +648,7 @@ export interface CreateKvSecretRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -725,7 +718,6 @@ export interface UpdateKvSecretRequest {
 export type RevealKvSecretResponseData = { [key: string]: string };
 
 export interface RevealKvSecretResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -733,7 +725,6 @@ export interface RevealKvSecretResponse {
 }
 
 export interface SshKeySecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -781,7 +772,7 @@ export interface CreateSshKeyRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -860,7 +851,6 @@ export interface UpdateSshKeyRequest {
 }
 
 export interface RevealSshKeyResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -870,7 +860,6 @@ export interface RevealSshKeyResponse {
 }
 
 export interface TlsCertificateSecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -925,7 +914,7 @@ export interface CreateTlsCertificateRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -1015,7 +1004,6 @@ export interface UpdateTlsCertificateRequest {
 }
 
 export interface RevealTlsCertificateResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -1025,7 +1013,6 @@ export interface RevealTlsCertificateResponse {
 }
 
 export interface DockerRegistrySecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -1072,7 +1059,7 @@ export interface CreateDockerRegistryRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -1170,7 +1157,6 @@ export interface UpdateDockerRegistryRequest {
 }
 
 export interface RevealDockerRegistryResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -1183,7 +1169,6 @@ export interface RevealDockerRegistryResponse {
 }
 
 export interface SecureNoteSecretResource {
-  id: string;
   slug: string;
   name: string;
   description: string;
@@ -1229,7 +1214,7 @@ export interface CreateSecureNoteRequest {
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
    */
-  slug?: string;
+  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -1303,7 +1288,6 @@ export interface UpdateSecureNoteRequest {
 }
 
 export interface RevealSecureNoteResponse {
-  id: string;
   slug: string;
   /** @minimum 1 */
   version: number;
@@ -1400,7 +1384,7 @@ export type ListSecretsParams = {
 
 export type LookupSecretParams = {
   /**
-   * Project-unique slug of the secret.
+   * Slug of the secret.
    * @minLength 1
    * @maxLength 64
    * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$

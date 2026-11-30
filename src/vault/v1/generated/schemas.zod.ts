@@ -17,8 +17,9 @@
  *   `/api/v1/api-keys`, `/api/v1/kv-secrets`, `/api/v1/ssh-keys`, `/api/v1/tls-certificates`,
  *   `/api/v1/docker-registries`, `/api/v1/secure-notes`) with exact request validation and public
  *   metadata fields.
- * - All collections share one project-wide `id` and `slug` namespace. `GET /api/v1/secrets` and
- *   `GET /api/v1/secrets:lookup` search and resolve secrets across every type at once.
+ * - Every secret is identified by its `slug`, the only identifier this API exposes.
+ *   `GET /api/v1/secrets` and `GET /api/v1/secrets:lookup` search and resolve secrets across
+ *   every type at once.
  * - Public halves — such as SSH public keys, PEM certificate chains, certificate SANs and expiry
  *   timestamps, registry server addresses, usernames, and KV field names — are included directly
  *   on resource responses. Private keys, passwords, tokens, TOTP seeds, and note contents are
@@ -147,14 +148,25 @@ export const LookupSecretQueryParams = zod.strictObject({
     .min(1)
     .max(lookupSecretQuerySlugMax)
     .regex(lookupSecretQuerySlugRegExp)
-    .describe("Project-unique slug of the secret."),
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Delete a secret of any type
  */
+export const deleteSecretPathSecretIdMax = 64;
+
+export const deleteSecretPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteSecretParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteSecretPathSecretIdMax)
+    .regex(deleteSecretPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -219,15 +231,33 @@ export const CreateLoginBody = CreateLoginRequest;
 /**
  * @summary Get a login secret
  */
+export const getLoginPathSecretIdMax = 64;
+
+export const getLoginPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const GetLoginParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getLoginPathSecretIdMax)
+    .regex(getLoginPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate a login secret
  */
+export const updateLoginPathSecretIdMax = 64;
+
+export const updateLoginPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const UpdateLoginParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateLoginPathSecretIdMax)
+    .regex(updateLoginPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateLoginBody = UpdateLoginRequest;
@@ -235,22 +265,51 @@ export const UpdateLoginBody = UpdateLoginRequest;
 /**
  * @summary Delete a login secret
  */
+export const deleteLoginPathSecretIdMax = 64;
+
+export const deleteLoginPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const DeleteLoginParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteLoginPathSecretIdMax)
+    .regex(deleteLoginPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal login secret material
  */
+export const revealLoginPathSecretIdMax = 64;
+
+export const revealLoginPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const RevealLoginParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealLoginPathSecretIdMax)
+    .regex(revealLoginPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Generate a live TOTP verification code
  */
+export const generateLoginTotpPathSecretIdMax = 64;
+
+export const generateLoginTotpPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const GenerateLoginTotpParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(generateLoginTotpPathSecretIdMax)
+    .regex(generateLoginTotpPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -320,15 +379,37 @@ export const CreateBasicAuthBody = CreateBasicAuthRequest;
 /**
  * @summary Get a basic auth secret
  */
+export const getBasicAuthPathSecretIdMax = 64;
+
+export const getBasicAuthPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const GetBasicAuthParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getBasicAuthPathSecretIdMax)
+    .regex(getBasicAuthPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate a basic auth secret
  */
+export const updateBasicAuthPathSecretIdMax = 64;
+
+export const updateBasicAuthPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateBasicAuthParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateBasicAuthPathSecretIdMax)
+    .regex(updateBasicAuthPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateBasicAuthBody = UpdateBasicAuthRequest;
@@ -336,15 +417,37 @@ export const UpdateBasicAuthBody = UpdateBasicAuthRequest;
 /**
  * @summary Delete a basic auth secret
  */
+export const deleteBasicAuthPathSecretIdMax = 64;
+
+export const deleteBasicAuthPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteBasicAuthParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteBasicAuthPathSecretIdMax)
+    .regex(deleteBasicAuthPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal basic auth password
  */
+export const revealBasicAuthPathSecretIdMax = 64;
+
+export const revealBasicAuthPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealBasicAuthParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealBasicAuthPathSecretIdMax)
+    .regex(revealBasicAuthPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -409,15 +512,35 @@ export const CreateApiKeyBody = CreateApiKeyRequest;
 /**
  * @summary Get an API key
  */
+export const getApiKeyPathSecretIdMax = 64;
+
+export const getApiKeyPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const GetApiKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getApiKeyPathSecretIdMax)
+    .regex(getApiKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate an API key
  */
+export const updateApiKeyPathSecretIdMax = 64;
+
+export const updateApiKeyPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateApiKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateApiKeyPathSecretIdMax)
+    .regex(updateApiKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateApiKeyBody = UpdateApiKeyRequest;
@@ -425,15 +548,37 @@ export const UpdateApiKeyBody = UpdateApiKeyRequest;
 /**
  * @summary Delete an API key
  */
+export const deleteApiKeyPathSecretIdMax = 64;
+
+export const deleteApiKeyPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteApiKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteApiKeyPathSecretIdMax)
+    .regex(deleteApiKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal API key material
  */
+export const revealApiKeyPathSecretIdMax = 64;
+
+export const revealApiKeyPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealApiKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealApiKeyPathSecretIdMax)
+    .regex(revealApiKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -503,15 +648,35 @@ export const CreateKvSecretBody = CreateKvSecretRequest;
 /**
  * @summary Get a KV secret
  */
+export const getKvSecretPathSecretIdMax = 64;
+
+export const getKvSecretPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const GetKvSecretParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getKvSecretPathSecretIdMax)
+    .regex(getKvSecretPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate a KV secret
  */
+export const updateKvSecretPathSecretIdMax = 64;
+
+export const updateKvSecretPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateKvSecretParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateKvSecretPathSecretIdMax)
+    .regex(updateKvSecretPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateKvSecretBody = UpdateKvSecretRequest;
@@ -519,15 +684,37 @@ export const UpdateKvSecretBody = UpdateKvSecretRequest;
 /**
  * @summary Delete a KV secret
  */
+export const deleteKvSecretPathSecretIdMax = 64;
+
+export const deleteKvSecretPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteKvSecretParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteKvSecretPathSecretIdMax)
+    .regex(deleteKvSecretPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal KV secret pairs
  */
+export const revealKvSecretPathSecretIdMax = 64;
+
+export const revealKvSecretPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealKvSecretParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealKvSecretPathSecretIdMax)
+    .regex(revealKvSecretPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -592,15 +779,35 @@ export const CreateSshKeyBody = CreateSshKeyRequest;
 /**
  * @summary Get an SSH key secret
  */
+export const getSshKeyPathSecretIdMax = 64;
+
+export const getSshKeyPathSecretIdRegExp = new RegExp("^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$");
+
 export const GetSshKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getSshKeyPathSecretIdMax)
+    .regex(getSshKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate an SSH key secret
  */
+export const updateSshKeyPathSecretIdMax = 64;
+
+export const updateSshKeyPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateSshKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateSshKeyPathSecretIdMax)
+    .regex(updateSshKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateSshKeyBody = UpdateSshKeyRequest;
@@ -608,15 +815,37 @@ export const UpdateSshKeyBody = UpdateSshKeyRequest;
 /**
  * @summary Delete an SSH key secret
  */
+export const deleteSshKeyPathSecretIdMax = 64;
+
+export const deleteSshKeyPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteSshKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteSshKeyPathSecretIdMax)
+    .regex(deleteSshKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal SSH private key and passphrase
  */
+export const revealSshKeyPathSecretIdMax = 64;
+
+export const revealSshKeyPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealSshKeyParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealSshKeyPathSecretIdMax)
+    .regex(revealSshKeyPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -690,15 +919,37 @@ export const CreateTlsCertificateBody = CreateTlsCertificateRequest;
 /**
  * @summary Get an SSL/TLS certificate secret
  */
+export const getTlsCertificatePathSecretIdMax = 64;
+
+export const getTlsCertificatePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const GetTlsCertificateParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getTlsCertificatePathSecretIdMax)
+    .regex(getTlsCertificatePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update metadata or rotate an SSL/TLS certificate
  */
+export const updateTlsCertificatePathSecretIdMax = 64;
+
+export const updateTlsCertificatePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateTlsCertificateParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateTlsCertificatePathSecretIdMax)
+    .regex(updateTlsCertificatePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateTlsCertificateBody = UpdateTlsCertificateRequest;
@@ -706,15 +957,37 @@ export const UpdateTlsCertificateBody = UpdateTlsCertificateRequest;
 /**
  * @summary Delete an SSL/TLS certificate secret
  */
+export const deleteTlsCertificatePathSecretIdMax = 64;
+
+export const deleteTlsCertificatePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteTlsCertificateParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteTlsCertificatePathSecretIdMax)
+    .regex(deleteTlsCertificatePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal SSL/TLS private key
  */
+export const revealTlsCertificatePathSecretIdMax = 64;
+
+export const revealTlsCertificatePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealTlsCertificateParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealTlsCertificatePathSecretIdMax)
+    .regex(revealTlsCertificatePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -784,15 +1057,37 @@ export const CreateDockerRegistryBody = CreateDockerRegistryRequest;
 /**
  * @summary Get a Docker registry secret
  */
+export const getDockerRegistryPathSecretIdMax = 64;
+
+export const getDockerRegistryPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const GetDockerRegistryParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getDockerRegistryPathSecretIdMax)
+    .regex(getDockerRegistryPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate a Docker registry secret
  */
+export const updateDockerRegistryPathSecretIdMax = 64;
+
+export const updateDockerRegistryPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateDockerRegistryParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateDockerRegistryPathSecretIdMax)
+    .regex(updateDockerRegistryPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateDockerRegistryBody = UpdateDockerRegistryRequest;
@@ -800,15 +1095,37 @@ export const UpdateDockerRegistryBody = UpdateDockerRegistryRequest;
 /**
  * @summary Delete a Docker registry secret
  */
+export const deleteDockerRegistryPathSecretIdMax = 64;
+
+export const deleteDockerRegistryPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteDockerRegistryParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteDockerRegistryPathSecretIdMax)
+    .regex(deleteDockerRegistryPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal Docker registry password and dockerconfigjson
  */
+export const revealDockerRegistryPathSecretIdMax = 64;
+
+export const revealDockerRegistryPathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealDockerRegistryParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealDockerRegistryPathSecretIdMax)
+    .regex(revealDockerRegistryPathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
@@ -878,15 +1195,37 @@ export const CreateSecureNoteBody = CreateSecureNoteRequest;
 /**
  * @summary Get a secure note secret
  */
+export const getSecureNotePathSecretIdMax = 64;
+
+export const getSecureNotePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const GetSecureNoteParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(getSecureNotePathSecretIdMax)
+    .regex(getSecureNotePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Update or rotate a secure note secret
  */
+export const updateSecureNotePathSecretIdMax = 64;
+
+export const updateSecureNotePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const UpdateSecureNoteParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(updateSecureNotePathSecretIdMax)
+    .regex(updateSecureNotePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 export const UpdateSecureNoteBody = UpdateSecureNoteRequest;
@@ -894,13 +1233,35 @@ export const UpdateSecureNoteBody = UpdateSecureNoteRequest;
 /**
  * @summary Delete a secure note secret
  */
+export const deleteSecureNotePathSecretIdMax = 64;
+
+export const deleteSecureNotePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const DeleteSecureNoteParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(deleteSecureNotePathSecretIdMax)
+    .regex(deleteSecureNotePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });
 
 /**
  * @summary Reveal secure note content
  */
+export const revealSecureNotePathSecretIdMax = 64;
+
+export const revealSecureNotePathSecretIdRegExp = new RegExp(
+  "^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$",
+);
+
 export const RevealSecureNoteParams = zod.strictObject({
-  secretId: zod.uuid().describe("Secret identifier."),
+  secretId: zod
+    .string()
+    .min(1)
+    .max(revealSecureNotePathSecretIdMax)
+    .regex(revealSecureNotePathSecretIdRegExp)
+    .describe("Slug of the secret."),
 });

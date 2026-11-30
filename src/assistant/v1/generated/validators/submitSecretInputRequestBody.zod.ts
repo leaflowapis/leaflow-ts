@@ -30,8 +30,6 @@ import * as zod from "zod";
 
 export const submitSecretInputRequestBodySecretIdMax = 64;
 
-export const submitSecretInputRequestBodySlugMax = 64;
-
 export const submitSecretInputRequestBodySecretTypeMax = 32;
 
 export const submitSecretInputRequestBodyFieldKeysItemMax = 64;
@@ -47,14 +45,7 @@ export const SubmitSecretInputRequestBody = zod.strictObject({
     .string()
     .max(submitSecretInputRequestBodySecretIdMax)
     .nullish()
-    .describe(
-      "Vault secret identifier (`sec_...`) returned after the client wrote directly to Vault.",
-    ),
-  slug: zod
-    .string()
-    .max(submitSecretInputRequestBodySlugMax)
-    .nullish()
-    .describe("Vault secret slug stored by the client."),
+    .describe("Id of the secret, as chosen when it was stored. Required unless declined."),
   secretType: zod.string().max(submitSecretInputRequestBodySecretTypeMax).nullish(),
   fieldKeys: zod
     .array(zod.string().min(1).max(submitSecretInputRequestBodyFieldKeysItemMax))

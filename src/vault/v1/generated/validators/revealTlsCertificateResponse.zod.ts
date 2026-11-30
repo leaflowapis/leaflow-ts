@@ -17,8 +17,9 @@
  *   `/api/v1/api-keys`, `/api/v1/kv-secrets`, `/api/v1/ssh-keys`, `/api/v1/tls-certificates`,
  *   `/api/v1/docker-registries`, `/api/v1/secure-notes`) with exact request validation and public
  *   metadata fields.
- * - All collections share one project-wide `id` and `slug` namespace. `GET /api/v1/secrets` and
- *   `GET /api/v1/secrets:lookup` search and resolve secrets across every type at once.
+ * - Every secret is identified by its `slug`, the only identifier this API exposes.
+ *   `GET /api/v1/secrets` and `GET /api/v1/secrets:lookup` search and resolve secrets across
+ *   every type at once.
  * - Public halves — such as SSH public keys, PEM certificate chains, certificate SANs and expiry
  *   timestamps, registry server addresses, usernames, and KV field names — are included directly
  *   on resource responses. Private keys, passwords, tokens, TOTP seeds, and note contents are
@@ -36,7 +37,6 @@
 import * as zod from "zod";
 
 export const RevealTlsCertificateResponse = zod.strictObject({
-  id: zod.uuid(),
   slug: zod.string(),
   version: zod.int().min(1),
   certificate: zod.string(),

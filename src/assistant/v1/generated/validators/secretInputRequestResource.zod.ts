@@ -30,7 +30,7 @@ import * as zod from "zod";
 import { SecretInputFieldResource } from "./secretInputFieldResource.zod.js";
 
 export const SecretInputRequestResource = zod.strictObject({
-  slug: zod.string(),
+  secretId: zod.string().describe("Id to store the secret under; the assistant chooses it."),
   name: zod.string(),
   secretType: zod.enum([
     "login",
