@@ -42,7 +42,7 @@ export const ItemOriginResource = zod
       "trigger",
       "channel",
       "mail",
-      "document",
+      "plan",
       "group",
       "webhook",
       "workflow",
@@ -73,8 +73,8 @@ export const ItemOriginResource = zod
     taskId: zod.string().nullable(),
     scheduleId: zod.string().nullable(),
     triggerId: zod.string().nullable(),
-    documentId: zod.string().nullable(),
-    documentRevision: zod.int().nullable(),
+    planId: zod.string().nullable(),
+    planRevision: zod.int().nullable(),
     dispatchedAt: zod.iso.datetime({ offset: true }).nullable(),
   })
   .describe(

@@ -33,7 +33,7 @@ export const searchTasksRequestBodyIdsMax = 200;
 
 export const searchTasksRequestBodyThreadIdMax = 64;
 
-export const searchTasksRequestBodyDocumentIdMax = 128;
+export const searchTasksRequestBodyPlanIdMax = 128;
 
 export const searchTasksRequestBodyParentIdMax = 64;
 
@@ -55,7 +55,7 @@ export const SearchTasksRequestBody = zod.strictObject({
       "`project` (default) lists all project-shared tasks; `mine` lists tasks assigned to the caller.",
     ),
   threadId: zod.string().max(searchTasksRequestBodyThreadIdMax).optional(),
-  documentId: zod.string().max(searchTasksRequestBodyDocumentIdMax).optional(),
+  planId: zod.string().max(searchTasksRequestBodyPlanIdMax).optional(),
   parentId: zod.string().max(searchTasksRequestBodyParentIdMax).optional(),
   assigneeId: zod
     .string()

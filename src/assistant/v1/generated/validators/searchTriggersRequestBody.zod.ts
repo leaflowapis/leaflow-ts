@@ -33,8 +33,6 @@ export const searchTriggersRequestBodyAgentIdMax = 64;
 
 export const searchTriggersRequestBodyThreadIdMax = 64;
 
-export const searchTriggersRequestBodyDocumentIdMax = 128;
-
 export const searchTriggersRequestBodyTaskIdMax = 64;
 
 export const searchTriggersRequestBodyEventMax = 128;
@@ -47,7 +45,6 @@ export const searchTriggersRequestBodyLimitMax = 200;
 export const SearchTriggersRequestBody = zod.strictObject({
   agentId: zod.string().max(searchTriggersRequestBodyAgentIdMax).optional(),
   threadId: zod.string().max(searchTriggersRequestBodyThreadIdMax).optional(),
-  documentId: zod.string().max(searchTriggersRequestBodyDocumentIdMax).optional(),
   taskId: zod.string().max(searchTriggersRequestBodyTaskIdMax).optional(),
   event: zod.string().max(searchTriggersRequestBodyEventMax).optional(),
   status: TriggerStatus.optional(),

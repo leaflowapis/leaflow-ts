@@ -46,9 +46,9 @@ import type {
   CreateAgentRequestBody,
   CreateAnnotationRequestBody,
   CreateChannelRequestBody,
-  CreateDocumentRequestBody,
   CreateFormRequestBody,
   CreateGroupRequestBody,
+  CreatePlanRequestBody,
   CreateScheduleRequestBody,
   CreateTaskRequestBody,
   CreateThreadRequestBody,
@@ -59,11 +59,6 @@ import type {
   DecideToolCallsRequestBody,
   DecideWorkflowRunRequestBody,
   DeleteMemoryParams,
-  DocumentCollabTicketResponseBody,
-  DocumentListResponseBody,
-  DocumentResource,
-  DocumentRevisionListResponseBody,
-  DocumentRevisionResource,
   ErrorResponse,
   ExportFormResponseBody,
   FileListResponseBody,
@@ -80,10 +75,10 @@ import type {
   ListBindingsParams,
   ListChannelRejectionsParams,
   ListChannelsParams,
-  ListDocumentRevisionsParams,
   ListFormsParams,
   ListGroupsParams,
   ListMemoriesParams,
+  ListPlanRevisionsParams,
   ListScheduleRunsParams,
   ListThreadCommandsParams,
   ListThreadItemsParams,
@@ -94,6 +89,11 @@ import type {
   ListWorkflowsParams,
   LoginResource,
   MemoryListResponseBody,
+  PlanCollabTicketResponseBody,
+  PlanListResponseBody,
+  PlanResource,
+  PlanRevisionListResponseBody,
+  PlanRevisionResource,
   PlatformListResponseBody,
   PublishWorkflowRequestBody,
   PutUploadPartHeaders,
@@ -112,8 +112,8 @@ import type {
   ScheduleResource,
   ScheduleRunListResponseBody,
   ScheduleRunResource,
-  SearchDocumentsRequestBody,
   SearchFilesRequestBody,
+  SearchPlansRequestBody,
   SearchSchedulesRequestBody,
   SearchTasksRequestBody,
   SearchThreadsRequestBody,
@@ -151,10 +151,10 @@ import type {
   UpdateAgentRequestBody,
   UpdateAnnotationRequestBody,
   UpdateChannelRequestBody,
-  UpdateDocumentRequestBody,
   UpdateFileRequestBody,
   UpdateFormRequestBody,
   UpdateGroupRequestBody,
+  UpdatePlanRequestBody,
   UpdateScheduleRequestBody,
   UpdateSettingsRequestBody,
   UpdateTaskRequestBody,
@@ -257,7 +257,7 @@ export const getListGroupsUrl = (params?: ListGroupsParams) => {
 /**
  * Lists agent groups in this project, ordered by name. Each group is an independent entity backed
  * 1:1 by its dedicated group-lead `Agent` (`agentId`, `threadId`, `serviceAccountId`, `mailbox`, `webhook`),
- * shares `@slug` mention space with project agents, holds group-scoped memories and isolated documents,
+ * shares `@slug` mention space with project agents, holds group-scoped memories and isolated plans,
  * and coordinates its member specialist agents.
  * @summary List agent groups
  */
@@ -870,40 +870,39 @@ export const rotateAgentWebhookToken = async (
   return { data, status: res.status, headers: res.headers } as rotateAgentWebhookTokenResponse;
 };
 
-export type createDocumentResponse201 = {
-  data: DocumentResource;
+export type createPlanResponse201 = {
+  data: PlanResource;
   status: 201;
 };
 
-export type createDocumentResponseDefault = {
+export type createPlanResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
-export type createDocumentResponseSuccess = createDocumentResponse201 & {
+export type createPlanResponseSuccess = createPlanResponse201 & {
   headers: Headers;
 };
-export type createDocumentResponseError = createDocumentResponseDefault & {
+export type createPlanResponseError = createPlanResponseDefault & {
   headers: Headers;
 };
 
-export type createDocumentResponse = createDocumentResponseSuccess | createDocumentResponseError;
+export type createPlanResponse = createPlanResponseSuccess | createPlanResponseError;
 
-export const getCreateDocumentUrl = () => {
-  return `https://assistant.leaflow.cloud/api/v1/documents`;
+export const getCreatePlanUrl = () => {
+  return `https://assistant.leaflow.cloud/api/v1/plans`;
 };
 
 /**
- * Creates a persistent shared project document or structured data asset (`markdown`, `json`,
- * `csv` or `text`) visible to project members and project agents, with revision 1, and publishes
- * `leaflow.assistant.document.updated`.
- * @summary Create a shared project document
+ * Creates an actionable Markdown plan blueprint visible to project members and project agents
+ * (or isolated to a specific agent group when `groupId` is set), starting at revision 1.
+ * @summary Create an actionable project plan
  */
-export const createDocument = async (
-  createDocumentRequestBody: CreateDocumentRequestBody,
+export const createPlan = async (
+  createPlanRequestBody: CreatePlanRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<createDocumentResponse> => {
+): Promise<createPlanResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -923,52 +922,52 @@ export const createDocument = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getCreateDocumentUrl(), {
+  const res = await (fetchFn ?? fetch)(getCreatePlanUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(createDocumentRequestBody),
+    body: JSON.stringify(createPlanRequestBody),
   });
-  const data: createDocumentResponse["data"] = (await decodeResponse(
+  const data: createPlanResponse["data"] = (await decodeResponse(
     res,
     { "201": "json", default: "json" },
     {},
-  )) as createDocumentResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createDocumentResponse;
+  )) as createPlanResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createPlanResponse;
 };
 
-export type searchDocumentsResponse200 = {
-  data: DocumentListResponseBody;
+export type searchPlansResponse200 = {
+  data: PlanListResponseBody;
   status: 200;
 };
 
-export type searchDocumentsResponseDefault = {
+export type searchPlansResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type searchDocumentsResponseSuccess = searchDocumentsResponse200 & {
+export type searchPlansResponseSuccess = searchPlansResponse200 & {
   headers: Headers;
 };
-export type searchDocumentsResponseError = searchDocumentsResponseDefault & {
+export type searchPlansResponseError = searchPlansResponseDefault & {
   headers: Headers;
 };
 
-export type searchDocumentsResponse = searchDocumentsResponseSuccess | searchDocumentsResponseError;
+export type searchPlansResponse = searchPlansResponseSuccess | searchPlansResponseError;
 
-export const getSearchDocumentsUrl = () => {
-  return `https://assistant.leaflow.cloud/api/v1/documents`;
+export const getSearchPlansUrl = () => {
+  return `https://assistant.leaflow.cloud/api/v1/plans`;
 };
 
 /**
- * Persistent shared documents and structured data assets in this project, pinned and recently updated first.
- * @summary Search shared project documents
+ * Actionable Markdown plans in this project, pinned and recently updated first.
+ * @summary Search project plans
  */
-export const searchDocuments = async (
-  searchDocumentsRequestBody: SearchDocumentsRequestBody,
+export const searchPlans = async (
+  searchPlansRequestBody: SearchPlansRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<searchDocumentsResponse> => {
+): Promise<searchPlansResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -988,98 +987,98 @@ export const searchDocuments = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getSearchDocumentsUrl(), {
+  const res = await (fetchFn ?? fetch)(getSearchPlansUrl(), {
     ...options,
     method: "QUERY",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(searchDocumentsRequestBody),
+    body: JSON.stringify(searchPlansRequestBody),
   });
-  const data: searchDocumentsResponse["data"] = (await decodeResponse(
+  const data: searchPlansResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as searchDocumentsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as searchDocumentsResponse;
+  )) as searchPlansResponse["data"];
+  return { data, status: res.status, headers: res.headers } as searchPlansResponse;
 };
 
-export type getDocumentResponse200 = {
-  data: DocumentResource;
+export type getPlanResponse200 = {
+  data: PlanResource;
   status: 200;
 };
 
-export type getDocumentResponseDefault = {
+export type getPlanResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getDocumentResponseSuccess = getDocumentResponse200 & {
+export type getPlanResponseSuccess = getPlanResponse200 & {
   headers: Headers;
 };
-export type getDocumentResponseError = getDocumentResponseDefault & {
+export type getPlanResponseError = getPlanResponseDefault & {
   headers: Headers;
 };
 
-export type getDocumentResponse = getDocumentResponseSuccess | getDocumentResponseError;
+export type getPlanResponse = getPlanResponseSuccess | getPlanResponseError;
 
-export const getGetDocumentUrl = (document: string) => {
-  return `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}`;
+export const getGetPlanUrl = (plan: string) => {
+  return `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}`;
 };
 
 /**
- * @summary Get a shared project document
+ * @summary Get a project plan
  */
-export const getDocument = async (
-  document: string,
+export const getPlan = async (
+  plan: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getDocumentResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetDocumentUrl(document), {
+): Promise<getPlanResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPlanUrl(plan), {
     ...options,
     method: "GET",
   });
-  const data: getDocumentResponse["data"] = (await decodeResponse(
+  const data: getPlanResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getDocumentResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getDocumentResponse;
+  )) as getPlanResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPlanResponse;
 };
 
-export type updateDocumentResponse200 = {
-  data: DocumentResource;
+export type updatePlanResponse200 = {
+  data: PlanResource;
   status: 200;
 };
 
-export type updateDocumentResponseDefault = {
+export type updatePlanResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type updateDocumentResponseSuccess = updateDocumentResponse200 & {
+export type updatePlanResponseSuccess = updatePlanResponse200 & {
   headers: Headers;
 };
-export type updateDocumentResponseError = updateDocumentResponseDefault & {
+export type updatePlanResponseError = updatePlanResponseDefault & {
   headers: Headers;
 };
 
-export type updateDocumentResponse = updateDocumentResponseSuccess | updateDocumentResponseError;
+export type updatePlanResponse = updatePlanResponseSuccess | updatePlanResponseError;
 
-export const getUpdateDocumentUrl = (document: string) => {
-  return `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}`;
+export const getUpdatePlanUrl = (plan: string) => {
+  return `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}`;
 };
 
 /**
- * Updates the document's metadata or content and increments `revision` when changed. When
+ * Updates the plan's metadata or Markdown content and increments `revision` when changed. When
  * `expectedRevision` is given and does not match the current revision, fails with 409 and code
- * DOCUMENT_REVISION_CONFLICT.
- * @summary Update a shared project document
+ * PLAN_REVISION_CONFLICT.
+ * @summary Update a project plan
  */
-export const updateDocument = async (
-  document: string,
-  updateDocumentRequestBody: UpdateDocumentRequestBody,
+export const updatePlan = async (
+  plan: string,
+  updatePlanRequestBody: UpdatePlanRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<updateDocumentResponse> => {
+): Promise<updatePlanResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -1099,135 +1098,132 @@ export const updateDocument = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUpdateDocumentUrl(document), {
+  const res = await (fetchFn ?? fetch)(getUpdatePlanUrl(plan), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateDocumentRequestBody),
+    body: JSON.stringify(updatePlanRequestBody),
   });
-  const data: updateDocumentResponse["data"] = (await decodeResponse(
+  const data: updatePlanResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as updateDocumentResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateDocumentResponse;
+  )) as updatePlanResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updatePlanResponse;
 };
 
-export type deleteDocumentResponse204 = {
+export type deletePlanResponse204 = {
   data: void;
   status: 204;
 };
 
-export type deleteDocumentResponseDefault = {
+export type deletePlanResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
-export type deleteDocumentResponseSuccess = deleteDocumentResponse204 & {
+export type deletePlanResponseSuccess = deletePlanResponse204 & {
   headers: Headers;
 };
-export type deleteDocumentResponseError = deleteDocumentResponseDefault & {
+export type deletePlanResponseError = deletePlanResponseDefault & {
   headers: Headers;
 };
 
-export type deleteDocumentResponse = deleteDocumentResponseSuccess | deleteDocumentResponseError;
+export type deletePlanResponse = deletePlanResponseSuccess | deletePlanResponseError;
 
-export const getDeleteDocumentUrl = (document: string) => {
-  return `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}`;
+export const getDeletePlanUrl = (plan: string) => {
+  return `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}`;
 };
 
 /**
- * @summary Delete a shared project document
+ * @summary Delete a project plan
  */
-export const deleteDocument = async (
-  document: string,
+export const deletePlan = async (
+  plan: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<deleteDocumentResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteDocumentUrl(document), {
+): Promise<deletePlanResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeletePlanUrl(plan), {
     ...options,
     method: "DELETE",
   });
-  const data: deleteDocumentResponse["data"] = (await decodeResponse(
+  const data: deletePlanResponse["data"] = (await decodeResponse(
     res,
     { "204": "json", default: "json" },
     undefined,
-  )) as deleteDocumentResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteDocumentResponse;
+  )) as deletePlanResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deletePlanResponse;
 };
 
-export type createDocumentCollabTicketResponse200 = {
-  data: DocumentCollabTicketResponseBody;
+export type createPlanCollabTicketResponse200 = {
+  data: PlanCollabTicketResponseBody;
   status: 200;
 };
 
-export type createDocumentCollabTicketResponseDefault = {
+export type createPlanCollabTicketResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type createDocumentCollabTicketResponseSuccess = createDocumentCollabTicketResponse200 & {
+export type createPlanCollabTicketResponseSuccess = createPlanCollabTicketResponse200 & {
   headers: Headers;
 };
-export type createDocumentCollabTicketResponseError = createDocumentCollabTicketResponseDefault & {
+export type createPlanCollabTicketResponseError = createPlanCollabTicketResponseDefault & {
   headers: Headers;
 };
 
-export type createDocumentCollabTicketResponse =
-  | createDocumentCollabTicketResponseSuccess
-  | createDocumentCollabTicketResponseError;
+export type createPlanCollabTicketResponse =
+  | createPlanCollabTicketResponseSuccess
+  | createPlanCollabTicketResponseError;
 
-export const getCreateDocumentCollabTicketUrl = (document: string) => {
-  return `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}:collabTicket`;
+export const getCreatePlanCollabTicketUrl = (plan: string) => {
+  return `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}:collabTicket`;
 };
 
 /**
  * Issues a short-lived ticket for joining the Yjs collaborative WebSocket room
- * `/api/v1/collab/ws/{room}?ticket=...` of this document.
- * @summary Issue a collaborative editing ticket for a document
+ * `/api/v1/collab/ws/{room}?ticket=...` of this plan.
+ * @summary Issue a collaborative editing ticket for a plan
  */
-export const createDocumentCollabTicket = async (
-  document: string,
+export const createPlanCollabTicket = async (
+  plan: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<createDocumentCollabTicketResponse> => {
-  const res = await (fetchFn ?? fetch)(getCreateDocumentCollabTicketUrl(document), {
+): Promise<createPlanCollabTicketResponse> => {
+  const res = await (fetchFn ?? fetch)(getCreatePlanCollabTicketUrl(plan), {
     ...options,
     method: "POST",
   });
-  const data: createDocumentCollabTicketResponse["data"] = (await decodeResponse(
+  const data: createPlanCollabTicketResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as createDocumentCollabTicketResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createDocumentCollabTicketResponse;
+  )) as createPlanCollabTicketResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createPlanCollabTicketResponse;
 };
 
-export type listDocumentRevisionsResponse200 = {
-  data: DocumentRevisionListResponseBody;
+export type listPlanRevisionsResponse200 = {
+  data: PlanRevisionListResponseBody;
   status: 200;
 };
 
-export type listDocumentRevisionsResponseDefault = {
+export type listPlanRevisionsResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listDocumentRevisionsResponseSuccess = listDocumentRevisionsResponse200 & {
+export type listPlanRevisionsResponseSuccess = listPlanRevisionsResponse200 & {
   headers: Headers;
 };
-export type listDocumentRevisionsResponseError = listDocumentRevisionsResponseDefault & {
+export type listPlanRevisionsResponseError = listPlanRevisionsResponseDefault & {
   headers: Headers;
 };
 
-export type listDocumentRevisionsResponse =
-  | listDocumentRevisionsResponseSuccess
-  | listDocumentRevisionsResponseError;
+export type listPlanRevisionsResponse =
+  | listPlanRevisionsResponseSuccess
+  | listPlanRevisionsResponseError;
 
-export const getListDocumentRevisionsUrl = (
-  document: string,
-  params?: ListDocumentRevisionsParams,
-) => {
+export const getListPlanRevisionsUrl = (plan: string, params?: ListPlanRevisionsParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1239,124 +1235,122 @@ export const getListDocumentRevisionsUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}/revisions?${stringifiedParams}`
-    : `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}/revisions`;
+    ? `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}/revisions?${stringifiedParams}`
+    : `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}/revisions`;
 };
 
 /**
- * Timestamped editing snapshots of this document, newest first.
- * @summary List document revision snapshots
+ * Timestamped editing snapshots of this plan, newest first.
+ * @summary List plan revision snapshots
  */
-export const listDocumentRevisions = async (
-  document: string,
-  params?: ListDocumentRevisionsParams,
+export const listPlanRevisions = async (
+  plan: string,
+  params?: ListPlanRevisionsParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listDocumentRevisionsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListDocumentRevisionsUrl(document, params), {
+): Promise<listPlanRevisionsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListPlanRevisionsUrl(plan, params), {
     ...options,
     method: "GET",
   });
-  const data: listDocumentRevisionsResponse["data"] = (await decodeResponse(
+  const data: listPlanRevisionsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listDocumentRevisionsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listDocumentRevisionsResponse;
+  )) as listPlanRevisionsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listPlanRevisionsResponse;
 };
 
-export type getDocumentRevisionResponse200 = {
-  data: DocumentRevisionResource;
+export type getPlanRevisionResponse200 = {
+  data: PlanRevisionResource;
   status: 200;
 };
 
-export type getDocumentRevisionResponseDefault = {
+export type getPlanRevisionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getDocumentRevisionResponseSuccess = getDocumentRevisionResponse200 & {
+export type getPlanRevisionResponseSuccess = getPlanRevisionResponse200 & {
   headers: Headers;
 };
-export type getDocumentRevisionResponseError = getDocumentRevisionResponseDefault & {
+export type getPlanRevisionResponseError = getPlanRevisionResponseDefault & {
   headers: Headers;
 };
 
-export type getDocumentRevisionResponse =
-  | getDocumentRevisionResponseSuccess
-  | getDocumentRevisionResponseError;
+export type getPlanRevisionResponse = getPlanRevisionResponseSuccess | getPlanRevisionResponseError;
 
-export const getGetDocumentRevisionUrl = (document: string, revision: string) => {
-  return `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}/revisions/${encodeURIComponent(String(revision))}`;
+export const getGetPlanRevisionUrl = (plan: string, revision: string) => {
+  return `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}/revisions/${encodeURIComponent(String(revision))}`;
 };
 
 /**
- * @summary Get a document revision snapshot
+ * @summary Get a plan revision snapshot
  */
-export const getDocumentRevision = async (
-  document: string,
+export const getPlanRevision = async (
+  plan: string,
   revision: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getDocumentRevisionResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetDocumentRevisionUrl(document, revision), {
+): Promise<getPlanRevisionResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPlanRevisionUrl(plan, revision), {
     ...options,
     method: "GET",
   });
-  const data: getDocumentRevisionResponse["data"] = (await decodeResponse(
+  const data: getPlanRevisionResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getDocumentRevisionResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getDocumentRevisionResponse;
+  )) as getPlanRevisionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPlanRevisionResponse;
 };
 
-export type restoreDocumentRevisionResponse200 = {
-  data: DocumentResource;
+export type restorePlanRevisionResponse200 = {
+  data: PlanResource;
   status: 200;
 };
 
-export type restoreDocumentRevisionResponseDefault = {
+export type restorePlanRevisionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type restoreDocumentRevisionResponseSuccess = restoreDocumentRevisionResponse200 & {
+export type restorePlanRevisionResponseSuccess = restorePlanRevisionResponse200 & {
   headers: Headers;
 };
-export type restoreDocumentRevisionResponseError = restoreDocumentRevisionResponseDefault & {
+export type restorePlanRevisionResponseError = restorePlanRevisionResponseDefault & {
   headers: Headers;
 };
 
-export type restoreDocumentRevisionResponse =
-  | restoreDocumentRevisionResponseSuccess
-  | restoreDocumentRevisionResponseError;
+export type restorePlanRevisionResponse =
+  | restorePlanRevisionResponseSuccess
+  | restorePlanRevisionResponseError;
 
-export const getRestoreDocumentRevisionUrl = (document: string, revision: string) => {
-  return `https://assistant.leaflow.cloud/api/v1/documents/${encodeURIComponent(String(document))}/revisions/${encodeURIComponent(String(revision))}:restore`;
+export const getRestorePlanRevisionUrl = (plan: string, revision: string) => {
+  return `https://assistant.leaflow.cloud/api/v1/plans/${encodeURIComponent(String(plan))}/revisions/${encodeURIComponent(String(revision))}:restore`;
 };
 
 /**
- * Saves a snapshot of the current live state if needed, then restores the document's title and
+ * Saves a snapshot of the current live state if needed, then restores the plan's title and
  * content to the selected historical snapshot and broadcasts the update to any active Yjs session.
- * @summary Restore a document to a historical snapshot
+ * @summary Restore a plan to a historical snapshot
  */
-export const restoreDocumentRevision = async (
-  document: string,
+export const restorePlanRevision = async (
+  plan: string,
   revision: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<restoreDocumentRevisionResponse> => {
-  const res = await (fetchFn ?? fetch)(getRestoreDocumentRevisionUrl(document, revision), {
+): Promise<restorePlanRevisionResponse> => {
+  const res = await (fetchFn ?? fetch)(getRestorePlanRevisionUrl(plan, revision), {
     ...options,
     method: "POST",
   });
-  const data: restoreDocumentRevisionResponse["data"] = (await decodeResponse(
+  const data: restorePlanRevisionResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as restoreDocumentRevisionResponse["data"];
-  return { data, status: res.status, headers: res.headers } as restoreDocumentRevisionResponse;
+  )) as restorePlanRevisionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as restorePlanRevisionResponse;
 };
 
 export type listAnnotationsResponse200 = {
@@ -1395,7 +1389,7 @@ export const getListAnnotationsUrl = (params: ListAnnotationsParams) => {
 };
 
 /**
- * @summary List annotations on a document
+ * @summary List annotations on a plan
  */
 export const listAnnotations = async (
   params: ListAnnotationsParams,
@@ -1440,7 +1434,7 @@ export const getCreateAnnotationUrl = () => {
 };
 
 /**
- * @summary Create a document annotation
+ * @summary Create a plan annotation
  */
 export const createAnnotation = async (
   createAnnotationRequestBody: CreateAnnotationRequestBody,
@@ -5485,9 +5479,7 @@ export const getCreateTriggerUrl = () => {
 
 /**
  * Subscribes a conversation to EventBus messages (such as cloud resource events or
- * `leaflow.assistant.document.updated` for a specific document) with optional CEL filtering and cooldown.
- * Self-authored document updates by the same agent/conversation are automatically ignored to prevent
- * self-excitation loops.
+ * `leaflow.assistant.task.updated`) with optional CEL filtering and cooldown.
  * @summary Create an event trigger
  */
 export const createTrigger = async (

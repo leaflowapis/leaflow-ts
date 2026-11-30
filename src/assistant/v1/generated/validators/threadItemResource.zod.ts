@@ -77,7 +77,7 @@ export const ThreadItemResource = zod
       .union([ItemOriginResource, zod.null()])
       .optional()
       .describe(
-        "Structured relational provenance for cross-delivered items (such as messages sent by a parent\nconversation, subagent, project agent, personal companion AI, task, or future plan/document\nnotification). Omitted or null for ordinary in-conversation items.",
+        "Structured relational provenance for cross-delivered items (such as messages sent by a parent\nconversation, subagent, project agent, personal companion AI, or task\nnotification). Omitted or null for ordinary in-conversation items.",
       ),
     authorUserId: zod
       .string()

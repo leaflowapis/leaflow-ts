@@ -42,10 +42,7 @@ export const TaskResource = zod.strictObject({
   priority: TaskPriority,
   ordinal: zod.int().min(taskResourceOrdinalMin),
   parentId: zod.string().nullable(),
-  documentId: zod
-    .string()
-    .nullable()
-    .describe("Optional linked deliverable, specification, or actionable plan document id."),
+  planId: zod.string().nullable().describe("Optional linked actionable plan id."),
   threadId: zod.string().nullable(),
   assigneeId: zod
     .string()

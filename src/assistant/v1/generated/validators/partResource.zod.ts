@@ -27,9 +27,9 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { DocumentRefResource } from "./documentRefResource.zod.js";
 import { FileResource } from "./fileResource.zod.js";
 import { MentionResource } from "./mentionResource.zod.js";
+import { PlanRefResource } from "./planRefResource.zod.js";
 
 export const PartResource = zod.strictObject({
   id: zod
@@ -37,7 +37,7 @@ export const PartResource = zod.strictObject({
     .describe(
       "Addresses this part in the realtime stream: text arrives as `append` frames pointing at\n`/items/{item}/parts/{id}/text`. Not an array index.",
     ),
-  type: zod.enum(["text", "file", "mention", "document"]),
+  type: zod.enum(["text", "file", "mention", "plan"]),
   text: zod.string().nullable().describe("For `text` parts. Grows as the answer is written."),
   file: zod
     .union([FileResource, zod.null()])
@@ -45,11 +45,9 @@ export const PartResource = zod.strictObject({
   mention: zod
     .union([MentionResource, zod.null()])
     .describe("For `mention` parts. A project agent referenced inline."),
-  document: zod
-    .union([DocumentRefResource, zod.null()])
-    .describe(
-      "For `document` parts. A shared project document or actionable plan referenced inline.",
-    ),
+  plan: zod
+    .union([PlanRefResource, zod.null()])
+    .describe("For `plan` parts. An actionable project plan referenced inline."),
 });
 
 export type PartResource = zod.input<typeof PartResource>;

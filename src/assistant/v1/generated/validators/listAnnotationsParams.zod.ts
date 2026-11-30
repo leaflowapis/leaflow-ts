@@ -29,10 +29,10 @@
 import * as zod from "zod";
 import { AnnotationStatus } from "./annotationStatus.zod.js";
 
-export const listAnnotationsParamsDocumentIdMax = 128;
+export const listAnnotationsParamsPlanIdMax = 128;
 
 export const ListAnnotationsParams = zod.strictObject({
-  documentId: zod.string().min(1).max(listAnnotationsParamsDocumentIdMax),
+  planId: zod.string().min(1).max(listAnnotationsParamsPlanIdMax),
   status: AnnotationStatus.optional(),
 });
 

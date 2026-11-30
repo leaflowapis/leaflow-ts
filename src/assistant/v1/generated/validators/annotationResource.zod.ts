@@ -33,8 +33,8 @@ import { AnnotationType } from "./annotationType.zod.js";
 
 export const AnnotationResource = zod.strictObject({
   id: zod.string(),
-  documentId: zod.string(),
-  documentRevision: zod.int().min(1),
+  planId: zod.string(),
+  planRevision: zod.int().min(1),
   type: AnnotationType,
   status: AnnotationStatus,
   quote: zod.string(),

@@ -42,11 +42,11 @@ import { CreateAnnotationRequestBody } from "./validators/createAnnotationReques
 
 import { CreateChannelRequestBody } from "./validators/createChannelRequestBody.zod.js";
 
-import { CreateDocumentRequestBody } from "./validators/createDocumentRequestBody.zod.js";
-
 import { CreateFormRequestBody } from "./validators/createFormRequestBody.zod.js";
 
 import { CreateGroupRequestBody } from "./validators/createGroupRequestBody.zod.js";
+
+import { CreatePlanRequestBody } from "./validators/createPlanRequestBody.zod.js";
 
 import { CreateScheduleRequestBody } from "./validators/createScheduleRequestBody.zod.js";
 
@@ -80,9 +80,9 @@ import { RollbackWorkflowRequestBody } from "./validators/rollbackWorkflowReques
 
 import { RotateSecretRequestBody } from "./validators/rotateSecretRequestBody.zod.js";
 
-import { SearchDocumentsRequestBody } from "./validators/searchDocumentsRequestBody.zod.js";
-
 import { SearchFilesRequestBody } from "./validators/searchFilesRequestBody.zod.js";
+
+import { SearchPlansRequestBody } from "./validators/searchPlansRequestBody.zod.js";
 
 import { SearchSchedulesRequestBody } from "./validators/searchSchedulesRequestBody.zod.js";
 
@@ -116,13 +116,13 @@ import { UpdateAnnotationRequestBody } from "./validators/updateAnnotationReques
 
 import { UpdateChannelRequestBody } from "./validators/updateChannelRequestBody.zod.js";
 
-import { UpdateDocumentRequestBody } from "./validators/updateDocumentRequestBody.zod.js";
-
 import { UpdateFileRequestBody } from "./validators/updateFileRequestBody.zod.js";
 
 import { UpdateFormRequestBody } from "./validators/updateFormRequestBody.zod.js";
 
 import { UpdateGroupRequestBody } from "./validators/updateGroupRequestBody.zod.js";
+
+import { UpdatePlanRequestBody } from "./validators/updatePlanRequestBody.zod.js";
 
 import { UpdateScheduleRequestBody } from "./validators/updateScheduleRequestBody.zod.js";
 
@@ -143,7 +143,7 @@ import { VerifyCodeRequestBody } from "./validators/verifyCodeRequestBody.zod.js
 /**
  * Lists agent groups in this project, ordered by name. Each group is an independent entity backed
  * 1:1 by its dedicated group-lead `Agent` (`agentId`, `threadId`, `serviceAccountId`, `mailbox`, `webhook`),
- * shares `@slug` mention space with project agents, holds group-scoped memories and isolated documents,
+ * shares `@slug` mention space with project agents, holds group-scoped memories and isolated plans,
  * and coordinates its member specialist agents.
  * @summary List agent groups
  */
@@ -276,161 +276,151 @@ export const RotateAgentWebhookTokenParams = zod.strictObject({
 });
 
 /**
- * Creates a persistent shared project document or structured data asset (`markdown`, `json`,
- * `csv` or `text`) visible to project members and project agents, with revision 1, and publishes
- * `leaflow.assistant.document.updated`.
- * @summary Create a shared project document
+ * Creates an actionable Markdown plan blueprint visible to project members and project agents
+ * (or isolated to a specific agent group when `groupId` is set), starting at revision 1.
+ * @summary Create an actionable project plan
  */
-export const CreateDocumentBody = CreateDocumentRequestBody;
+export const CreatePlanBody = CreatePlanRequestBody;
 
 /**
- * Persistent shared documents and structured data assets in this project, pinned and recently updated first.
- * @summary Search shared project documents
+ * Actionable Markdown plans in this project, pinned and recently updated first.
+ * @summary Search project plans
  */
-export const SearchDocumentsBody = SearchDocumentsRequestBody;
+export const SearchPlansBody = SearchPlansRequestBody;
 
 /**
- * @summary Get a shared project document
+ * @summary Get a project plan
  */
-export const getDocumentPathDocumentMax = 128;
+export const getPlanPathPlanMax = 128;
 
-export const GetDocumentParams = zod.strictObject({
-  document: zod
-    .string()
-    .max(getDocumentPathDocumentMax)
-    .describe("A shared project document id or slug."),
+export const GetPlanParams = zod.strictObject({
+  plan: zod.string().max(getPlanPathPlanMax).describe("An actionable project plan id or slug."),
 });
 
 /**
- * Updates the document's metadata or content and increments `revision` when changed. When
+ * Updates the plan's metadata or Markdown content and increments `revision` when changed. When
  * `expectedRevision` is given and does not match the current revision, fails with 409 and code
- * DOCUMENT_REVISION_CONFLICT.
- * @summary Update a shared project document
+ * PLAN_REVISION_CONFLICT.
+ * @summary Update a project plan
  */
-export const updateDocumentPathDocumentMax = 128;
+export const updatePlanPathPlanMax = 128;
 
-export const UpdateDocumentParams = zod.strictObject({
-  document: zod
-    .string()
-    .max(updateDocumentPathDocumentMax)
-    .describe("A shared project document id or slug."),
+export const UpdatePlanParams = zod.strictObject({
+  plan: zod.string().max(updatePlanPathPlanMax).describe("An actionable project plan id or slug."),
 });
 
-export const UpdateDocumentBody = UpdateDocumentRequestBody;
+export const UpdatePlanBody = UpdatePlanRequestBody;
 
 /**
- * @summary Delete a shared project document
+ * @summary Delete a project plan
  */
-export const deleteDocumentPathDocumentMax = 128;
+export const deletePlanPathPlanMax = 128;
 
-export const DeleteDocumentParams = zod.strictObject({
-  document: zod
-    .string()
-    .max(deleteDocumentPathDocumentMax)
-    .describe("A shared project document id or slug."),
+export const DeletePlanParams = zod.strictObject({
+  plan: zod.string().max(deletePlanPathPlanMax).describe("An actionable project plan id or slug."),
 });
 
 /**
  * Issues a short-lived ticket for joining the Yjs collaborative WebSocket room
- * `/api/v1/collab/ws/{room}?ticket=...` of this document.
- * @summary Issue a collaborative editing ticket for a document
+ * `/api/v1/collab/ws/{room}?ticket=...` of this plan.
+ * @summary Issue a collaborative editing ticket for a plan
  */
-export const createDocumentCollabTicketPathDocumentMax = 128;
+export const createPlanCollabTicketPathPlanMax = 128;
 
-export const CreateDocumentCollabTicketParams = zod.strictObject({
-  document: zod
+export const CreatePlanCollabTicketParams = zod.strictObject({
+  plan: zod
     .string()
-    .max(createDocumentCollabTicketPathDocumentMax)
-    .describe("A shared project document id or slug."),
+    .max(createPlanCollabTicketPathPlanMax)
+    .describe("An actionable project plan id or slug."),
 });
 
 /**
- * Timestamped editing snapshots of this document, newest first.
- * @summary List document revision snapshots
+ * Timestamped editing snapshots of this plan, newest first.
+ * @summary List plan revision snapshots
  */
-export const listDocumentRevisionsPathDocumentMax = 128;
+export const listPlanRevisionsPathPlanMax = 128;
 
-export const ListDocumentRevisionsParams = zod.strictObject({
-  document: zod
+export const ListPlanRevisionsParams = zod.strictObject({
+  plan: zod
     .string()
-    .max(listDocumentRevisionsPathDocumentMax)
-    .describe("A shared project document id or slug."),
+    .max(listPlanRevisionsPathPlanMax)
+    .describe("An actionable project plan id or slug."),
 });
 
-export const listDocumentRevisionsQueryCursorMax = 1024;
+export const listPlanRevisionsQueryCursorMax = 1024;
 
-export const listDocumentRevisionsQueryLimitDefault = 50;
-export const listDocumentRevisionsQueryLimitMax = 200;
+export const listPlanRevisionsQueryLimitDefault = 50;
+export const listPlanRevisionsQueryLimitMax = 200;
 
-export const ListDocumentRevisionsQueryParams = zod.strictObject({
+export const ListPlanRevisionsQueryParams = zod.strictObject({
   cursor: zod
     .string()
     .min(1)
-    .max(listDocumentRevisionsQueryCursorMax)
+    .max(listPlanRevisionsQueryCursorMax)
     .optional()
     .describe("The next_cursor returned by the previous page. Omit it for the first page."),
   limit: zod
     .int()
     .min(1)
-    .max(listDocumentRevisionsQueryLimitMax)
-    .default(listDocumentRevisionsQueryLimitDefault)
+    .max(listPlanRevisionsQueryLimitMax)
+    .default(listPlanRevisionsQueryLimitDefault)
     .describe("Items returned in this page. Defaults to 50; at most 200."),
 });
 
 /**
- * @summary Get a document revision snapshot
+ * @summary Get a plan revision snapshot
  */
-export const getDocumentRevisionPathDocumentMax = 128;
+export const getPlanRevisionPathPlanMax = 128;
 
-export const getDocumentRevisionPathRevisionMax = 64;
+export const getPlanRevisionPathRevisionMax = 64;
 
-export const GetDocumentRevisionParams = zod.strictObject({
-  document: zod
+export const GetPlanRevisionParams = zod.strictObject({
+  plan: zod
     .string()
-    .max(getDocumentRevisionPathDocumentMax)
-    .describe("A shared project document id or slug."),
+    .max(getPlanRevisionPathPlanMax)
+    .describe("An actionable project plan id or slug."),
   revision: zod
     .string()
-    .max(getDocumentRevisionPathRevisionMax)
+    .max(getPlanRevisionPathRevisionMax)
     .describe("A timestamped revision snapshot id."),
 });
 
 /**
- * Saves a snapshot of the current live state if needed, then restores the document's title and
+ * Saves a snapshot of the current live state if needed, then restores the plan's title and
  * content to the selected historical snapshot and broadcasts the update to any active Yjs session.
- * @summary Restore a document to a historical snapshot
+ * @summary Restore a plan to a historical snapshot
  */
-export const restoreDocumentRevisionPathDocumentMax = 128;
+export const restorePlanRevisionPathPlanMax = 128;
 
-export const restoreDocumentRevisionPathRevisionMax = 64;
+export const restorePlanRevisionPathRevisionMax = 64;
 
-export const RestoreDocumentRevisionParams = zod.strictObject({
-  document: zod
+export const RestorePlanRevisionParams = zod.strictObject({
+  plan: zod
     .string()
-    .max(restoreDocumentRevisionPathDocumentMax)
-    .describe("A shared project document id or slug."),
+    .max(restorePlanRevisionPathPlanMax)
+    .describe("An actionable project plan id or slug."),
   revision: zod
     .string()
-    .max(restoreDocumentRevisionPathRevisionMax)
+    .max(restorePlanRevisionPathRevisionMax)
     .describe("A timestamped revision snapshot id."),
 });
 
 /**
- * @summary List annotations on a document
+ * @summary List annotations on a plan
  */
-export const listAnnotationsQueryDocumentIdMax = 128;
+export const listAnnotationsQueryPlanIdMax = 128;
 
 export const ListAnnotationsQueryParams = zod.strictObject({
-  documentId: zod
+  planId: zod
     .string()
     .min(1)
-    .max(listAnnotationsQueryDocumentIdMax)
-    .describe("A shared project document id or slug."),
+    .max(listAnnotationsQueryPlanIdMax)
+    .describe("An actionable project plan id or slug."),
   status: zod.enum(["open", "resolved"]).optional(),
 });
 
 /**
- * @summary Create a document annotation
+ * @summary Create a plan annotation
  */
 export const CreateAnnotationBody = CreateAnnotationRequestBody;
 
@@ -1427,9 +1417,7 @@ export const GetScheduleRunParams = zod.strictObject({
 
 /**
  * Subscribes a conversation to EventBus messages (such as cloud resource events or
- * `leaflow.assistant.document.updated` for a specific document) with optional CEL filtering and cooldown.
- * Self-authored document updates by the same agent/conversation are automatically ignored to prevent
- * self-excitation loops.
+ * `leaflow.assistant.task.updated`) with optional CEL filtering and cooldown.
  * @summary Create an event trigger
  */
 export const CreateTriggerBody = CreateTriggerRequestBody;

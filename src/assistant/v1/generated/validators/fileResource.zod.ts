@@ -50,7 +50,7 @@ export const FileResource = zod
       .datetime({ offset: true })
       .nullable()
       .describe(
-        "When this upload is cleared if no message ever references it. Null once a message, shared\ndocument/plan, or tool call uses it; such a file is kept until `expiresAt`.",
+        "When this upload is cleared if no message ever references it. Null once a message, actionable\nplan, or tool call uses it; such a file is kept until `expiresAt`.",
       ),
     source: zod
       .enum(["upload", "generated", "fleet_cache"])

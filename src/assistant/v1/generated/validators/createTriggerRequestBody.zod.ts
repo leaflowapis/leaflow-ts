@@ -34,20 +34,11 @@ export const createTriggerRequestBodyThreadIdMax = 64;
 
 export const createTriggerRequestBodyNameMax = 128;
 
-export const createTriggerRequestBodyDocumentIdMax = 128;
-
 export const createTriggerRequestBodyTaskIdMax = 64;
 
 export const CreateTriggerRequestBody = zod.strictObject({
   threadId: zod.string().min(1).max(createTriggerRequestBodyThreadIdMax),
   name: zod.string().min(1).max(createTriggerRequestBodyNameMax),
-  documentId: zod
-    .string()
-    .max(createTriggerRequestBodyDocumentIdMax)
-    .optional()
-    .describe(
-      "Optional shorthand that subscribes to `leaflow.assistant.document.updated` for this document.",
-    ),
   taskId: zod
     .string()
     .max(createTriggerRequestBodyTaskIdMax)

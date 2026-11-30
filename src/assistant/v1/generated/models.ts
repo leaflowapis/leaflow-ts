@@ -405,7 +405,7 @@ export interface AgentResource {
  * A project group (`@slug`) backed 1:1 by its dedicated group-lead `Agent` (`agentId` and hydrated `agent`),
  * which owns its own IAM `serviceAccountId`, single permanent main conversation (`agent.threadId`), dedicated
  * `@agents.onleaflow.cloud` mailbox, and rotatable inbound webhook, while organizing specialist member agents,
- * shared group memories, and group-isolated documents.
+ * shared group memories, and group-isolated plans.
  */
 export interface GroupResource {
   id: string;
@@ -732,10 +732,10 @@ export interface MessagePart {
    */
   slug?: string | null;
   /**
-   * For `document` parts. Identifies a shared project document or actionable plan by id or slug.
+   * For `plan` parts. Identifies an actionable project plan by id or slug.
    * @nullable
    */
-  documentId?: string | null;
+  planId?: string | null;
   /** @nullable */
   data?: MessagePartData;
 }
@@ -1071,10 +1071,10 @@ export interface TaskResource {
   /** @nullable */
   parentId: string | null;
   /**
-   * Optional linked deliverable, specification, or actionable plan document id.
+   * Optional linked actionable plan id.
    * @nullable
    */
-  documentId: string | null;
+  planId: string | null;
   /** @nullable */
   threadId: string | null;
   /**
@@ -1115,7 +1115,7 @@ export interface CreateTaskRequestBody {
   /** @maxLength 64 */
   parentId?: string;
   /** @maxLength 128 */
-  documentId?: string;
+  planId?: string;
   /** @maxLength 64 */
   threadId?: string;
   /**
@@ -1130,7 +1130,7 @@ export interface BatchCreateTasksRequestBody {
   /** @maxLength 64 */
   threadId?: string;
   /** @maxLength 128 */
-  documentId?: string;
+  planId?: string;
   /**
    * Default assignee IAM user id, `@slug`, agent id, or group id for tasks in the batch.
    * @maxLength 255
@@ -1168,7 +1168,7 @@ export interface UpdateTaskRequestBody {
    * @maxLength 128
    * @nullable
    */
-  documentId?: string | null;
+  planId?: string | null;
   /**
    * Assignee IAM user id, `@slug`, agent id, or group id (null clears the assignee).
    * @maxLength 255
@@ -1208,7 +1208,7 @@ export interface SearchTasksRequestBody {
   /** @maxLength 64 */
   threadId?: string;
   /** @maxLength 128 */
-  documentId?: string;
+  planId?: string;
   /** @maxLength 64 */
   parentId?: string;
   /**
@@ -1396,7 +1396,7 @@ export const ThreadItemResourceStatus = {
 /**
  * `subagent` for a subagent or its parent conversation, `thread` for another conversation,
  * `agent` for a project agent, `group` for a group broadcast, `task` for a task, `channel` for a chat app,
- * or `document` for a shared document / actionable plan notification.
+ * or `plan` for a plan notification.
  */
 export type ItemSourceResourceType =
   (typeof ItemSourceResourceType)[keyof typeof ItemSourceResourceType];
@@ -1410,7 +1410,7 @@ export const ItemSourceResourceType = {
   trigger: "trigger",
   channel: "channel",
   mail: "mail",
-  document: "document",
+  plan: "plan",
   group: "group",
   webhook: "webhook",
   workflow: "workflow",
@@ -1421,10 +1421,10 @@ export interface ItemSourceResource {
   /**
    * `subagent` for a subagent or its parent conversation, `thread` for another conversation,
    * `agent` for a project agent, `group` for a group broadcast, `task` for a task, `channel` for a chat app,
-   * or `document` for a shared document / actionable plan notification.
+   * or `plan` for a plan notification.
    */
   type: ItemSourceResourceType;
-  /** The conversation, agent, group, task, channel or document the message came from. */
+  /** The conversation, agent, group, task, channel or plan the message came from. */
   id: string;
   /**
    * For `agent` sources or agent-owned subagents, the sending agent's slug.
@@ -1445,7 +1445,7 @@ export const ItemOriginResourceType = {
   trigger: "trigger",
   channel: "channel",
   mail: "mail",
-  document: "document",
+  plan: "plan",
   group: "group",
   webhook: "webhook",
   workflow: "workflow",
@@ -1500,9 +1500,9 @@ export interface ItemOriginResource {
   /** @nullable */
   triggerId: string | null;
   /** @nullable */
-  documentId: string | null;
+  planId: string | null;
   /** @nullable */
-  documentRevision: number | null;
+  planRevision: number | null;
   /** @nullable */
   dispatchedAt: string | null;
 }
@@ -1513,7 +1513,7 @@ export const PartResourceType = {
   text: "text",
   file: "file",
   mention: "mention",
-  document: "document",
+  plan: "plan",
 } as const;
 
 /**
@@ -1574,8 +1574,8 @@ export interface FileResource {
    */
   height: number | null;
   /**
-   * When this upload is cleared if no message ever references it. Null once a message, shared
-   * document/plan, or tool call uses it; such a file is kept until `expiresAt`.
+   * When this upload is cleared if no message ever references it. Null once a message, actionable
+   * plan, or tool call uses it; such a file is kept until `expiresAt`.
    * @nullable
    */
   draftExpiresAt: string | null;
@@ -1616,21 +1616,11 @@ export interface MentionResource {
   name: string;
 }
 
-export type DocumentFormat = (typeof DocumentFormat)[keyof typeof DocumentFormat];
-
-export const DocumentFormat = {
-  markdown: "markdown",
-  json: "json",
-  csv: "csv",
-  text: "text",
-} as const;
-
-export interface DocumentRefResource {
-  documentId: string;
+export interface PlanRefResource {
+  planId: string;
   /** @nullable */
   slug: string | null;
   title: string;
-  format: DocumentFormat;
   /** @minimum 1 */
   revision: number;
 }
@@ -1651,8 +1641,8 @@ export interface PartResource {
   file: FileResource | null;
   /** For `mention` parts. A project agent referenced inline. */
   mention: MentionResource | null;
-  /** For `document` parts. A shared project document or actionable plan referenced inline. */
-  document: DocumentRefResource | null;
+  /** For `plan` parts. An actionable project plan referenced inline. */
+  plan: PlanRefResource | null;
 }
 
 export type ClientContextPartData = { [key: string]: unknown };
@@ -1832,7 +1822,7 @@ export interface SecretInputResultResource {
   decidedAt: string | null;
 }
 
-export interface DocumentTaskCountsResource {
+export interface PlanTaskCountsResource {
   /** @minimum 0 */
   total: number;
   /** @minimum 0 */
@@ -1852,10 +1842,10 @@ export interface AnnotationCountsResource {
   openBlockers: number;
 }
 
-export interface DocumentResource {
+export interface PlanResource {
   id: string;
   /**
-   * Optional group id isolating this document to that group's agents; null for project-wide documents.
+   * Optional group id isolating this plan to that group's agents; null for project-wide plans.
    * @nullable
    */
   groupId: string | null;
@@ -1863,7 +1853,6 @@ export interface DocumentResource {
   slug: string | null;
   title: string;
   summary: string;
-  format: DocumentFormat;
   content: string;
   contentHash: string;
   tags: string[];
@@ -1873,18 +1862,18 @@ export interface DocumentResource {
   /** @nullable */
   sourceThreadId: string | null;
   /**
-   * IAM user id (personal account or agent/group service account) that created the document.
+   * IAM user id (personal account or agent/group service account) that created the plan.
    * @nullable
    */
   createdBy: string | null;
   /**
-   * IAM user id that last updated the document.
+   * IAM user id that last updated the plan.
    * @nullable
    */
   updatedBy: string | null;
   /** @nullable */
   createdFromItemId: string | null;
-  taskCounts: DocumentTaskCountsResource;
+  taskCounts: PlanTaskCountsResource;
   annotationCounts?: AnnotationCountsResource;
   createdAt: string;
   updatedAt: string;
@@ -1987,8 +1976,8 @@ export interface ToolCallResource {
    * or visual captures).
    */
   contentFiles: FileResource[];
-  /** Shared project document or actionable plan created or updated by this tool call (`doc__create` / `doc__edit` / `doc__exit_plan_mode`), if any. */
-  document: DocumentResource | null;
+  /** Actionable project plan created or updated by this tool call (`plan__create` / `plan__edit` / `plan__exit`), if any. */
+  plan: PlanResource | null;
 }
 
 /**
@@ -2017,7 +2006,7 @@ export interface ThreadItemResource {
   source: ItemSourceResource | null;
   /**
    * Structured relational provenance for cross-delivered items (such as messages sent by a parent
-   * conversation, subagent, project agent, personal companion AI, task, or future plan/document
+   * conversation, subagent, project agent, personal companion AI, or task
    * notification). Omitted or null for ordinary in-conversation items.
    */
   origin?: ItemOriginResource | null;
@@ -2381,10 +2370,10 @@ export interface CompleteUploadRequestBody {
   policyId: string;
 }
 
-export interface DocumentSummaryResource {
+export interface PlanSummaryResource {
   id: string;
   /**
-   * Optional group id isolating this document to that group's agents; null for project-wide documents.
+   * Optional group id isolating this plan to that group's agents; null for project-wide plans.
    * @nullable
    */
   groupId: string | null;
@@ -2392,13 +2381,12 @@ export interface DocumentSummaryResource {
   slug: string | null;
   title: string;
   summary: string;
-  format: DocumentFormat;
   /**
-   * Optional first inline image URL extracted from the document body for card cover thumbnails.
+   * Optional first inline image URL extracted from the plan body for card cover thumbnails.
    * @nullable
    */
   coverUrl: string | null;
-  /** Bounded Markdown excerpt (up to ~900 runes, with any leading cover image stripped) for list card previews without returning the full document body. */
+  /** Bounded Markdown excerpt (up to ~900 runes, with any leading cover image stripped) for list card previews without returning the full plan body. */
   preview: string;
   tags: string[];
   pinned: boolean;
@@ -2407,26 +2395,26 @@ export interface DocumentSummaryResource {
   /** @nullable */
   sourceThreadId: string | null;
   /**
-   * IAM user id (personal account or agent/group service account) that created the document.
+   * IAM user id (personal account or agent/group service account) that created the plan.
    * @nullable
    */
   createdBy: string | null;
   /**
-   * IAM user id that last updated the document.
+   * IAM user id that last updated the plan.
    * @nullable
    */
   updatedBy: string | null;
   /** @nullable */
   createdFromItemId: string | null;
-  taskCounts: DocumentTaskCountsResource;
+  taskCounts: PlanTaskCountsResource;
   annotationCounts?: AnnotationCountsResource;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateDocumentRequestBody {
+export interface CreatePlanRequestBody {
   /**
-   * Optional group id or slug to isolate this document to a specific agent group. Omit or pass null for project-wide access.
+   * Optional group id or slug to isolate this plan to a specific agent group. Omit or pass null for project-wide access.
    * @maxLength 64
    * @nullable
    */
@@ -2443,7 +2431,6 @@ export interface CreateDocumentRequestBody {
   title: string;
   /** @maxLength 500 */
   summary?: string;
-  format?: DocumentFormat;
   /** @maxLength 524288 */
   content?: string;
   /**
@@ -2456,9 +2443,9 @@ export interface CreateDocumentRequestBody {
   sourceThreadId?: string;
 }
 
-export interface UpdateDocumentRequestBody {
+export interface UpdatePlanRequestBody {
   /**
-   * Move this document into a group (id or slug), or pass null to share across the whole project.
+   * Move this plan into a group (id or slug), or pass null to share across the whole project.
    * @maxLength 64
    * @nullable
    */
@@ -2487,17 +2474,16 @@ export interface UpdateDocumentRequestBody {
   expectedRevision?: number;
 }
 
-export interface SearchDocumentsRequestBody {
+export interface SearchPlansRequestBody {
   /**
    * @minItems 1
    * @maxItems 200
    */
   ids?: string[];
-  format?: DocumentFormat;
   /** @maxLength 64 */
   sourceThreadId?: string;
   /**
-   * Filter by group id (`"none"` returns only project-wide documents with null `groupId`).
+   * Filter by group id (`"none"` returns only project-wide plans with null `groupId`).
    * @maxLength 64
    */
   groupId?: string;
@@ -2515,22 +2501,22 @@ export interface SearchDocumentsRequestBody {
   limit?: number;
 }
 
-export interface DocumentListResponseBody {
-  documents: DocumentSummaryResource[];
+export interface PlanListResponseBody {
+  plans: PlanSummaryResource[];
   /** @nullable */
   nextCursor: string | null;
 }
 
-export interface DocumentCollabTicketResponseBody {
+export interface PlanCollabTicketResponseBody {
   room: string;
   ticket: string;
   /** @minimum 1 */
   revision: number;
 }
 
-export interface DocumentRevisionSummaryResource {
+export interface PlanRevisionSummaryResource {
   id: string;
-  documentId: string;
+  planId: string;
   title: string;
   summary: string;
   /**
@@ -2542,12 +2528,11 @@ export interface DocumentRevisionSummaryResource {
   updatedAt: string;
 }
 
-export interface DocumentRevisionResource {
+export interface PlanRevisionResource {
   id: string;
-  documentId: string;
+  planId: string;
   title: string;
   summary: string;
-  format: DocumentFormat;
   content: string;
   /**
    * IAM user id (personal account or agent/group service account) of this revision's author.
@@ -2558,8 +2543,8 @@ export interface DocumentRevisionResource {
   updatedAt: string;
 }
 
-export interface DocumentRevisionListResponseBody {
-  revisions: DocumentRevisionSummaryResource[];
+export interface PlanRevisionListResponseBody {
+  revisions: PlanRevisionSummaryResource[];
   /** @nullable */
   nextCursor: string | null;
 }
@@ -2592,9 +2577,9 @@ export interface AnnotationReplyResource {
 
 export interface AnnotationResource {
   id: string;
-  documentId: string;
+  planId: string;
   /** @minimum 1 */
-  documentRevision: number;
+  planRevision: number;
   type: AnnotationType;
   status: AnnotationStatus;
   quote: string;
@@ -2632,7 +2617,7 @@ export interface CreateAnnotationRequestBody {
    * @minLength 1
    * @maxLength 128
    */
-  documentId: string;
+  planId: string;
   type?: AnnotationType;
   /** @maxLength 2000 */
   quote?: string;
@@ -4005,11 +3990,6 @@ export interface CreateTriggerRequestBody {
    */
   name: string;
   /**
-   * Optional shorthand that subscribes to `leaflow.assistant.document.updated` for this document.
-   * @maxLength 128
-   */
-  documentId?: string;
-  /**
    * Optional shorthand (`*` or a task id) that subscribes to `leaflow.assistant.task.updated` (matching the task itself and its subtasks).
    * @maxLength 64
    */
@@ -4041,8 +4021,6 @@ export interface SearchTriggersRequestBody {
   agentId?: string;
   /** @maxLength 64 */
   threadId?: string;
-  /** @maxLength 128 */
-  documentId?: string;
   /** @maxLength 64 */
   taskId?: string;
   /** @maxLength 128 */
@@ -4687,7 +4665,7 @@ export type ListAgentsParams = {
   groupId?: string;
 };
 
-export type ListDocumentRevisionsParams = {
+export type ListPlanRevisionsParams = {
   /**
    * The next_cursor returned by the previous page. Omit it for the first page.
    * @minLength 1
@@ -4704,11 +4682,11 @@ export type ListDocumentRevisionsParams = {
 
 export type ListAnnotationsParams = {
   /**
-   * A shared project document id or slug.
+   * An actionable project plan id or slug.
    * @minLength 1
    * @maxLength 128
    */
-  documentId: string;
+  planId: string;
   status?: AnnotationStatus;
 };
 

@@ -39,18 +39,18 @@ export const ItemSourceResource = zod.strictObject({
       "trigger",
       "channel",
       "mail",
-      "document",
+      "plan",
       "group",
       "webhook",
       "workflow",
       "form",
     ])
     .describe(
-      "`subagent` for a subagent or its parent conversation, `thread` for another conversation,\n`agent` for a project agent, `group` for a group broadcast, `task` for a task, `channel` for a chat app,\nor `document` for a shared document / actionable plan notification.",
+      "`subagent` for a subagent or its parent conversation, `thread` for another conversation,\n`agent` for a project agent, `group` for a group broadcast, `task` for a task, `channel` for a chat app,\nor `plan` for a plan notification.",
     ),
   id: zod
     .string()
-    .describe("The conversation, agent, group, task, channel or document the message came from."),
+    .describe("The conversation, agent, group, task, channel or plan the message came from."),
   slug: zod
     .string()
     .nullish()

@@ -27,8 +27,8 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { DocumentResource } from "./documentResource.zod.js";
 import { FileResource } from "./fileResource.zod.js";
+import { PlanResource } from "./planResource.zod.js";
 import { PresentationResource } from "./presentationResource.zod.js";
 import { QuestionResource } from "./questionResource.zod.js";
 import { SecretInputRequestResource } from "./secretInputRequestResource.zod.js";
@@ -139,10 +139,10 @@ export const ToolCallResource = zod.strictObject({
     .describe(
       "Files produced or returned by this tool call (such as generated images, synthesized speech,\nor visual captures).",
     ),
-  document: zod
-    .union([DocumentResource, zod.null()])
+  plan: zod
+    .union([PlanResource, zod.null()])
     .describe(
-      "Shared project document or actionable plan created or updated by this tool call (`doc__create` / `doc__edit` / `doc__exit_plan_mode`), if any.",
+      "Actionable project plan created or updated by this tool call (`plan__create` / `plan__edit` / `plan__exit`), if any.",
     ),
 });
 

@@ -46,12 +46,10 @@ export const MessagePart = zod
       .string()
       .nullish()
       .describe("For `mention` parts. Identifies the project agent by slug without `@`."),
-    documentId: zod
+    planId: zod
       .string()
       .nullish()
-      .describe(
-        "For `document` parts. Identifies a shared project document or actionable plan by id or slug.",
-      ),
+      .describe("For `plan` parts. Identifies an actionable project plan by id or slug."),
     data: zod.record(zod.string(), zod.unknown()).nullish(),
   })
   .describe(

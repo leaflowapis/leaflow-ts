@@ -29,7 +29,7 @@
 import * as zod from "zod";
 import { AnnotationType } from "./annotationType.zod.js";
 
-export const createAnnotationRequestBodyDocumentIdMax = 128;
+export const createAnnotationRequestBodyPlanIdMax = 128;
 
 export const createAnnotationRequestBodyQuoteMax = 2000;
 
@@ -42,7 +42,7 @@ export const createAnnotationRequestBodyAnchorHeadingMax = 200;
 export const createAnnotationRequestBodyBodyMax = 10000;
 
 export const CreateAnnotationRequestBody = zod.strictObject({
-  documentId: zod.string().min(1).max(createAnnotationRequestBodyDocumentIdMax),
+  planId: zod.string().min(1).max(createAnnotationRequestBodyPlanIdMax),
   type: AnnotationType.optional(),
   quote: zod.string().max(createAnnotationRequestBodyQuoteMax).optional(),
   prefix: zod.string().max(createAnnotationRequestBodyPrefixMax).optional(),

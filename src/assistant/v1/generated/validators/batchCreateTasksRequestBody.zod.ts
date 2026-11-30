@@ -31,7 +31,7 @@ import { CreateTaskRequestBody } from "./createTaskRequestBody.zod.js";
 
 export const batchCreateTasksRequestBodyThreadIdMax = 64;
 
-export const batchCreateTasksRequestBodyDocumentIdMax = 128;
+export const batchCreateTasksRequestBodyPlanIdMax = 128;
 
 export const batchCreateTasksRequestBodyAssigneeIdMax = 255;
 
@@ -39,7 +39,7 @@ export const batchCreateTasksRequestBodyTasksMax = 50;
 
 export const BatchCreateTasksRequestBody = zod.strictObject({
   threadId: zod.string().max(batchCreateTasksRequestBodyThreadIdMax).optional(),
-  documentId: zod.string().max(batchCreateTasksRequestBodyDocumentIdMax).optional(),
+  planId: zod.string().max(batchCreateTasksRequestBodyPlanIdMax).optional(),
   assigneeId: zod
     .string()
     .max(batchCreateTasksRequestBodyAssigneeIdMax)

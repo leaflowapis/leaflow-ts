@@ -38,7 +38,7 @@ export const updateTaskRequestBodyOrdinalMin = 0;
 
 export const updateTaskRequestBodyParentIdMax = 64;
 
-export const updateTaskRequestBodyDocumentIdMax = 128;
+export const updateTaskRequestBodyPlanIdMax = 128;
 
 export const updateTaskRequestBodyAssigneeIdMax = 255;
 
@@ -49,7 +49,7 @@ export const UpdateTaskRequestBody = zod.strictObject({
   priority: TaskPriority.optional(),
   ordinal: zod.int().min(updateTaskRequestBodyOrdinalMin).optional(),
   parentId: zod.string().max(updateTaskRequestBodyParentIdMax).nullish(),
-  documentId: zod.string().max(updateTaskRequestBodyDocumentIdMax).nullish(),
+  planId: zod.string().max(updateTaskRequestBodyPlanIdMax).nullish(),
   assigneeId: zod
     .string()
     .max(updateTaskRequestBodyAssigneeIdMax)

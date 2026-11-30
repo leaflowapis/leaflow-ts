@@ -53,7 +53,7 @@ export const GroupResource = zod
     updatedAt: zod.iso.datetime({ offset: true }),
   })
   .describe(
-    "A project group (`@slug`) backed 1:1 by its dedicated group-lead `Agent` (`agentId` and hydrated `agent`),\nwhich owns its own IAM `serviceAccountId`, single permanent main conversation (`agent.threadId`), dedicated\n`@agents.onleaflow.cloud` mailbox, and rotatable inbound webhook, while organizing specialist member agents,\nshared group memories, and group-isolated documents.",
+    "A project group (`@slug`) backed 1:1 by its dedicated group-lead `Agent` (`agentId` and hydrated `agent`),\nwhich owns its own IAM `serviceAccountId`, single permanent main conversation (`agent.threadId`), dedicated\n`@agents.onleaflow.cloud` mailbox, and rotatable inbound webhook, while organizing specialist member agents,\nshared group memories, and group-isolated plans.",
   );
 
 export type GroupResource = zod.input<typeof GroupResource>;
