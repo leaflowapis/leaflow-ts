@@ -264,9 +264,9 @@ import { CallMcpToolRequest } from "./validators/callMcpToolRequest.zod.js";
 
 import { CallToolRequest } from "./validators/callToolRequest.zod.js";
 
-import { CreateGroupMemberRequest } from "./validators/createGroupMemberRequest.zod.js";
+import { CreateDirectoryGroupMemberRequest } from "./validators/createDirectoryGroupMemberRequest.zod.js";
 
-import { CreateGroupRequest } from "./validators/createGroupRequest.zod.js";
+import { CreateDirectoryGroupRequest } from "./validators/createDirectoryGroupRequest.zod.js";
 
 import { CreateMachineRegistrationRequest } from "./validators/createMachineRegistrationRequest.zod.js";
 
@@ -290,9 +290,9 @@ import { RunCommandRequest } from "./validators/runCommandRequest.zod.js";
 
 import { SendMcpRequestRequest } from "./validators/sendMcpRequestRequest.zod.js";
 
-import { UpdateAccountRequest } from "./validators/updateAccountRequest.zod.js";
+import { UpdateDirectoryAccountRequest } from "./validators/updateDirectoryAccountRequest.zod.js";
 
-import { UpdateGroupRequest } from "./validators/updateGroupRequest.zod.js";
+import { UpdateDirectoryGroupRequest } from "./validators/updateDirectoryGroupRequest.zod.js";
 
 import { UpdateMachineLocalAccountRequest } from "./validators/updateMachineLocalAccountRequest.zod.js";
 
@@ -1187,181 +1187,183 @@ export const DeleteMachineRegistrationParams = zod.strictObject({
 });
 
 /**
- * Returns the accounts of the project's members, ordered by username. A member who has never
- * been able to log in to a machine has no account yet.
- * @summary List accounts
+ * Returns the directory accounts of the project's members, ordered by username. A member who
+ * has never been able to log in to a machine has no directory account yet.
+ * @summary List directory accounts
  */
-export const listAccountsQueryPageDefault = 1;
-export const listAccountsQueryPageMax = 2147483647;
+export const listDirectoryAccountsQueryPageDefault = 1;
+export const listDirectoryAccountsQueryPageMax = 2147483647;
 
-export const listAccountsQueryPageSizeDefault = 50;
-export const listAccountsQueryPageSizeMax = 200;
+export const listDirectoryAccountsQueryPageSizeDefault = 50;
+export const listDirectoryAccountsQueryPageSizeMax = 200;
 
-export const listAccountsQueryKeywordMax = 128;
+export const listDirectoryAccountsQueryKeywordMax = 128;
 
-export const ListAccountsQueryParams = zod.strictObject({
+export const ListDirectoryAccountsQueryParams = zod.strictObject({
   page: zod
     .int()
     .min(1)
-    .max(listAccountsQueryPageMax)
-    .default(listAccountsQueryPageDefault)
+    .max(listDirectoryAccountsQueryPageMax)
+    .default(listDirectoryAccountsQueryPageDefault)
     .describe("1-based page number. Defaults to 1."),
   page_size: zod
     .int()
     .min(1)
-    .max(listAccountsQueryPageSizeMax)
-    .default(listAccountsQueryPageSizeDefault)
+    .max(listDirectoryAccountsQueryPageSizeMax)
+    .default(listDirectoryAccountsQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
-  user_id: zod.uuid().optional().describe("Return only the account of this member"),
+  user_id: zod.uuid().optional().describe("Return only the directory account of this member"),
   keyword: zod
     .string()
-    .max(listAccountsQueryKeywordMax)
+    .max(listDirectoryAccountsQueryKeywordMax)
     .optional()
     .describe("Match the username or the display name, case-insensitively"),
 });
 
 /**
- * Returns the account of a member of the project.
- * @summary Get an account
+ * Returns the directory account of a member of the project.
+ * @summary Get a directory account
  */
-export const GetAccountParams = zod.strictObject({
-  accountId: zod.uuid(),
+export const GetDirectoryAccountParams = zod.strictObject({
+  directoryAccountId: zod.uuid(),
 });
 
 /**
- * Changes the caller's own account, only the fields present in the request. The account is
- * the same in every project, and a new username takes effect on the machines of all of them
- * within about a minute; the uid stays, so files keep their owner.
+ * Changes the caller's own directory account, only the fields present in the request. The
+ * directory account is the same in every project, and a new username takes effect on the
+ * machines of all of them shortly after; the uid stays, so files keep their owner.
  *
  * Fails with:
- * - `ACCOUNT_NOT_OWNED` when the account is another member's;
- * - `DIRECTORY_NAME_TAKEN` when another account or a group uses the username.
- * @summary Update an account
+ * - `DIRECTORY_ACCOUNT_NOT_OWNED` when the directory account is another member's;
+ * - `DIRECTORY_NAME_TAKEN` when another directory account or a directory group uses the
+ *   username.
+ * @summary Update a directory account
  */
-export const UpdateAccountParams = zod.strictObject({
-  accountId: zod.uuid(),
+export const UpdateDirectoryAccountParams = zod.strictObject({
+  directoryAccountId: zod.uuid(),
 });
 
-export const UpdateAccountBody = UpdateAccountRequest;
+export const UpdateDirectoryAccountBody = UpdateDirectoryAccountRequest;
 
 /**
  * Returns the groups of the project's directory, ordered by name.
- * @summary List groups
+ * @summary List directory groups
  */
-export const listGroupsQueryPageDefault = 1;
-export const listGroupsQueryPageMax = 2147483647;
+export const listDirectoryGroupsQueryPageDefault = 1;
+export const listDirectoryGroupsQueryPageMax = 2147483647;
 
-export const listGroupsQueryPageSizeDefault = 50;
-export const listGroupsQueryPageSizeMax = 200;
+export const listDirectoryGroupsQueryPageSizeDefault = 50;
+export const listDirectoryGroupsQueryPageSizeMax = 200;
 
-export const ListGroupsQueryParams = zod.strictObject({
+export const ListDirectoryGroupsQueryParams = zod.strictObject({
   page: zod
     .int()
     .min(1)
-    .max(listGroupsQueryPageMax)
-    .default(listGroupsQueryPageDefault)
+    .max(listDirectoryGroupsQueryPageMax)
+    .default(listDirectoryGroupsQueryPageDefault)
     .describe("1-based page number. Defaults to 1."),
   page_size: zod
     .int()
     .min(1)
-    .max(listGroupsQueryPageSizeMax)
-    .default(listGroupsQueryPageSizeDefault)
+    .max(listDirectoryGroupsQueryPageSizeMax)
+    .default(listDirectoryGroupsQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
 });
 
 /**
- * Creates a group in the project's directory. It reaches the machines within about a minute.
+ * Creates a group in the project's directory. Machines resolve it on demand as soon as it is
+ * created.
  *
- * Fails with `DIRECTORY_NAME_TAKEN` when an account, or another group of the project, uses the
- * name.
+ * Fails with `DIRECTORY_NAME_TAKEN` when a directory account, or another directory group of
+ * the project, uses the name.
  *
  * Requires `fleet:directory.manage`.
- * @summary Create a group
+ * @summary Create a directory group
  */
-export const CreateGroupBody = CreateGroupRequest;
+export const CreateDirectoryGroupBody = CreateDirectoryGroupRequest;
 
 /**
- * @summary Get a group
+ * @summary Get a directory group
  */
-export const GetGroupParams = zod.strictObject({
-  groupId: zod.uuid(),
+export const GetDirectoryGroupParams = zod.strictObject({
+  directoryGroupId: zod.uuid(),
 });
 
 /**
  * The gid stays, so files keep their group. Fails with `DIRECTORY_NAME_TAKEN` as for creating
- * a group.
+ * a directory group.
  *
  * Requires `fleet:directory.manage`.
- * @summary Rename a group
+ * @summary Rename a directory group
  */
-export const UpdateGroupParams = zod.strictObject({
-  groupId: zod.uuid(),
+export const UpdateDirectoryGroupParams = zod.strictObject({
+  directoryGroupId: zod.uuid(),
 });
 
-export const UpdateGroupBody = UpdateGroupRequest;
+export const UpdateDirectoryGroupBody = UpdateDirectoryGroupRequest;
 
 /**
- * Removes the group from the directory. Machines stop resolving it within about a minute;
- * files keep its gid.
+ * Removes the group from the directory. Machines stop resolving it once cached entries are
+ * invalidated; files keep its gid.
  *
  * Requires `fleet:directory.manage`.
- * @summary Delete a group
+ * @summary Delete a directory group
  */
-export const DeleteGroupParams = zod.strictObject({
-  groupId: zod.uuid(),
+export const DeleteDirectoryGroupParams = zod.strictObject({
+  directoryGroupId: zod.uuid(),
 });
 
 /**
- * Returns the accounts in the group, ordered by username.
- * @summary List the members of a group
+ * Returns the directory accounts in the group, ordered by username.
+ * @summary List the members of a directory group
  */
-export const ListGroupMembersParams = zod.strictObject({
-  groupId: zod.uuid(),
+export const ListDirectoryGroupMembersParams = zod.strictObject({
+  directoryGroupId: zod.uuid(),
 });
 
-export const listGroupMembersQueryPageDefault = 1;
-export const listGroupMembersQueryPageMax = 2147483647;
+export const listDirectoryGroupMembersQueryPageDefault = 1;
+export const listDirectoryGroupMembersQueryPageMax = 2147483647;
 
-export const listGroupMembersQueryPageSizeDefault = 50;
-export const listGroupMembersQueryPageSizeMax = 200;
+export const listDirectoryGroupMembersQueryPageSizeDefault = 50;
+export const listDirectoryGroupMembersQueryPageSizeMax = 200;
 
-export const ListGroupMembersQueryParams = zod.strictObject({
+export const ListDirectoryGroupMembersQueryParams = zod.strictObject({
   page: zod
     .int()
     .min(1)
-    .max(listGroupMembersQueryPageMax)
-    .default(listGroupMembersQueryPageDefault)
+    .max(listDirectoryGroupMembersQueryPageMax)
+    .default(listDirectoryGroupMembersQueryPageDefault)
     .describe("1-based page number. Defaults to 1."),
   page_size: zod
     .int()
     .min(1)
-    .max(listGroupMembersQueryPageSizeMax)
-    .default(listGroupMembersQueryPageSizeDefault)
+    .max(listDirectoryGroupMembersQueryPageSizeMax)
+    .default(listDirectoryGroupMembersQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
 });
 
 /**
- * The account must be a member's. Fails with `GROUP_MEMBER_EXISTS` when the account is
- * already in the group.
+ * The directory account must be a member's. Fails with `DIRECTORY_GROUP_MEMBER_EXISTS` when
+ * the directory account is already in the group.
  *
  * Requires `fleet:directory.manage`.
- * @summary Add an account to a group
+ * @summary Add a directory account to a directory group
  */
-export const CreateGroupMemberParams = zod.strictObject({
-  groupId: zod.uuid(),
+export const CreateDirectoryGroupMemberParams = zod.strictObject({
+  directoryGroupId: zod.uuid(),
 });
 
-export const CreateGroupMemberBody = CreateGroupMemberRequest;
+export const CreateDirectoryGroupMemberBody = CreateDirectoryGroupMemberRequest;
 
 /**
- * Removing an account that is not in the group succeeds.
+ * Removing a directory account that is not in the group succeeds.
  *
  * Requires `fleet:directory.manage`.
- * @summary Remove an account from a group
+ * @summary Remove a directory account from a directory group
  */
-export const DeleteGroupMemberParams = zod.strictObject({
-  groupId: zod.uuid(),
-  accountId: zod.uuid(),
+export const DeleteDirectoryGroupMemberParams = zod.strictObject({
+  directoryGroupId: zod.uuid(),
+  directoryAccountId: zod.uuid(),
 });
 
 /**

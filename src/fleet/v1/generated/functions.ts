@@ -259,15 +259,13 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
-  AccountList,
-  AccountResource,
   ApproveEnrollmentRequest,
   CallMcpToolRequest,
   CallMcpToolResponse,
   CallToolRequest,
   CallToolResponse,
-  CreateGroupMemberRequest,
-  CreateGroupRequest,
+  CreateDirectoryGroupMemberRequest,
+  CreateDirectoryGroupRequest,
   CreateMachineRegistrationRequest,
   CreateMachineRegistrationResponse,
   CreateParticipantRequest,
@@ -277,16 +275,18 @@ import type {
   CreateSessionRequest,
   DeleteMcpServerParams,
   DenyPrivilegeRequestRequest,
+  DirectoryAccountList,
+  DirectoryAccountResource,
+  DirectoryGroupList,
+  DirectoryGroupResource,
   EnrollmentResource,
   Error,
   FindEnrollmentByPairingCodeParams,
   FindEnrollmentResponse,
   GetPeerConnectionParams,
-  GroupList,
-  GroupResource,
-  ListAccountsParams,
-  ListGroupMembersParams,
-  ListGroupsParams,
+  ListDirectoryAccountsParams,
+  ListDirectoryGroupMembersParams,
+  ListDirectoryGroupsParams,
   ListMachineCommandsParams,
   ListMachineEventsParams,
   ListMachineLocalAccountsParams,
@@ -329,8 +329,8 @@ import type {
   SessionResource,
   ToolActivityList,
   ToolList,
-  UpdateAccountRequest,
-  UpdateGroupRequest,
+  UpdateDirectoryAccountRequest,
+  UpdateDirectoryGroupRequest,
   UpdateMachineLocalAccountRequest,
   UpdateMachineRequest,
   UpdateMcpServerRequest,
@@ -2759,26 +2759,28 @@ export const deleteMachineRegistration = async (
   return { data, status: res.status, headers: res.headers } as deleteMachineRegistrationResponse;
 };
 
-export type listAccountsResponse200 = {
-  data: AccountList;
+export type listDirectoryAccountsResponse200 = {
+  data: DirectoryAccountList;
   status: 200;
 };
 
-export type listAccountsResponseDefault = {
+export type listDirectoryAccountsResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listAccountsResponseSuccess = listAccountsResponse200 & {
+export type listDirectoryAccountsResponseSuccess = listDirectoryAccountsResponse200 & {
   headers: Headers;
 };
-export type listAccountsResponseError = listAccountsResponseDefault & {
+export type listDirectoryAccountsResponseError = listDirectoryAccountsResponseDefault & {
   headers: Headers;
 };
 
-export type listAccountsResponse = listAccountsResponseSuccess | listAccountsResponseError;
+export type listDirectoryAccountsResponse =
+  | listDirectoryAccountsResponseSuccess
+  | listDirectoryAccountsResponseError;
 
-export const getListAccountsUrl = (params?: ListAccountsParams) => {
+export const getListDirectoryAccountsUrl = (params?: ListDirectoryAccountsParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2790,115 +2792,120 @@ export const getListAccountsUrl = (params?: ListAccountsParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://fleet.leaflow.cloud/api/v1/accounts?${stringifiedParams}`
-    : `https://fleet.leaflow.cloud/api/v1/accounts`;
+    ? `https://fleet.leaflow.cloud/api/v1/directory/accounts?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/directory/accounts`;
 };
 
 /**
- * Returns the accounts of the project's members, ordered by username. A member who has never
- * been able to log in to a machine has no account yet.
- * @summary List accounts
+ * Returns the directory accounts of the project's members, ordered by username. A member who
+ * has never been able to log in to a machine has no directory account yet.
+ * @summary List directory accounts
  */
-export const listAccounts = async (
-  params?: ListAccountsParams,
+export const listDirectoryAccounts = async (
+  params?: ListDirectoryAccountsParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listAccountsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListAccountsUrl(params), {
+): Promise<listDirectoryAccountsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListDirectoryAccountsUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: listAccountsResponse["data"] = (await decodeResponse(
+  const data: listDirectoryAccountsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listAccountsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listAccountsResponse;
+  )) as listDirectoryAccountsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listDirectoryAccountsResponse;
 };
 
-export type getAccountResponse200 = {
-  data: AccountResource;
+export type getDirectoryAccountResponse200 = {
+  data: DirectoryAccountResource;
   status: 200;
 };
 
-export type getAccountResponseDefault = {
+export type getDirectoryAccountResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getAccountResponseSuccess = getAccountResponse200 & {
+export type getDirectoryAccountResponseSuccess = getDirectoryAccountResponse200 & {
   headers: Headers;
 };
-export type getAccountResponseError = getAccountResponseDefault & {
+export type getDirectoryAccountResponseError = getDirectoryAccountResponseDefault & {
   headers: Headers;
 };
 
-export type getAccountResponse = getAccountResponseSuccess | getAccountResponseError;
+export type getDirectoryAccountResponse =
+  | getDirectoryAccountResponseSuccess
+  | getDirectoryAccountResponseError;
 
-export const getGetAccountUrl = (accountId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/accounts/${encodeURIComponent(String(accountId))}`;
+export const getGetDirectoryAccountUrl = (directoryAccountId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/accounts/${encodeURIComponent(String(directoryAccountId))}`;
 };
 
 /**
- * Returns the account of a member of the project.
- * @summary Get an account
+ * Returns the directory account of a member of the project.
+ * @summary Get a directory account
  */
-export const getAccount = async (
-  accountId: string,
+export const getDirectoryAccount = async (
+  directoryAccountId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getAccountResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetAccountUrl(accountId), {
+): Promise<getDirectoryAccountResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetDirectoryAccountUrl(directoryAccountId), {
     ...options,
     method: "GET",
   });
-  const data: getAccountResponse["data"] = (await decodeResponse(
+  const data: getDirectoryAccountResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getAccountResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getAccountResponse;
+  )) as getDirectoryAccountResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getDirectoryAccountResponse;
 };
 
-export type updateAccountResponse200 = {
-  data: AccountResource;
+export type updateDirectoryAccountResponse200 = {
+  data: DirectoryAccountResource;
   status: 200;
 };
 
-export type updateAccountResponseDefault = {
+export type updateDirectoryAccountResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type updateAccountResponseSuccess = updateAccountResponse200 & {
+export type updateDirectoryAccountResponseSuccess = updateDirectoryAccountResponse200 & {
   headers: Headers;
 };
-export type updateAccountResponseError = updateAccountResponseDefault & {
+export type updateDirectoryAccountResponseError = updateDirectoryAccountResponseDefault & {
   headers: Headers;
 };
 
-export type updateAccountResponse = updateAccountResponseSuccess | updateAccountResponseError;
+export type updateDirectoryAccountResponse =
+  | updateDirectoryAccountResponseSuccess
+  | updateDirectoryAccountResponseError;
 
-export const getUpdateAccountUrl = (accountId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/accounts/${encodeURIComponent(String(accountId))}`;
+export const getUpdateDirectoryAccountUrl = (directoryAccountId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/accounts/${encodeURIComponent(String(directoryAccountId))}`;
 };
 
 /**
- * Changes the caller's own account, only the fields present in the request. The account is
- * the same in every project, and a new username takes effect on the machines of all of them
- * within about a minute; the uid stays, so files keep their owner.
+ * Changes the caller's own directory account, only the fields present in the request. The
+ * directory account is the same in every project, and a new username takes effect on the
+ * machines of all of them shortly after; the uid stays, so files keep their owner.
  *
  * Fails with:
- * - `ACCOUNT_NOT_OWNED` when the account is another member's;
- * - `DIRECTORY_NAME_TAKEN` when another account or a group uses the username.
- * @summary Update an account
+ * - `DIRECTORY_ACCOUNT_NOT_OWNED` when the directory account is another member's;
+ * - `DIRECTORY_NAME_TAKEN` when another directory account or a directory group uses the
+ *   username.
+ * @summary Update a directory account
  */
-export const updateAccount = async (
-  accountId: string,
-  updateAccountRequest: UpdateAccountRequest,
+export const updateDirectoryAccount = async (
+  directoryAccountId: string,
+  updateDirectoryAccountRequest: UpdateDirectoryAccountRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<updateAccountResponse> => {
+): Promise<updateDirectoryAccountResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -2918,40 +2925,42 @@ export const updateAccount = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUpdateAccountUrl(accountId), {
+  const res = await (fetchFn ?? fetch)(getUpdateDirectoryAccountUrl(directoryAccountId), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateAccountRequest),
+    body: JSON.stringify(updateDirectoryAccountRequest),
   });
-  const data: updateAccountResponse["data"] = (await decodeResponse(
+  const data: updateDirectoryAccountResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as updateAccountResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateAccountResponse;
+  )) as updateDirectoryAccountResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateDirectoryAccountResponse;
 };
 
-export type listGroupsResponse200 = {
-  data: GroupList;
+export type listDirectoryGroupsResponse200 = {
+  data: DirectoryGroupList;
   status: 200;
 };
 
-export type listGroupsResponseDefault = {
+export type listDirectoryGroupsResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listGroupsResponseSuccess = listGroupsResponse200 & {
+export type listDirectoryGroupsResponseSuccess = listDirectoryGroupsResponse200 & {
   headers: Headers;
 };
-export type listGroupsResponseError = listGroupsResponseDefault & {
+export type listDirectoryGroupsResponseError = listDirectoryGroupsResponseDefault & {
   headers: Headers;
 };
 
-export type listGroupsResponse = listGroupsResponseSuccess | listGroupsResponseError;
+export type listDirectoryGroupsResponse =
+  | listDirectoryGroupsResponseSuccess
+  | listDirectoryGroupsResponseError;
 
-export const getListGroupsUrl = (params?: ListGroupsParams) => {
+export const getListDirectoryGroupsUrl = (params?: ListDirectoryGroupsParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2963,68 +2972,71 @@ export const getListGroupsUrl = (params?: ListGroupsParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://fleet.leaflow.cloud/api/v1/groups?${stringifiedParams}`
-    : `https://fleet.leaflow.cloud/api/v1/groups`;
+    ? `https://fleet.leaflow.cloud/api/v1/directory/groups?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/directory/groups`;
 };
 
 /**
  * Returns the groups of the project's directory, ordered by name.
- * @summary List groups
+ * @summary List directory groups
  */
-export const listGroups = async (
-  params?: ListGroupsParams,
+export const listDirectoryGroups = async (
+  params?: ListDirectoryGroupsParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listGroupsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListGroupsUrl(params), {
+): Promise<listDirectoryGroupsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListDirectoryGroupsUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: listGroupsResponse["data"] = (await decodeResponse(
+  const data: listDirectoryGroupsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listGroupsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listGroupsResponse;
+  )) as listDirectoryGroupsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listDirectoryGroupsResponse;
 };
 
-export type createGroupResponse201 = {
-  data: GroupResource;
+export type createDirectoryGroupResponse201 = {
+  data: DirectoryGroupResource;
   status: 201;
 };
 
-export type createGroupResponseDefault = {
+export type createDirectoryGroupResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
-export type createGroupResponseSuccess = createGroupResponse201 & {
+export type createDirectoryGroupResponseSuccess = createDirectoryGroupResponse201 & {
   headers: Headers;
 };
-export type createGroupResponseError = createGroupResponseDefault & {
+export type createDirectoryGroupResponseError = createDirectoryGroupResponseDefault & {
   headers: Headers;
 };
 
-export type createGroupResponse = createGroupResponseSuccess | createGroupResponseError;
+export type createDirectoryGroupResponse =
+  | createDirectoryGroupResponseSuccess
+  | createDirectoryGroupResponseError;
 
-export const getCreateGroupUrl = () => {
-  return `https://fleet.leaflow.cloud/api/v1/groups`;
+export const getCreateDirectoryGroupUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/groups`;
 };
 
 /**
- * Creates a group in the project's directory. It reaches the machines within about a minute.
+ * Creates a group in the project's directory. Machines resolve it on demand as soon as it is
+ * created.
  *
- * Fails with `DIRECTORY_NAME_TAKEN` when an account, or another group of the project, uses the
- * name.
+ * Fails with `DIRECTORY_NAME_TAKEN` when a directory account, or another directory group of
+ * the project, uses the name.
  *
  * Requires `fleet:directory.manage`.
- * @summary Create a group
+ * @summary Create a directory group
  */
-export const createGroup = async (
-  createGroupRequest: CreateGroupRequest,
+export const createDirectoryGroup = async (
+  createDirectoryGroupRequest: CreateDirectoryGroupRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<createGroupResponse> => {
+): Promise<createDirectoryGroupResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -3044,99 +3056,103 @@ export const createGroup = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getCreateGroupUrl(), {
+  const res = await (fetchFn ?? fetch)(getCreateDirectoryGroupUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(createGroupRequest),
+    body: JSON.stringify(createDirectoryGroupRequest),
   });
-  const data: createGroupResponse["data"] = (await decodeResponse(
+  const data: createDirectoryGroupResponse["data"] = (await decodeResponse(
     res,
     { "201": "json", default: "json" },
     {},
-  )) as createGroupResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createGroupResponse;
+  )) as createDirectoryGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createDirectoryGroupResponse;
 };
 
-export type getGroupResponse200 = {
-  data: GroupResource;
+export type getDirectoryGroupResponse200 = {
+  data: DirectoryGroupResource;
   status: 200;
 };
 
-export type getGroupResponseDefault = {
+export type getDirectoryGroupResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getGroupResponseSuccess = getGroupResponse200 & {
+export type getDirectoryGroupResponseSuccess = getDirectoryGroupResponse200 & {
   headers: Headers;
 };
-export type getGroupResponseError = getGroupResponseDefault & {
+export type getDirectoryGroupResponseError = getDirectoryGroupResponseDefault & {
   headers: Headers;
 };
 
-export type getGroupResponse = getGroupResponseSuccess | getGroupResponseError;
+export type getDirectoryGroupResponse =
+  | getDirectoryGroupResponseSuccess
+  | getDirectoryGroupResponseError;
 
-export const getGetGroupUrl = (groupId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}`;
+export const getGetDirectoryGroupUrl = (directoryGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}`;
 };
 
 /**
- * @summary Get a group
+ * @summary Get a directory group
  */
-export const getGroup = async (
-  groupId: string,
+export const getDirectoryGroup = async (
+  directoryGroupId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getGroupResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetGroupUrl(groupId), {
+): Promise<getDirectoryGroupResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetDirectoryGroupUrl(directoryGroupId), {
     ...options,
     method: "GET",
   });
-  const data: getGroupResponse["data"] = (await decodeResponse(
+  const data: getDirectoryGroupResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getGroupResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getGroupResponse;
+  )) as getDirectoryGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getDirectoryGroupResponse;
 };
 
-export type updateGroupResponse200 = {
-  data: GroupResource;
+export type updateDirectoryGroupResponse200 = {
+  data: DirectoryGroupResource;
   status: 200;
 };
 
-export type updateGroupResponseDefault = {
+export type updateDirectoryGroupResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type updateGroupResponseSuccess = updateGroupResponse200 & {
+export type updateDirectoryGroupResponseSuccess = updateDirectoryGroupResponse200 & {
   headers: Headers;
 };
-export type updateGroupResponseError = updateGroupResponseDefault & {
+export type updateDirectoryGroupResponseError = updateDirectoryGroupResponseDefault & {
   headers: Headers;
 };
 
-export type updateGroupResponse = updateGroupResponseSuccess | updateGroupResponseError;
+export type updateDirectoryGroupResponse =
+  | updateDirectoryGroupResponseSuccess
+  | updateDirectoryGroupResponseError;
 
-export const getUpdateGroupUrl = (groupId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}`;
+export const getUpdateDirectoryGroupUrl = (directoryGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}`;
 };
 
 /**
  * The gid stays, so files keep their group. Fails with `DIRECTORY_NAME_TAKEN` as for creating
- * a group.
+ * a directory group.
  *
  * Requires `fleet:directory.manage`.
- * @summary Rename a group
+ * @summary Rename a directory group
  */
-export const updateGroup = async (
-  groupId: string,
-  updateGroupRequest: UpdateGroupRequest,
+export const updateDirectoryGroup = async (
+  directoryGroupId: string,
+  updateDirectoryGroupRequest: UpdateDirectoryGroupRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<updateGroupResponse> => {
+): Promise<updateDirectoryGroupResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -3156,89 +3172,94 @@ export const updateGroup = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUpdateGroupUrl(groupId), {
+  const res = await (fetchFn ?? fetch)(getUpdateDirectoryGroupUrl(directoryGroupId), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateGroupRequest),
+    body: JSON.stringify(updateDirectoryGroupRequest),
   });
-  const data: updateGroupResponse["data"] = (await decodeResponse(
+  const data: updateDirectoryGroupResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as updateGroupResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateGroupResponse;
+  )) as updateDirectoryGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateDirectoryGroupResponse;
 };
 
-export type deleteGroupResponse204 = {
+export type deleteDirectoryGroupResponse204 = {
   data: void;
   status: 204;
 };
 
-export type deleteGroupResponseDefault = {
+export type deleteDirectoryGroupResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
-export type deleteGroupResponseSuccess = deleteGroupResponse204 & {
+export type deleteDirectoryGroupResponseSuccess = deleteDirectoryGroupResponse204 & {
   headers: Headers;
 };
-export type deleteGroupResponseError = deleteGroupResponseDefault & {
+export type deleteDirectoryGroupResponseError = deleteDirectoryGroupResponseDefault & {
   headers: Headers;
 };
 
-export type deleteGroupResponse = deleteGroupResponseSuccess | deleteGroupResponseError;
+export type deleteDirectoryGroupResponse =
+  | deleteDirectoryGroupResponseSuccess
+  | deleteDirectoryGroupResponseError;
 
-export const getDeleteGroupUrl = (groupId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}`;
+export const getDeleteDirectoryGroupUrl = (directoryGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}`;
 };
 
 /**
- * Removes the group from the directory. Machines stop resolving it within about a minute;
- * files keep its gid.
+ * Removes the group from the directory. Machines stop resolving it once cached entries are
+ * invalidated; files keep its gid.
  *
  * Requires `fleet:directory.manage`.
- * @summary Delete a group
+ * @summary Delete a directory group
  */
-export const deleteGroup = async (
-  groupId: string,
+export const deleteDirectoryGroup = async (
+  directoryGroupId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<deleteGroupResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteGroupUrl(groupId), {
+): Promise<deleteDirectoryGroupResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteDirectoryGroupUrl(directoryGroupId), {
     ...options,
     method: "DELETE",
   });
-  const data: deleteGroupResponse["data"] = (await decodeResponse(
+  const data: deleteDirectoryGroupResponse["data"] = (await decodeResponse(
     res,
     { "204": "json", default: "json" },
     undefined,
-  )) as deleteGroupResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteGroupResponse;
+  )) as deleteDirectoryGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteDirectoryGroupResponse;
 };
 
-export type listGroupMembersResponse200 = {
-  data: AccountList;
+export type listDirectoryGroupMembersResponse200 = {
+  data: DirectoryAccountList;
   status: 200;
 };
 
-export type listGroupMembersResponseDefault = {
+export type listDirectoryGroupMembersResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listGroupMembersResponseSuccess = listGroupMembersResponse200 & {
+export type listDirectoryGroupMembersResponseSuccess = listDirectoryGroupMembersResponse200 & {
   headers: Headers;
 };
-export type listGroupMembersResponseError = listGroupMembersResponseDefault & {
+export type listDirectoryGroupMembersResponseError = listDirectoryGroupMembersResponseDefault & {
   headers: Headers;
 };
 
-export type listGroupMembersResponse =
-  | listGroupMembersResponseSuccess
-  | listGroupMembersResponseError;
+export type listDirectoryGroupMembersResponse =
+  | listDirectoryGroupMembersResponseSuccess
+  | listDirectoryGroupMembersResponseError;
 
-export const getListGroupMembersUrl = (groupId: string, params?: ListGroupMembersParams) => {
+export const getListDirectoryGroupMembersUrl = (
+  directoryGroupId: string,
+  params?: ListDirectoryGroupMembersParams,
+) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3250,70 +3271,70 @@ export const getListGroupMembersUrl = (groupId: string, params?: ListGroupMember
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}/members?${stringifiedParams}`
-    : `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}/members`;
+    ? `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}/members?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}/members`;
 };
 
 /**
- * Returns the accounts in the group, ordered by username.
- * @summary List the members of a group
+ * Returns the directory accounts in the group, ordered by username.
+ * @summary List the members of a directory group
  */
-export const listGroupMembers = async (
-  groupId: string,
-  params?: ListGroupMembersParams,
+export const listDirectoryGroupMembers = async (
+  directoryGroupId: string,
+  params?: ListDirectoryGroupMembersParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listGroupMembersResponse> => {
-  const res = await (fetchFn ?? fetch)(getListGroupMembersUrl(groupId, params), {
+): Promise<listDirectoryGroupMembersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListDirectoryGroupMembersUrl(directoryGroupId, params), {
     ...options,
     method: "GET",
   });
-  const data: listGroupMembersResponse["data"] = (await decodeResponse(
+  const data: listDirectoryGroupMembersResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listGroupMembersResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listGroupMembersResponse;
+  )) as listDirectoryGroupMembersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listDirectoryGroupMembersResponse;
 };
 
-export type createGroupMemberResponse201 = {
-  data: AccountResource;
+export type createDirectoryGroupMemberResponse201 = {
+  data: DirectoryAccountResource;
   status: 201;
 };
 
-export type createGroupMemberResponseDefault = {
+export type createDirectoryGroupMemberResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
-export type createGroupMemberResponseSuccess = createGroupMemberResponse201 & {
+export type createDirectoryGroupMemberResponseSuccess = createDirectoryGroupMemberResponse201 & {
   headers: Headers;
 };
-export type createGroupMemberResponseError = createGroupMemberResponseDefault & {
+export type createDirectoryGroupMemberResponseError = createDirectoryGroupMemberResponseDefault & {
   headers: Headers;
 };
 
-export type createGroupMemberResponse =
-  | createGroupMemberResponseSuccess
-  | createGroupMemberResponseError;
+export type createDirectoryGroupMemberResponse =
+  | createDirectoryGroupMemberResponseSuccess
+  | createDirectoryGroupMemberResponseError;
 
-export const getCreateGroupMemberUrl = (groupId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}/members`;
+export const getCreateDirectoryGroupMemberUrl = (directoryGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}/members`;
 };
 
 /**
- * The account must be a member's. Fails with `GROUP_MEMBER_EXISTS` when the account is
- * already in the group.
+ * The directory account must be a member's. Fails with `DIRECTORY_GROUP_MEMBER_EXISTS` when
+ * the directory account is already in the group.
  *
  * Requires `fleet:directory.manage`.
- * @summary Add an account to a group
+ * @summary Add a directory account to a directory group
  */
-export const createGroupMember = async (
-  groupId: string,
-  createGroupMemberRequest: CreateGroupMemberRequest,
+export const createDirectoryGroupMember = async (
+  directoryGroupId: string,
+  createDirectoryGroupMemberRequest: CreateDirectoryGroupMemberRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<createGroupMemberResponse> => {
+): Promise<createDirectoryGroupMemberResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -3333,67 +3354,73 @@ export const createGroupMember = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getCreateGroupMemberUrl(groupId), {
+  const res = await (fetchFn ?? fetch)(getCreateDirectoryGroupMemberUrl(directoryGroupId), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(createGroupMemberRequest),
+    body: JSON.stringify(createDirectoryGroupMemberRequest),
   });
-  const data: createGroupMemberResponse["data"] = (await decodeResponse(
+  const data: createDirectoryGroupMemberResponse["data"] = (await decodeResponse(
     res,
     { "201": "json", default: "json" },
     {},
-  )) as createGroupMemberResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createGroupMemberResponse;
+  )) as createDirectoryGroupMemberResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createDirectoryGroupMemberResponse;
 };
 
-export type deleteGroupMemberResponse204 = {
+export type deleteDirectoryGroupMemberResponse204 = {
   data: void;
   status: 204;
 };
 
-export type deleteGroupMemberResponseDefault = {
+export type deleteDirectoryGroupMemberResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
-export type deleteGroupMemberResponseSuccess = deleteGroupMemberResponse204 & {
+export type deleteDirectoryGroupMemberResponseSuccess = deleteDirectoryGroupMemberResponse204 & {
   headers: Headers;
 };
-export type deleteGroupMemberResponseError = deleteGroupMemberResponseDefault & {
+export type deleteDirectoryGroupMemberResponseError = deleteDirectoryGroupMemberResponseDefault & {
   headers: Headers;
 };
 
-export type deleteGroupMemberResponse =
-  | deleteGroupMemberResponseSuccess
-  | deleteGroupMemberResponseError;
+export type deleteDirectoryGroupMemberResponse =
+  | deleteDirectoryGroupMemberResponseSuccess
+  | deleteDirectoryGroupMemberResponseError;
 
-export const getDeleteGroupMemberUrl = (groupId: string, accountId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/groups/${encodeURIComponent(String(groupId))}/members/${encodeURIComponent(String(accountId))}`;
+export const getDeleteDirectoryGroupMemberUrl = (
+  directoryGroupId: string,
+  directoryAccountId: string,
+) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/groups/${encodeURIComponent(String(directoryGroupId))}/members/${encodeURIComponent(String(directoryAccountId))}`;
 };
 
 /**
- * Removing an account that is not in the group succeeds.
+ * Removing a directory account that is not in the group succeeds.
  *
  * Requires `fleet:directory.manage`.
- * @summary Remove an account from a group
+ * @summary Remove a directory account from a directory group
  */
-export const deleteGroupMember = async (
-  groupId: string,
-  accountId: string,
+export const deleteDirectoryGroupMember = async (
+  directoryGroupId: string,
+  directoryAccountId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<deleteGroupMemberResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteGroupMemberUrl(groupId, accountId), {
-    ...options,
-    method: "DELETE",
-  });
-  const data: deleteGroupMemberResponse["data"] = (await decodeResponse(
+): Promise<deleteDirectoryGroupMemberResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getDeleteDirectoryGroupMemberUrl(directoryGroupId, directoryAccountId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+  const data: deleteDirectoryGroupMemberResponse["data"] = (await decodeResponse(
     res,
     { "204": "json", default: "json" },
     undefined,
-  )) as deleteGroupMemberResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteGroupMemberResponse;
+  )) as deleteDirectoryGroupMemberResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteDirectoryGroupMemberResponse;
 };
 
 export type listSessionsResponse200 = {

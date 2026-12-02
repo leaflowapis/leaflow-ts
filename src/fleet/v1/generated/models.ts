@@ -594,27 +594,27 @@ export interface CreateMachineRegistrationResponse {
  */
 export type DirectoryName = string;
 
-export interface AccountResource {
+export interface DirectoryAccountResource {
   id: string;
   user: NamedIdentity;
   /** The login name on every machine */
   username: string;
   /** The user id on every machine */
   uid: number;
-  /** The id of the account's own group, which has its username as name */
+  /** The id of the directory account's own group, which has its username as name */
   gid: number;
   /** The full name on the machines */
   display_name: string;
   home_directory: string;
   shell: string;
-  /** The names of the project's groups the account is in, besides its own */
+  /** The names of the project's directory groups the account is in, besides its own */
   groups: string[];
   created_at: string;
   updated_at: string;
 }
 
-export interface AccountList {
-  items: AccountResource[];
+export interface DirectoryAccountList {
+  items: DirectoryAccountResource[];
   /** @minimum 0 */
   total_count: number;
   /** @minimum 1 */
@@ -623,7 +623,7 @@ export interface AccountList {
   page_size: number;
 }
 
-export interface UpdateAccountRequest {
+export interface UpdateDirectoryAccountRequest {
   username?: DirectoryName;
   /**
    * An absolute path, such as `/bin/bash`
@@ -639,8 +639,8 @@ export interface MachineLocalAccountResource {
   machine_id: string;
   /** The existing local login name on the machine (`/etc/passwd`) */
   username: string;
-  /** The bound member's account id */
-  account_id: string;
+  /** The bound member's directory account id */
+  directory_account_id: string;
   user: NamedIdentity;
   created_at: string;
   updated_at: string;
@@ -661,7 +661,7 @@ export interface UpdateMachineLocalAccountRequest {
   user_id: string;
 }
 
-export interface GroupResource {
+export interface DirectoryGroupResource {
   id: string;
   name: string;
   /** The group id on every machine of the project */
@@ -672,8 +672,8 @@ export interface GroupResource {
   updated_at: string;
 }
 
-export interface GroupList {
-  items: GroupResource[];
+export interface DirectoryGroupList {
+  items: DirectoryGroupResource[];
   /** @minimum 0 */
   total_count: number;
   /** @minimum 1 */
@@ -682,16 +682,16 @@ export interface GroupList {
   page_size: number;
 }
 
-export interface CreateGroupRequest {
+export interface CreateDirectoryGroupRequest {
   name: DirectoryName;
 }
 
-export interface UpdateGroupRequest {
+export interface UpdateDirectoryGroupRequest {
   name: DirectoryName;
 }
 
-export interface CreateGroupMemberRequest {
-  account_id: string;
+export interface CreateDirectoryGroupMemberRequest {
+  directory_account_id: string;
 }
 
 /**
@@ -1963,7 +1963,7 @@ export type ListMachineRegistrationsParams = {
   page_size?: number;
 };
 
-export type ListAccountsParams = {
+export type ListDirectoryAccountsParams = {
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
@@ -1977,7 +1977,7 @@ export type ListAccountsParams = {
    */
   page_size?: number;
   /**
-   * Return only the account of this member
+   * Return only the directory account of this member
    */
   user_id?: string;
   /**
@@ -1987,7 +1987,7 @@ export type ListAccountsParams = {
   keyword?: string;
 };
 
-export type ListGroupsParams = {
+export type ListDirectoryGroupsParams = {
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
@@ -2002,7 +2002,7 @@ export type ListGroupsParams = {
   page_size?: number;
 };
 
-export type ListGroupMembersParams = {
+export type ListDirectoryGroupMembersParams = {
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1

@@ -263,7 +263,7 @@ export const MachineLocalAccountResource = zod.strictObject({
   id: zod.uuid(),
   machine_id: zod.uuid(),
   username: zod.string().describe("The existing local login name on the machine (`/etc/passwd`)"),
-  account_id: zod.uuid().describe("The bound member's account id"),
+  directory_account_id: zod.uuid().describe("The bound member's directory account id"),
   user: NamedIdentity,
   created_at: zod.iso.datetime({ offset: true }),
   updated_at: zod.iso.datetime({ offset: true }),
