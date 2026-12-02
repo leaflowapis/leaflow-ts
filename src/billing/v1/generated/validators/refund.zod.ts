@@ -36,12 +36,6 @@ export const Refund = zod.strictObject({
   gateway_amount: Money.describe("The part returned to the payment method it was paid with."),
   settled_amount: Money.optional().describe("What has actually been returned."),
   currency: zod.string(),
-  destination: zod
-    .enum(["balance", "gateway"])
-    .optional()
-    .describe(
-      "Use balance_amount, credit_amount and gateway_amount, which also show a refund split between destinations.",
-    ),
   status: RefundStatus,
   settled_at: zod.iso
     .datetime({ offset: true })

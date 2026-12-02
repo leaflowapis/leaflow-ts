@@ -33,6 +33,7 @@ export const ListTransactionsParams = zod.strictObject({
   billing_account_id: zod.int().optional(),
   from: zod.iso.datetime({ offset: true }).optional(),
   to: zod.iso.datetime({ offset: true }).optional(),
+  credit_grant_id: zod.uuid().optional(),
   type: zod.array(TransactionType).min(1).max(listTransactionsParamsTypeMax).optional(),
   status: zod.array(TransactionStatus).min(1).max(listTransactionsParamsStatusMax).optional(),
 });

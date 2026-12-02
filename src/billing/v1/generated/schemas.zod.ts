@@ -826,6 +826,10 @@ export const ListTransactionsQueryParams = zod.strictObject({
     .describe("Only this account; all of yours when omitted."),
   from: zod.iso.datetime({ offset: true }).optional(),
   to: zod.iso.datetime({ offset: true }).optional().describe("Exclusive."),
+  credit_grant_id: zod
+    .uuid()
+    .optional()
+    .describe("Payments from this credit grant and refunds allocated back to it."),
   type: zod
     .array(TransactionType)
     .min(1)

@@ -1104,7 +1104,7 @@ export const TransactionType = {
 export interface Transaction {
   invoice_id?: string;
   transaction_id?: string;
-  /** The credit grant that paid, or for a refund, the credit grant restored. */
+  /** The credit grant that paid, or for a refund, the credit grant allocated back to. */
   credit_grant_id?: string;
   credit_grant?: ObjectIdentity;
   refund_id?: string;
@@ -1468,17 +1468,6 @@ export interface CreditNoteItemList {
 }
 
 /**
- * Use balance_amount, credit_amount and gateway_amount, which also show a refund split between destinations.
- * @deprecated
- */
-export type RefundDestination = (typeof RefundDestination)[keyof typeof RefundDestination];
-
-export const RefundDestination = {
-  balance: "balance",
-  gateway: "gateway",
-} as const;
-
-/**
  * Summary of the parts in `transactions`.
  *
  * - `pending`: nothing has been returned yet, and at least one part is in progress.
@@ -1559,11 +1548,6 @@ export interface Refund {
   /** What has actually been returned. */
   settled_amount?: Money;
   currency: string;
-  /**
-   * Use balance_amount, credit_amount and gateway_amount, which also show a refund split between destinations.
-   * @deprecated
-   */
-  destination?: RefundDestination;
   status: RefundStatus;
   /** When the last part was returned. Present with `succeeded`. */
   settled_at?: string;
@@ -4539,6 +4523,10 @@ export type ListTransactionsParams = {
    * Exclusive.
    */
   to?: ToParameter;
+  /**
+   * Payments from this credit grant and refunds allocated back to it.
+   */
+  credit_grant_id?: string;
   /**
    * Only transactions of these types; omit for every type. Comma-separated, for example `type=topup,refund`.
    * @minItems 1

@@ -19,7 +19,7 @@ export const Transaction = zod
     credit_grant_id: zod
       .uuid()
       .optional()
-      .describe("The credit grant that paid, or for a refund, the credit grant restored."),
+      .describe("The credit grant that paid, or for a refund, the credit grant allocated back to."),
     credit_grant: ObjectIdentity.optional(),
     refund_id: zod.uuid().optional(),
     refund_destination: zod
