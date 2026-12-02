@@ -259,6 +259,7 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
+  AddMachineGroupMemberRequest,
   ApproveEnrollmentRequest,
   CallMcpToolRequest,
   CallMcpToolResponse,
@@ -266,6 +267,7 @@ import type {
   CallToolResponse,
   CreateDirectoryGroupMemberRequest,
   CreateDirectoryGroupRequest,
+  CreateMachineGroupRequest,
   CreateMachineRegistrationRequest,
   CreateMachineRegistrationResponse,
   CreateParticipantRequest,
@@ -289,6 +291,7 @@ import type {
   ListDirectoryGroupsParams,
   ListMachineCommandsParams,
   ListMachineEventsParams,
+  ListMachineGroupsParams,
   ListMachineLocalAccountsParams,
   ListMachineRegistrationsParams,
   ListMachinesParams,
@@ -300,6 +303,8 @@ import type {
   MachineCommandOutput,
   MachineCommandResource,
   MachineEventList,
+  MachineGroupList,
+  MachineGroupResource,
   MachineList,
   MachineLocalAccountList,
   MachineLocalAccountResource,
@@ -327,10 +332,13 @@ import type {
   SendMcpRequestResponse,
   SessionList,
   SessionResource,
+  SetMachineGroupMembersRequest,
+  SetMachineGroupsRequest,
   ToolActivityList,
   ToolList,
   UpdateDirectoryAccountRequest,
   UpdateDirectoryGroupRequest,
+  UpdateMachineGroupRequest,
   UpdateMachineLocalAccountRequest,
   UpdateMachineRequest,
   UpdateMcpServerRequest,
@@ -592,6 +600,580 @@ export const deleteMachine = async (
     undefined,
   )) as deleteMachineResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteMachineResponse;
+};
+
+export type setMachineGroupsResponse200 = {
+  data: MachineResource;
+  status: 200;
+};
+
+export type setMachineGroupsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type setMachineGroupsResponseSuccess = setMachineGroupsResponse200 & {
+  headers: Headers;
+};
+export type setMachineGroupsResponseError = setMachineGroupsResponseDefault & {
+  headers: Headers;
+};
+
+export type setMachineGroupsResponse =
+  | setMachineGroupsResponseSuccess
+  | setMachineGroupsResponseError;
+
+export const getSetMachineGroupsUrl = (machineId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/groups`;
+};
+
+/**
+ * Replaces the set of machine groups that the machine belongs to atomically. A machine may
+ * belong to zero, one or multiple groups. Pass an empty list to remove the machine from all
+ * groups.
+ *
+ * Requires `fleet:machines.manage` on the machine.
+ *
+ * Fails with:
+ * - `MACHINE_NOT_FOUND` when the machine does not exist in the current project;
+ * - `MACHINE_GROUP_NOT_FOUND` when any group id does not exist in the current project.
+ * @summary Replace a machine's groups
+ */
+export const setMachineGroups = async (
+  machineId: string,
+  setMachineGroupsRequest: SetMachineGroupsRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<setMachineGroupsResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getSetMachineGroupsUrl(machineId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(setMachineGroupsRequest),
+  });
+  const data: setMachineGroupsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as setMachineGroupsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as setMachineGroupsResponse;
+};
+
+export type listMachineGroupsResponse200 = {
+  data: MachineGroupList;
+  status: 200;
+};
+
+export type listMachineGroupsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listMachineGroupsResponseSuccess = listMachineGroupsResponse200 & {
+  headers: Headers;
+};
+export type listMachineGroupsResponseError = listMachineGroupsResponseDefault & {
+  headers: Headers;
+};
+
+export type listMachineGroupsResponse =
+  | listMachineGroupsResponseSuccess
+  | listMachineGroupsResponseError;
+
+export const getListMachineGroupsUrl = (params?: ListMachineGroupsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/machine-groups?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/machine-groups`;
+};
+
+/**
+ * Returns the machine groups of the current project, ordered by `sort_order` ascending and
+ * then `name` ascending.
+ * @summary List machine groups
+ */
+export const listMachineGroups = async (
+  params?: ListMachineGroupsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listMachineGroupsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListMachineGroupsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listMachineGroupsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listMachineGroupsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listMachineGroupsResponse;
+};
+
+export type createMachineGroupResponse201 = {
+  data: MachineGroupResource;
+  status: 201;
+};
+
+export type createMachineGroupResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createMachineGroupResponseSuccess = createMachineGroupResponse201 & {
+  headers: Headers;
+};
+export type createMachineGroupResponseError = createMachineGroupResponseDefault & {
+  headers: Headers;
+};
+
+export type createMachineGroupResponse =
+  | createMachineGroupResponseSuccess
+  | createMachineGroupResponseError;
+
+export const getCreateMachineGroupUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups`;
+};
+
+/**
+ * Creates a machine group in the current project for organizing machines. A machine may
+ * belong to multiple groups. A project may have at most 200 machine groups.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NAME_TAKEN` when another group in the project uses the name;
+ * - `MACHINE_GROUP_LIMIT_REACHED` when the project already has 200 machine groups.
+ * @summary Create a machine group
+ */
+export const createMachineGroup = async (
+  createMachineGroupRequest: CreateMachineGroupRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createMachineGroupResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateMachineGroupUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createMachineGroupRequest),
+  });
+  const data: createMachineGroupResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createMachineGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createMachineGroupResponse;
+};
+
+export type getMachineGroupResponse200 = {
+  data: MachineGroupResource;
+  status: 200;
+};
+
+export type getMachineGroupResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getMachineGroupResponseSuccess = getMachineGroupResponse200 & {
+  headers: Headers;
+};
+export type getMachineGroupResponseError = getMachineGroupResponseDefault & {
+  headers: Headers;
+};
+
+export type getMachineGroupResponse = getMachineGroupResponseSuccess | getMachineGroupResponseError;
+
+export const getGetMachineGroupUrl = (machineGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups/${encodeURIComponent(String(machineGroupId))}`;
+};
+
+/**
+ * @summary Get a machine group
+ */
+export const getMachineGroup = async (
+  machineGroupId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getMachineGroupResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetMachineGroupUrl(machineGroupId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getMachineGroupResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getMachineGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getMachineGroupResponse;
+};
+
+export type updateMachineGroupResponse200 = {
+  data: MachineGroupResource;
+  status: 200;
+};
+
+export type updateMachineGroupResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateMachineGroupResponseSuccess = updateMachineGroupResponse200 & {
+  headers: Headers;
+};
+export type updateMachineGroupResponseError = updateMachineGroupResponseDefault & {
+  headers: Headers;
+};
+
+export type updateMachineGroupResponse =
+  | updateMachineGroupResponseSuccess
+  | updateMachineGroupResponseError;
+
+export const getUpdateMachineGroupUrl = (machineGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups/${encodeURIComponent(String(machineGroupId))}`;
+};
+
+/**
+ * Changes the fields present in the request. Pass `color: null` to clear the color.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+ * - `MACHINE_GROUP_NAME_TAKEN` when another group in the project uses the name.
+ * @summary Update a machine group
+ */
+export const updateMachineGroup = async (
+  machineGroupId: string,
+  updateMachineGroupRequest: UpdateMachineGroupRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateMachineGroupResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateMachineGroupUrl(machineGroupId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateMachineGroupRequest),
+  });
+  const data: updateMachineGroupResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateMachineGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateMachineGroupResponse;
+};
+
+export type deleteMachineGroupResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteMachineGroupResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteMachineGroupResponseSuccess = deleteMachineGroupResponse204 & {
+  headers: Headers;
+};
+export type deleteMachineGroupResponseError = deleteMachineGroupResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteMachineGroupResponse =
+  | deleteMachineGroupResponseSuccess
+  | deleteMachineGroupResponseError;
+
+export const getDeleteMachineGroupUrl = (machineGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups/${encodeURIComponent(String(machineGroupId))}`;
+};
+
+/**
+ * Deletes the machine group and detaches all of its machines; the machines themselves are not
+ * removed.
+ *
+ * Requires `fleet:machines.manage`.
+ * @summary Delete a machine group
+ */
+export const deleteMachineGroup = async (
+  machineGroupId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteMachineGroupResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteMachineGroupUrl(machineGroupId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteMachineGroupResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteMachineGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteMachineGroupResponse;
+};
+
+export type setMachineGroupMembersResponse200 = {
+  data: MachineGroupResource;
+  status: 200;
+};
+
+export type setMachineGroupMembersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type setMachineGroupMembersResponseSuccess = setMachineGroupMembersResponse200 & {
+  headers: Headers;
+};
+export type setMachineGroupMembersResponseError = setMachineGroupMembersResponseDefault & {
+  headers: Headers;
+};
+
+export type setMachineGroupMembersResponse =
+  | setMachineGroupMembersResponseSuccess
+  | setMachineGroupMembersResponseError;
+
+export const getSetMachineGroupMembersUrl = (machineGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups/${encodeURIComponent(String(machineGroupId))}/members`;
+};
+
+/**
+ * Replaces the set of machines in the group atomically. Pass an empty list to clear the
+ * group.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+ * - `MACHINE_NOT_FOUND` when any machine id does not exist in the current project.
+ * @summary Replace the members of a machine group
+ */
+export const setMachineGroupMembers = async (
+  machineGroupId: string,
+  setMachineGroupMembersRequest: SetMachineGroupMembersRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<setMachineGroupMembersResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getSetMachineGroupMembersUrl(machineGroupId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(setMachineGroupMembersRequest),
+  });
+  const data: setMachineGroupMembersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as setMachineGroupMembersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as setMachineGroupMembersResponse;
+};
+
+export type addMachineGroupMemberResponse201 = {
+  data: MachineGroupResource;
+  status: 201;
+};
+
+export type addMachineGroupMemberResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type addMachineGroupMemberResponseSuccess = addMachineGroupMemberResponse201 & {
+  headers: Headers;
+};
+export type addMachineGroupMemberResponseError = addMachineGroupMemberResponseDefault & {
+  headers: Headers;
+};
+
+export type addMachineGroupMemberResponse =
+  | addMachineGroupMemberResponseSuccess
+  | addMachineGroupMemberResponseError;
+
+export const getAddMachineGroupMemberUrl = (machineGroupId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups/${encodeURIComponent(String(machineGroupId))}/members`;
+};
+
+/**
+ * Adds one machine to the group.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+ * - `MACHINE_NOT_FOUND` when the machine does not exist in the current project;
+ * - `MACHINE_GROUP_MEMBER_EXISTS` when the machine is already in the group.
+ * @summary Add a machine to a machine group
+ */
+export const addMachineGroupMember = async (
+  machineGroupId: string,
+  addMachineGroupMemberRequest: AddMachineGroupMemberRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<addMachineGroupMemberResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getAddMachineGroupMemberUrl(machineGroupId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(addMachineGroupMemberRequest),
+  });
+  const data: addMachineGroupMemberResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as addMachineGroupMemberResponse["data"];
+  return { data, status: res.status, headers: res.headers } as addMachineGroupMemberResponse;
+};
+
+export type removeMachineGroupMemberResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type removeMachineGroupMemberResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type removeMachineGroupMemberResponseSuccess = removeMachineGroupMemberResponse204 & {
+  headers: Headers;
+};
+export type removeMachineGroupMemberResponseError = removeMachineGroupMemberResponseDefault & {
+  headers: Headers;
+};
+
+export type removeMachineGroupMemberResponse =
+  | removeMachineGroupMemberResponseSuccess
+  | removeMachineGroupMemberResponseError;
+
+export const getRemoveMachineGroupMemberUrl = (machineGroupId: string, machineId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/machine-groups/${encodeURIComponent(String(machineGroupId))}/members/${encodeURIComponent(String(machineId))}`;
+};
+
+/**
+ * Removes a machine from the group. Removing a machine that is not in the group succeeds.
+ *
+ * Requires `fleet:machines.manage`.
+ * @summary Remove a machine from a machine group
+ */
+export const removeMachineGroupMember = async (
+  machineGroupId: string,
+  machineId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<removeMachineGroupMemberResponse> => {
+  const res = await (fetchFn ?? fetch)(getRemoveMachineGroupMemberUrl(machineGroupId, machineId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: removeMachineGroupMemberResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as removeMachineGroupMemberResponse["data"];
+  return { data, status: res.status, headers: res.headers } as removeMachineGroupMemberResponse;
 };
 
 export type listMachineEventsResponse200 = {

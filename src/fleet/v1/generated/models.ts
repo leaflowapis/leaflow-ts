@@ -395,9 +395,113 @@ export interface MachineResource {
   agent_version: string;
   /** The machine serves the project's current directory */
   directory_synced: boolean;
+  /** The machine groups this machine belongs to; empty when ungrouped */
+  machine_group_ids: string[];
   /** When the machine was added to the project */
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * Optional color token for displaying a machine group in the console
+ */
+export type MachineGroupColor = (typeof MachineGroupColor)[keyof typeof MachineGroupColor];
+
+export const MachineGroupColor = {
+  slate: "slate",
+  red: "red",
+  orange: "orange",
+  amber: "amber",
+  emerald: "emerald",
+  cyan: "cyan",
+  blue: "blue",
+  violet: "violet",
+  pink: "pink",
+} as const;
+
+export interface MachineGroupResource {
+  id: string;
+  /** @maxLength 64 */
+  name: string;
+  /** @maxLength 255 */
+  description: string;
+  /** Display color token; null when unset */
+  color: MachineGroupColor | null;
+  /**
+   * Lower values appear earlier in group lists
+   * @minimum 0
+   * @maximum 1000000
+   */
+  sort_order: number;
+  /**
+   * Number of machines currently in this group
+   * @minimum 0
+   */
+  machine_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MachineGroupList {
+  items: MachineGroupResource[];
+  /** @minimum 0 */
+  total_count: number;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  page_size: number;
+}
+
+export interface CreateMachineGroupRequest {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /** @maxLength 255 */
+  description?: string;
+  color?: MachineGroupColor | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  sort_order?: number;
+}
+
+export interface UpdateMachineGroupRequest {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+  color?: MachineGroupColor | null;
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  sort_order?: number;
+}
+
+export interface SetMachineGroupMembersRequest {
+  /**
+   * Complete list of machines that should belong to the group
+   * @maxItems 1000
+   */
+  machine_ids: string[];
+}
+
+export interface AddMachineGroupMemberRequest {
+  machine_id: string;
+}
+
+export interface SetMachineGroupsRequest {
+  /**
+   * Complete list of machine groups that the machine should belong to
+   * @maxItems 200
+   */
+  machine_group_ids: string[];
 }
 
 export interface MachineList {
@@ -1760,6 +1864,34 @@ export type ListMachinesParams = {
   page_size?: number;
   /**
    * Match the machine name or host name, case-insensitively
+   * @maxLength 128
+   */
+  keyword?: string;
+  /**
+   * Return only machines belonging to this machine group; cannot be combined with `ungrouped=true`
+   */
+  machine_group_id?: string;
+  /**
+   * When true, return only machines that do not belong to any machine group; cannot be combined with `machine_group_id`
+   */
+  ungrouped?: boolean;
+};
+
+export type ListMachineGroupsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+  /**
+   * Match the group name or description, case-insensitively
    * @maxLength 128
    */
   keyword?: string;

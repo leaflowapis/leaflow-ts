@@ -287,6 +287,9 @@ export const MachineResource = zod.strictObject({
     .describe("What the machine offers; empty until the machine has reported once"),
   agent_version: zod.string().describe("The Agent software the machine last connected with"),
   directory_synced: zod.boolean().describe("The machine serves the project's current directory"),
+  machine_group_ids: zod
+    .array(zod.uuid())
+    .describe("The machine groups this machine belongs to; empty when ungrouped"),
   created_at: zod.iso
     .datetime({ offset: true })
     .describe("When the machine was added to the project"),

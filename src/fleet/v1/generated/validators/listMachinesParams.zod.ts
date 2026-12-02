@@ -274,6 +274,8 @@ export const ListMachinesParams = zod.strictObject({
     .max(listMachinesParamsPageSizeMax)
     .default(listMachinesParamsPageSizeDefault),
   keyword: zod.string().max(listMachinesParamsKeywordMax).optional(),
+  machine_group_id: zod.uuid().optional(),
+  ungrouped: zod.boolean().optional(),
 });
 
 export type ListMachinesParams = zod.input<typeof ListMachinesParams>;

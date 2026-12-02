@@ -258,6 +258,8 @@
  */
 import * as zod from "zod";
 
+import { AddMachineGroupMemberRequest } from "./validators/addMachineGroupMemberRequest.zod.js";
+
 import { ApproveEnrollmentRequest } from "./validators/approveEnrollmentRequest.zod.js";
 
 import { CallMcpToolRequest } from "./validators/callMcpToolRequest.zod.js";
@@ -267,6 +269,8 @@ import { CallToolRequest } from "./validators/callToolRequest.zod.js";
 import { CreateDirectoryGroupMemberRequest } from "./validators/createDirectoryGroupMemberRequest.zod.js";
 
 import { CreateDirectoryGroupRequest } from "./validators/createDirectoryGroupRequest.zod.js";
+
+import { CreateMachineGroupRequest } from "./validators/createMachineGroupRequest.zod.js";
 
 import { CreateMachineRegistrationRequest } from "./validators/createMachineRegistrationRequest.zod.js";
 
@@ -290,9 +294,15 @@ import { RunCommandRequest } from "./validators/runCommandRequest.zod.js";
 
 import { SendMcpRequestRequest } from "./validators/sendMcpRequestRequest.zod.js";
 
+import { SetMachineGroupMembersRequest } from "./validators/setMachineGroupMembersRequest.zod.js";
+
+import { SetMachineGroupsRequest } from "./validators/setMachineGroupsRequest.zod.js";
+
 import { UpdateDirectoryAccountRequest } from "./validators/updateDirectoryAccountRequest.zod.js";
 
 import { UpdateDirectoryGroupRequest } from "./validators/updateDirectoryGroupRequest.zod.js";
+
+import { UpdateMachineGroupRequest } from "./validators/updateMachineGroupRequest.zod.js";
 
 import { UpdateMachineLocalAccountRequest } from "./validators/updateMachineLocalAccountRequest.zod.js";
 
@@ -332,6 +342,18 @@ export const ListMachinesQueryParams = zod.strictObject({
     .max(listMachinesQueryKeywordMax)
     .optional()
     .describe("Match the machine name or host name, case-insensitively"),
+  machine_group_id: zod
+    .uuid()
+    .optional()
+    .describe(
+      "Return only machines belonging to this machine group; cannot be combined with `ungrouped=true`",
+    ),
+  ungrouped: zod
+    .boolean()
+    .optional()
+    .describe(
+      "When true, return only machines that do not belong to any machine group; cannot be combined with `machine_group_id`",
+    ),
 });
 
 /**
@@ -361,6 +383,149 @@ export const UpdateMachineBody = UpdateMachineRequest;
  * @summary Remove a machine
  */
 export const DeleteMachineParams = zod.strictObject({
+  machineId: zod.uuid(),
+});
+
+/**
+ * Replaces the set of machine groups that the machine belongs to atomically. A machine may
+ * belong to zero, one or multiple groups. Pass an empty list to remove the machine from all
+ * groups.
+ *
+ * Requires `fleet:machines.manage` on the machine.
+ *
+ * Fails with:
+ * - `MACHINE_NOT_FOUND` when the machine does not exist in the current project;
+ * - `MACHINE_GROUP_NOT_FOUND` when any group id does not exist in the current project.
+ * @summary Replace a machine's groups
+ */
+export const SetMachineGroupsParams = zod.strictObject({
+  machineId: zod.uuid(),
+});
+
+export const SetMachineGroupsBody = SetMachineGroupsRequest;
+
+/**
+ * Returns the machine groups of the current project, ordered by `sort_order` ascending and
+ * then `name` ascending.
+ * @summary List machine groups
+ */
+export const listMachineGroupsQueryPageDefault = 1;
+export const listMachineGroupsQueryPageMax = 2147483647;
+
+export const listMachineGroupsQueryPageSizeDefault = 50;
+export const listMachineGroupsQueryPageSizeMax = 200;
+
+export const listMachineGroupsQueryKeywordMax = 128;
+
+export const ListMachineGroupsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listMachineGroupsQueryPageMax)
+    .default(listMachineGroupsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listMachineGroupsQueryPageSizeMax)
+    .default(listMachineGroupsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+  keyword: zod
+    .string()
+    .max(listMachineGroupsQueryKeywordMax)
+    .optional()
+    .describe("Match the group name or description, case-insensitively"),
+});
+
+/**
+ * Creates a machine group in the current project for organizing machines. A machine may
+ * belong to multiple groups. A project may have at most 200 machine groups.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NAME_TAKEN` when another group in the project uses the name;
+ * - `MACHINE_GROUP_LIMIT_REACHED` when the project already has 200 machine groups.
+ * @summary Create a machine group
+ */
+export const CreateMachineGroupBody = CreateMachineGroupRequest;
+
+/**
+ * @summary Get a machine group
+ */
+export const GetMachineGroupParams = zod.strictObject({
+  machineGroupId: zod.uuid(),
+});
+
+/**
+ * Changes the fields present in the request. Pass `color: null` to clear the color.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+ * - `MACHINE_GROUP_NAME_TAKEN` when another group in the project uses the name.
+ * @summary Update a machine group
+ */
+export const UpdateMachineGroupParams = zod.strictObject({
+  machineGroupId: zod.uuid(),
+});
+
+export const UpdateMachineGroupBody = UpdateMachineGroupRequest;
+
+/**
+ * Deletes the machine group and detaches all of its machines; the machines themselves are not
+ * removed.
+ *
+ * Requires `fleet:machines.manage`.
+ * @summary Delete a machine group
+ */
+export const DeleteMachineGroupParams = zod.strictObject({
+  machineGroupId: zod.uuid(),
+});
+
+/**
+ * Replaces the set of machines in the group atomically. Pass an empty list to clear the
+ * group.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+ * - `MACHINE_NOT_FOUND` when any machine id does not exist in the current project.
+ * @summary Replace the members of a machine group
+ */
+export const SetMachineGroupMembersParams = zod.strictObject({
+  machineGroupId: zod.uuid(),
+});
+
+export const SetMachineGroupMembersBody = SetMachineGroupMembersRequest;
+
+/**
+ * Adds one machine to the group.
+ *
+ * Requires `fleet:machines.manage`.
+ *
+ * Fails with:
+ * - `MACHINE_GROUP_NOT_FOUND` when the group does not exist in the current project;
+ * - `MACHINE_NOT_FOUND` when the machine does not exist in the current project;
+ * - `MACHINE_GROUP_MEMBER_EXISTS` when the machine is already in the group.
+ * @summary Add a machine to a machine group
+ */
+export const AddMachineGroupMemberParams = zod.strictObject({
+  machineGroupId: zod.uuid(),
+});
+
+export const AddMachineGroupMemberBody = AddMachineGroupMemberRequest;
+
+/**
+ * Removes a machine from the group. Removing a machine that is not in the group succeeds.
+ *
+ * Requires `fleet:machines.manage`.
+ * @summary Remove a machine from a machine group
+ */
+export const RemoveMachineGroupMemberParams = zod.strictObject({
+  machineGroupId: zod.uuid(),
   machineId: zod.uuid(),
 });
 
