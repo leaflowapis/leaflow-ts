@@ -21,15 +21,14 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 import { MailboxProjectInfo } from "./mailboxProjectInfo.zod.js";
 import { OutboundStatus } from "./outboundStatus.zod.js";
 import { PauseReason } from "./pauseReason.zod.js";
-import { SpamFilterMode } from "./spamFilterMode.zod.js";
 
 export const MailboxHostedInfo = zod.strictObject({
   project: MailboxProjectInfo,
@@ -40,7 +39,6 @@ export const MailboxHostedInfo = zod.strictObject({
   pause_reason: zod.union([PauseReason, zod.null()]),
   forwarding_enabled: zod.boolean(),
   forwarding_verified: zod.boolean(),
-  spam_filter_mode: SpamFilterMode,
 });
 
 export type MailboxHostedInfo = zod.input<typeof MailboxHostedInfo>;

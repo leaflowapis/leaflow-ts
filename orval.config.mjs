@@ -47,6 +47,17 @@ function responseClient(module) {
   return (clients) => ({
     ...clients.fetch,
     async client(verb, options) {
+      // Orval 8.39 reads only path-level parameters when generating a QUERY URL.
+      if (verb.verb === "query") {
+        const { context, pathRoute } = options;
+        const { spec } = context;
+        const item = spec.paths?.[pathRoute];
+        if (item?.query?.parameters?.length) {
+          const parameters = [...(item.parameters ?? []), ...item.query.parameters];
+          const paths = { ...spec.paths, [pathRoute]: { ...item, parameters } };
+          options = { ...options, context: { ...context, spec: { ...spec, paths } } };
+        }
+      }
       const generated = await clients.fetch.client(verb, options);
       const code = generated.implementation;
       const syntax = ts.createSourceFile("functions.ts", code, ts.ScriptTarget.ESNext, true);

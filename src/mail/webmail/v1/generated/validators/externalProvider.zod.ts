@@ -21,13 +21,28 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 
-export const ExternalProvider = zod.enum(["imap", "gmail", "outlook", "generic"]);
+export const ExternalProvider = zod.enum([
+  "gmail",
+  "outlook",
+  "qq",
+  "163",
+  "126",
+  "yeah",
+  "icloud",
+  "fastmail",
+  "yahoo",
+  "zoho",
+  "exmail_qq",
+  "feishu",
+  "aliyun",
+  "custom",
+]);
 
 export type ExternalProvider = zod.input<typeof ExternalProvider>;
 export type ExternalProviderOutput = zod.output<typeof ExternalProvider>;

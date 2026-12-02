@@ -21,8 +21,8 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 export interface FieldViolation {
@@ -124,10 +124,20 @@ export const MailboxPermission = {
 export type ExternalProvider = (typeof ExternalProvider)[keyof typeof ExternalProvider];
 
 export const ExternalProvider = {
-  imap: "imap",
   gmail: "gmail",
   outlook: "outlook",
-  generic: "generic",
+  qq: "qq",
+  NUMBER_163: "163",
+  NUMBER_126: "126",
+  yeah: "yeah",
+  icloud: "icloud",
+  fastmail: "fastmail",
+  yahoo: "yahoo",
+  zoho: "zoho",
+  exmail_qq: "exmail_qq",
+  feishu: "feishu",
+  aliyun: "aliyun",
+  custom: "custom",
 } as const;
 
 export type ExternalAuthType = (typeof ExternalAuthType)[keyof typeof ExternalAuthType];
@@ -141,17 +151,17 @@ export type ExternalSyncStatus = (typeof ExternalSyncStatus)[keyof typeof Extern
 
 export const ExternalSyncStatus = {
   pending: "pending",
-  active: "active",
-  needs_attention: "needs_attention",
-  disabled: "disabled",
+  syncing: "syncing",
+  idle: "idle",
+  error: "error",
 } as const;
 
 export type EncryptionMode = (typeof EncryptionMode)[keyof typeof EncryptionMode];
 
 export const EncryptionMode = {
-  none: "none",
-  tls: "tls",
+  ssl: "ssl",
   starttls: "starttls",
+  none: "none",
 } as const;
 
 export type OutboundStatus = (typeof OutboundStatus)[keyof typeof OutboundStatus];
@@ -171,13 +181,6 @@ export const PauseReason = {
   operator: "operator",
 } as const;
 
-export type SpamFilterMode = (typeof SpamFilterMode)[keyof typeof SpamFilterMode];
-
-export const SpamFilterMode = {
-  standard: "standard",
-  strict: "strict",
-} as const;
-
 export type FolderRole = (typeof FolderRole)[keyof typeof FolderRole];
 
 export const FolderRole = {
@@ -187,16 +190,6 @@ export const FolderRole = {
   trash: "trash",
   spam: "spam",
   archive: "archive",
-} as const;
-
-export type ViewScope = (typeof ViewScope)[keyof typeof ViewScope];
-
-export const ViewScope = {
-  unified: "unified",
-  mailbox: "mailbox",
-  folder: "folder",
-  starred: "starred",
-  contact: "contact",
 } as const;
 
 export type MessageDirection = (typeof MessageDirection)[keyof typeof MessageDirection];
@@ -237,27 +230,59 @@ export type MessageCategory = (typeof MessageCategory)[keyof typeof MessageCateg
 
 export const MessageCategory = {
   primary: "primary",
-  transactions: "transactions",
   updates: "updates",
   promotions: "promotions",
+  social: "social",
+  forums: "forums",
+  newsletters: "newsletters",
 } as const;
 
-export type ListSortMode = (typeof ListSortMode)[keyof typeof ListSortMode];
+export type MessageSortField = (typeof MessageSortField)[keyof typeof MessageSortField];
 
-export const ListSortMode = {
-  date: "date",
+export const MessageSortField = {
+  received_at: "received_at",
   from: "from",
-  has_attachment: "has_attachment",
+  size_bytes: "size_bytes",
 } as const;
 
-export type SearchSortMode = (typeof SearchSortMode)[keyof typeof SearchSortMode];
+/**
+ * Ordering direction for a sort key. Defaults to ascending when omitted.
+ */
+export type SortDirection = (typeof SortDirection)[keyof typeof SortDirection];
 
-export const SearchSortMode = {
-  relevance: "relevance",
-  date: "date",
-  from: "from",
-  has_attachment: "has_attachment",
+export const SortDirection = {
+  asc: "asc",
+  desc: "desc",
 } as const;
+
+export interface MessageSort {
+  field: MessageSortField;
+  direction?: SortDirection;
+}
+
+export type HighlightSortField = (typeof HighlightSortField)[keyof typeof HighlightSortField];
+
+export const HighlightSortField = {
+  created_at: "created_at",
+  received_at: "received_at",
+} as const;
+
+export interface HighlightSort {
+  field: HighlightSortField;
+  direction?: SortDirection;
+}
+
+export type EventSortField = (typeof EventSortField)[keyof typeof EventSortField];
+
+export const EventSortField = {
+  starts_at: "starts_at",
+  created_at: "created_at",
+} as const;
+
+export interface EventSort {
+  field: EventSortField;
+  direction?: SortDirection;
+}
 
 export type ReplyScope = (typeof ReplyScope)[keyof typeof ReplyScope];
 
@@ -286,7 +311,7 @@ export type ImageProxyAction = (typeof ImageProxyAction)[keyof typeof ImageProxy
 export const ImageProxyAction = {
   block: "block",
   proxy: "proxy",
-  raw: "raw",
+  direct: "direct",
 } as const;
 
 export type ImageProxyRuleMatchType =
@@ -376,11 +401,6 @@ export interface UserPreferencesResource {
   timezone: string | null;
   /** @nullable */
   preferred_locale: string | null;
-  /** @nullable */
-  archive_after_days: number | null;
-  /** @nullable */
-  draft_prune_days: number | null;
-  unified_role_order: FolderRole[];
 }
 
 export interface UpdatePreferencesRequestBody {
@@ -409,23 +429,6 @@ export interface UpdatePreferencesRequestBody {
    * @nullable
    */
   preferred_locale?: string | null;
-  /**
-   * @minimum 0
-   * @maximum 3650
-   * @nullable
-   */
-  archive_after_days?: number | null;
-  /**
-   * @minimum 0
-   * @maximum 3650
-   * @nullable
-   */
-  draft_prune_days?: number | null;
-  /**
-   * @minItems 1
-   * @maxItems 6
-   */
-  unified_role_order?: FolderRole[];
 }
 
 export interface MailboxProjectInfo {
@@ -443,7 +446,6 @@ export interface MailboxHostedInfo {
   pause_reason: PauseReason | null;
   forwarding_enabled: boolean;
   forwarding_verified: boolean;
-  spam_filter_mode: SpamFilterMode;
 }
 
 export interface MailboxExternalInfo {
@@ -472,7 +474,7 @@ export interface MailboxExternalInfo {
   forward_keep_local: boolean;
 }
 
-export interface MailboxPrefsResource {
+export interface MailboxPreferencesResource {
   mailbox_id: string;
   sort_order: number;
   include_in_unified: boolean;
@@ -501,7 +503,7 @@ export interface MailboxResource {
   /** @minimum 0 */
   unread_count: number;
   permissions: MailboxPermission[];
-  prefs: MailboxPrefsResource;
+  preferences: MailboxPreferencesResource;
   hosted?: MailboxHostedInfo;
   external?: MailboxExternalInfo;
   created_at: string;
@@ -519,7 +521,7 @@ export interface ReorderMailboxesRequestBody {
   mailbox_ids: string[];
 }
 
-export interface UpdateMailboxPrefsRequestBody {
+export interface UpdateMailboxPreferencesRequestBody {
   /** @minimum 0 */
   sort_order?: number;
   include_in_unified?: boolean;
@@ -527,7 +529,7 @@ export interface UpdateMailboxPrefsRequestBody {
   pinned?: boolean;
 }
 
-export interface UpdateMailboxSettingsRequestBody {
+export interface UpdateMailboxRequestBody {
   /** @maxLength 255 */
   display_name?: string;
   /**
@@ -553,7 +555,6 @@ export interface UpdateMailboxSettingsRequestBody {
   forward_enabled?: boolean;
   forward_keep_local?: boolean;
   inbound_enabled?: boolean;
-  spam_filter_mode?: SpamFilterMode;
 }
 
 export interface FolderResource {
@@ -581,7 +582,7 @@ export interface CreateFolderRequestBody {
   name: string;
 }
 
-export interface RenameFolderRequestBody {
+export interface UpdateFolderRequestBody {
   /**
    * @minLength 1
    * @maxLength 255
@@ -624,7 +625,7 @@ export interface ReorderFavoritesRequestBody {
    * @minItems 1
    * @maxItems 200
    */
-  folder_ids: string[];
+  favorite_ids: string[];
 }
 
 export interface ForwardTargetResource {
@@ -782,6 +783,11 @@ export interface BoostResponseBody {
   boost_until: string;
 }
 
+export interface SyncExternalAccountResponseBody {
+  queued_at: string;
+  boost_until: string;
+}
+
 export interface BootstrapResponseBody {
   user: UserProfileResource;
   preferences: UserPreferencesResource;
@@ -796,11 +802,15 @@ export interface CategoryCounts {
   /** @minimum 0 */
   primary: number;
   /** @minimum 0 */
-  transactions: number;
-  /** @minimum 0 */
   updates: number;
   /** @minimum 0 */
   promotions: number;
+  /** @minimum 0 */
+  social: number;
+  /** @minimum 0 */
+  forums: number;
+  /** @minimum 0 */
+  newsletters: number;
 }
 
 export interface SenderAvatarInfo {
@@ -894,6 +904,124 @@ export interface MessageEventResource {
 
 export interface MessageEventListResponseBody {
   items: MessageEventResource[];
+  pagination: CursorPagination;
+}
+
+/**
+ * Inclusive and exclusive bounds on a UTC timestamp, combined with AND.
+ */
+export interface TimestampRange {
+  gt?: string;
+  gte?: string;
+  lt?: string;
+  lte?: string;
+}
+
+/**
+ * Structured query and search conditions for messages, combined with AND.
+ */
+export interface MessageQueryRequestBody {
+  /** @maxLength 512 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * Optional full-text search query supporting operators (`from:`, `to:`, `subject:`, `has:attachment`, `is:unread`, `is:read`, `is:flagged`).
+   * @minLength 1
+   * @maxLength 500
+   */
+  q?: string;
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  mailbox_ids?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  folder_ids?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 6
+   */
+  folder_roles?: FolderRole[];
+  /**
+   * @minItems 1
+   * @maxItems 6
+   */
+  categories?: MessageCategory[];
+  /**
+   * @minLength 1
+   * @maxLength 320
+   */
+  contact_email?: string;
+  flagged?: boolean;
+  seen?: boolean;
+  has_attachments?: boolean;
+  received_at?: TimestampRange;
+  include_category_counts?: boolean;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  order_by?: MessageSort[];
+}
+
+/**
+ * Structured query conditions for extracted highlights, combined with AND.
+ */
+export interface HighlightQueryRequestBody {
+  /** @maxLength 512 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minItems 1
+   * @maxItems 4
+   */
+  types?: HighlightType[];
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  mailbox_ids?: string[];
+  created_at?: TimestampRange;
+  /**
+   * @minItems 1
+   * @maxItems 2
+   */
+  order_by?: HighlightSort[];
+}
+
+/**
+ * Structured query conditions for extracted calendar events, combined with AND.
+ */
+export interface EventQueryRequestBody {
+  /** @maxLength 512 */
+  cursor?: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  mailbox_ids?: string[];
+  starts_at?: TimestampRange;
+  /**
+   * @minItems 1
+   * @maxItems 2
+   */
+  order_by?: EventSort[];
 }
 
 export interface MessageSummaryResource {
@@ -1007,6 +1135,11 @@ export interface RenderMessageResponseBody {
   translated_language: string | null;
 }
 
+/**
+ * Optional custom RFC 5322 headers (`X-*` or safe headers).
+ */
+export type SendMessageRequestBodyHeaders = { [key: string]: string };
+
 export interface SendMessageRequestBody {
   mailbox_id: string;
   /**
@@ -1027,10 +1160,11 @@ export interface SendMessageRequestBody {
   draft_id?: string;
   /** @maxItems 50 */
   attachment_ids?: string[];
+  /** Optional custom RFC 5322 headers (`X-*` or safe headers). */
+  headers?: SendMessageRequestBodyHeaders;
 }
 
-export interface SaveDraftRequestBody {
-  draft_id?: string;
+export interface CreateDraftRequestBody {
   mailbox_id: string;
   /** @maxItems 50 */
   to?: EmailAddress[];
@@ -1046,19 +1180,34 @@ export interface SaveDraftRequestBody {
   attachment_ids?: string[];
 }
 
+export interface UpdateDraftRequestBody {
+  mailbox_id?: string;
+  /** @maxItems 50 */
+  to?: EmailAddress[];
+  /** @maxItems 50 */
+  cc?: EmailAddress[];
+  /** @maxItems 50 */
+  bcc?: EmailAddress[];
+  /** @maxLength 998 */
+  subject?: string;
+  html?: string;
+  /** @nullable */
+  in_reply_to_message_id?: string | null;
+  /** @maxItems 50 */
+  attachment_ids?: string[];
+}
+
 export interface DeleteMessageResponseBody {
   permanent: boolean;
 }
 
-export interface UpdateFlagRequestBody {
-  flagged: boolean;
-}
-
-export interface MoveMessageRequestBody {
-  folder_id: string;
-}
-
-export interface UpdateMessageImagePolicyRequestBody {
+/**
+ * Partial update for a single message's read/flagged state, folder, or per-message image loading overrides.
+ */
+export interface UpdateMessageRequestBody {
+  read?: boolean;
+  flagged?: boolean;
+  folder_id?: string;
   /** @nullable */
   images_allowed?: boolean | null;
   /** @nullable */
@@ -1077,22 +1226,18 @@ export interface RespondMdnRequestBody {
   action: RespondMdnRequestBodyAction;
 }
 
-export interface BatchReadRequestBody {
+/**
+ * Batch mutation for read, flagged, or folder state across up to 500 messages.
+ */
+export interface BatchUpdateMessagesRequestBody {
   /**
    * @minItems 1
    * @maxItems 500
    */
   message_ids: string[];
-  read: boolean;
-}
-
-export interface BatchMoveRequestBody {
-  /**
-   * @minItems 1
-   * @maxItems 500
-   */
-  message_ids: string[];
-  folder_id: string;
+  read?: boolean;
+  flagged?: boolean;
+  folder_id?: string;
 }
 
 export interface BatchDeleteRequestBody {
@@ -1297,7 +1442,7 @@ export interface UpsertPushSubscriptionRequestBody {
   content_encoding?: string;
 }
 
-export interface DeletePushSubscriptionRequestBody {
+export interface UnsubscribePushSubscriptionRequestBody {
   /**
    * @minLength 1
    * @maxLength 2048
@@ -1315,6 +1460,26 @@ export interface OffsetPagination {
   page_size: number;
   /** @minimum 0 */
   total_count?: number;
+}
+
+/**
+ * Inclusive and exclusive bounds on a decimal string value, combined with AND.
+ */
+export interface DecimalRange {
+  gt?: string;
+  gte?: string;
+  lt?: string;
+  lte?: string;
+}
+
+/**
+ * Inclusive and exclusive bounds on a 64-bit integer, combined with AND.
+ */
+export interface Int64Range {
+  gt?: number;
+  gte?: number;
+  lt?: number;
+  lte?: number;
 }
 
 /**
@@ -1336,93 +1501,6 @@ export type FilenameQueryParameter = string;
  * Render inline when the detected content type is safe to display.
  */
 export type InlineQueryParameter = boolean;
-
-export type ListViewMessagesParams = {
-  /**
-   * View scope to query.
-   */
-  scope: ViewScope;
-  /**
-   * Folder role when `scope=unified` or `scope=mailbox`.
-   */
-  role?: FolderRole;
-  /**
-   * Mailbox identifier when `scope=mailbox`.
-   */
-  mailbox_id?: string;
-  /**
-   * Folder identifier when `scope=folder`.
-   */
-  folder_id?: string;
-  /**
-   * Counterparty email address when `scope=contact`.
-   * @maxLength 320
-   */
-  contact_email?: string;
-  /**
-   * Optional inbox category tab filter.
-   */
-  category?: MessageCategory;
-  sort?: ListSortMode;
-  /**
-   * Optional message ID to center an initial deep-link window around.
-   */
-  anchor_id?: string;
-  /**
-   * Keyset traversal direction relative to `cursor`.
-   */
-  direction?: ListViewMessagesDirection;
-  /**
-   * Include per-category unread counts for the current view.
-   */
-  include_category_counts?: boolean;
-  /**
-   * The next_cursor returned by the previous page. Omit it for the first page.
-   * @minLength 1
-   * @maxLength 1024
-   */
-  cursor?: string;
-  /**
-   * Items returned in this page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  limit?: number;
-};
-
-export type ListViewMessagesDirection =
-  (typeof ListViewMessagesDirection)[keyof typeof ListViewMessagesDirection];
-
-export const ListViewMessagesDirection = {
-  older: "older",
-  newer: "newer",
-} as const;
-
-export type SearchMessagesParams = {
-  /**
-   * @minLength 1
-   * @maxLength 500
-   */
-  q: string;
-  /**
-   * Restrict search to a single mailbox.
-   */
-  mailbox_id?: string;
-  starred_only?: boolean;
-  sort?: SearchSortMode;
-  /**
-   * The next_cursor returned by the previous page. Omit it for the first page.
-   * @minLength 1
-   * @maxLength 1024
-   */
-  cursor?: string;
-  /**
-   * Items returned in this page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  limit?: number;
-};
 
 export type SendMessageHeaders = {
   /**
@@ -1467,35 +1545,6 @@ export type DownloadAttachmentParams = {
    * Render inline when the detected content type is safe to display.
    */
   inline?: InlineQueryParameter;
-};
-
-export type ListHighlightsParams = {
-  type?: HighlightType;
-  /**
-   * Restrict to the last 24 hours for the empty-reader quick digest.
-   */
-  recent_only?: boolean;
-  /**
-   * The next_cursor returned by the previous page. Omit it for the first page.
-   * @minLength 1
-   * @maxLength 1024
-   */
-  cursor?: string;
-  /**
-   * Items returned in this page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  limit?: number;
-};
-
-export type ListUpcomingEventsParams = {
-  /**
-   * Items returned in this page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  limit?: number;
 };
 
 export type GetTranslationStatusParams = {

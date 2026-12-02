@@ -21,12 +21,11 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { FolderRole } from "./folderRole.zod.js";
 import { ImageProxyAction } from "./imageProxyAction.zod.js";
 import { MdnPolicy } from "./mdnPolicy.zod.js";
 import { QuoteStyle } from "./quoteStyle.zod.js";
@@ -38,14 +37,6 @@ export const updatePreferencesRequestBodyMarkReadDelayMsMax = 60000;
 export const updatePreferencesRequestBodyTimezoneMax = 64;
 
 export const updatePreferencesRequestBodyPreferredLocaleMax = 16;
-
-export const updatePreferencesRequestBodyArchiveAfterDaysMin = 0;
-export const updatePreferencesRequestBodyArchiveAfterDaysMax = 3650;
-
-export const updatePreferencesRequestBodyDraftPruneDaysMin = 0;
-export const updatePreferencesRequestBodyDraftPruneDaysMax = 3650;
-
-export const updatePreferencesRequestBodyUnifiedRoleOrderMax = 6;
 
 export const UpdatePreferencesRequestBody = zod.strictObject({
   default_reply_scope: ReplyScope.optional(),
@@ -64,21 +55,6 @@ export const UpdatePreferencesRequestBody = zod.strictObject({
   events_enabled: zod.boolean().optional(),
   timezone: zod.string().max(updatePreferencesRequestBodyTimezoneMax).nullish(),
   preferred_locale: zod.string().max(updatePreferencesRequestBodyPreferredLocaleMax).nullish(),
-  archive_after_days: zod
-    .int()
-    .min(updatePreferencesRequestBodyArchiveAfterDaysMin)
-    .max(updatePreferencesRequestBodyArchiveAfterDaysMax)
-    .nullish(),
-  draft_prune_days: zod
-    .int()
-    .min(updatePreferencesRequestBodyDraftPruneDaysMin)
-    .max(updatePreferencesRequestBodyDraftPruneDaysMax)
-    .nullish(),
-  unified_role_order: zod
-    .array(FolderRole)
-    .min(1)
-    .max(updatePreferencesRequestBodyUnifiedRoleOrderMax)
-    .optional(),
 });
 
 export type UpdatePreferencesRequestBody = zod.input<typeof UpdatePreferencesRequestBody>;

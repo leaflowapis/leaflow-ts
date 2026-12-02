@@ -21,25 +21,31 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 
 export const categoryCountsPrimaryMin = 0;
 
-export const categoryCountsTransactionsMin = 0;
-
 export const categoryCountsUpdatesMin = 0;
 
 export const categoryCountsPromotionsMin = 0;
 
+export const categoryCountsSocialMin = 0;
+
+export const categoryCountsForumsMin = 0;
+
+export const categoryCountsNewslettersMin = 0;
+
 export const CategoryCounts = zod.strictObject({
   primary: zod.int().min(categoryCountsPrimaryMin),
-  transactions: zod.int().min(categoryCountsTransactionsMin),
   updates: zod.int().min(categoryCountsUpdatesMin),
   promotions: zod.int().min(categoryCountsPromotionsMin),
+  social: zod.int().min(categoryCountsSocialMin),
+  forums: zod.int().min(categoryCountsForumsMin),
+  newsletters: zod.int().min(categoryCountsNewslettersMin),
 });
 
 export type CategoryCounts = zod.input<typeof CategoryCounts>;

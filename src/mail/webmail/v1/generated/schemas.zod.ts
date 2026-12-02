@@ -21,17 +21,17 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 
 import { BatchDeleteRequestBody } from "./validators/batchDeleteRequestBody.zod.js";
 
-import { BatchMoveRequestBody } from "./validators/batchMoveRequestBody.zod.js";
+import { BatchUpdateMessagesRequestBody } from "./validators/batchUpdateMessagesRequestBody.zod.js";
 
-import { BatchReadRequestBody } from "./validators/batchReadRequestBody.zod.js";
+import { CreateDraftRequestBody } from "./validators/createDraftRequestBody.zod.js";
 
 import { CreateExternalAccountRequestBody } from "./validators/createExternalAccountRequestBody.zod.js";
 
@@ -43,13 +43,13 @@ import { CreateForwardTargetRequestBody } from "./validators/createForwardTarget
 
 import { CreateImageProxyRuleRequestBody } from "./validators/createImageProxyRuleRequestBody.zod.js";
 
-import { DeletePushSubscriptionRequestBody } from "./validators/deletePushSubscriptionRequestBody.zod.js";
+import { EventQueryRequestBody } from "./validators/eventQueryRequestBody.zod.js";
 
-import { MoveMessageRequestBody } from "./validators/moveMessageRequestBody.zod.js";
+import { HighlightQueryRequestBody } from "./validators/highlightQueryRequestBody.zod.js";
+
+import { MessageQueryRequestBody } from "./validators/messageQueryRequestBody.zod.js";
 
 import { RecategorizeMessageRequestBody } from "./validators/recategorizeMessageRequestBody.zod.js";
-
-import { RenameFolderRequestBody } from "./validators/renameFolderRequestBody.zod.js";
 
 import { ReorderFavoritesRequestBody } from "./validators/reorderFavoritesRequestBody.zod.js";
 
@@ -59,23 +59,25 @@ import { ReorderMailboxesRequestBody } from "./validators/reorderMailboxesReques
 
 import { RespondMdnRequestBody } from "./validators/respondMdnRequestBody.zod.js";
 
-import { SaveDraftRequestBody } from "./validators/saveDraftRequestBody.zod.js";
-
 import { SendMessageRequestBody } from "./validators/sendMessageRequestBody.zod.js";
 
 import { TestExternalConnectionRequestBody } from "./validators/testExternalConnectionRequestBody.zod.js";
 
 import { TranslateMessageRequestBody } from "./validators/translateMessageRequestBody.zod.js";
 
+import { UnsubscribePushSubscriptionRequestBody } from "./validators/unsubscribePushSubscriptionRequestBody.zod.js";
+
+import { UpdateDraftRequestBody } from "./validators/updateDraftRequestBody.zod.js";
+
 import { UpdateExternalAccountRequestBody } from "./validators/updateExternalAccountRequestBody.zod.js";
 
-import { UpdateFlagRequestBody } from "./validators/updateFlagRequestBody.zod.js";
+import { UpdateFolderRequestBody } from "./validators/updateFolderRequestBody.zod.js";
 
-import { UpdateMailboxPrefsRequestBody } from "./validators/updateMailboxPrefsRequestBody.zod.js";
+import { UpdateMailboxPreferencesRequestBody } from "./validators/updateMailboxPreferencesRequestBody.zod.js";
 
-import { UpdateMailboxSettingsRequestBody } from "./validators/updateMailboxSettingsRequestBody.zod.js";
+import { UpdateMailboxRequestBody } from "./validators/updateMailboxRequestBody.zod.js";
 
-import { UpdateMessageImagePolicyRequestBody } from "./validators/updateMessageImagePolicyRequestBody.zod.js";
+import { UpdateMessageRequestBody } from "./validators/updateMessageRequestBody.zod.js";
 
 import { UpdatePreferencesRequestBody } from "./validators/updatePreferencesRequestBody.zod.js";
 
@@ -88,27 +90,27 @@ import { UpsertPushSubscriptionRequestBody } from "./validators/upsertPushSubscr
 export const ReorderMailboxesBody = ReorderMailboxesRequestBody;
 
 /**
+ * Updates mailbox-level settings such as display name, signature HTML, auto-reply window,
+ * forwarding toggle, and hosted inbound controls when permitted.
+ * @summary Update mailbox settings
+ */
+export const UpdateMailboxParams = zod.strictObject({
+  mailboxId: zod.uuid().describe("Mailbox identifier."),
+});
+
+export const UpdateMailboxBody = UpdateMailboxRequestBody;
+
+/**
  * Updates caller-specific presentation preferences for a mailbox, including sidebar order,
  * unified inbox inclusion, mute state, and pin state. Does not affect other viewers of a
  * shared hosted mailbox.
  * @summary Update per-user display preferences for a mailbox
  */
-export const UpdateMailboxPrefsParams = zod.strictObject({
+export const UpdateMailboxPreferencesParams = zod.strictObject({
   mailboxId: zod.uuid().describe("Mailbox identifier."),
 });
 
-export const UpdateMailboxPrefsBody = UpdateMailboxPrefsRequestBody;
-
-/**
- * Updates mailbox-level settings such as display name, signature HTML, auto-reply window,
- * forwarding toggles, and hosted inbound/spam filter controls when permitted.
- * @summary Update mailbox flow settings
- */
-export const UpdateMailboxSettingsParams = zod.strictObject({
-  mailboxId: zod.uuid().describe("Mailbox identifier."),
-});
-
-export const UpdateMailboxSettingsBody = UpdateMailboxSettingsRequestBody;
+export const UpdateMailboxPreferencesBody = UpdateMailboxPreferencesRequestBody;
 
 /**
  * @summary List folders in a mailbox
@@ -138,14 +140,14 @@ export const ReorderMailboxFoldersBody = ReorderFoldersRequestBody;
 
 /**
  * Renames a user-created folder. System folders with a non-null `role` cannot be renamed.
- * @summary Rename a custom folder
+ * @summary Update a custom folder
  */
-export const RenameMailboxFolderParams = zod.strictObject({
+export const UpdateMailboxFolderParams = zod.strictObject({
   mailboxId: zod.uuid().describe("Mailbox identifier."),
   folderId: zod.uuid().describe("Folder identifier."),
 });
 
-export const RenameMailboxFolderBody = RenameFolderRequestBody;
+export const UpdateMailboxFolderBody = UpdateFolderRequestBody;
 
 /**
  * Deletes a user-created folder. System folders with a non-null `role` cannot be deleted.
@@ -159,7 +161,8 @@ export const DeleteMailboxFolderParams = zod.strictObject({
 /**
  * @summary Mark all messages in a folder as read
  */
-export const MarkFolderAllReadParams = zod.strictObject({
+export const MarkMailboxFolderAllReadParams = zod.strictObject({
+  mailboxId: zod.uuid().describe("Mailbox identifier."),
   folderId: zod.uuid().describe("Folder identifier."),
 });
 
@@ -174,10 +177,10 @@ export const CreateFavoriteBody = CreateFavoriteRequestBody;
 export const ReorderFavoritesBody = ReorderFavoritesRequestBody;
 
 /**
- * @summary Remove a folder from sidebar favorites
+ * @summary Remove a favorite from the sidebar
  */
 export const DeleteFavoriteParams = zod.strictObject({
-  folderId: zod.uuid().describe("Folder identifier."),
+  favoriteId: zod.uuid().describe("Sidebar favorite identifier."),
 });
 
 /**
@@ -227,11 +230,13 @@ export const CreateExternalAccountBody = CreateExternalAccountRequestBody;
 export const TestExternalConnectionBody = TestExternalConnectionRequestBody;
 
 /**
- * Re-validates connectivity and recovers accounts previously marked `needs_attention`.
+ * Re-validates connectivity and recovers accounts previously marked `error`.
  * @summary Update external IMAP/SMTP connection settings or credentials
  */
 export const UpdateExternalAccountParams = zod.strictObject({
-  mailboxId: zod.uuid().describe("Mailbox identifier."),
+  accountId: zod
+    .uuid()
+    .describe("External account identifier (equals `MailboxResource.id` for external mailboxes)."),
 });
 
 export const UpdateExternalAccountBody = UpdateExternalAccountRequestBody;
@@ -241,116 +246,37 @@ export const UpdateExternalAccountBody = UpdateExternalAccountRequestBody;
  * @summary Disconnect an external mailbox
  */
 export const DeleteExternalAccountParams = zod.strictObject({
-  mailboxId: zod.uuid().describe("Mailbox identifier."),
+  accountId: zod
+    .uuid()
+    .describe("External account identifier (equals `MailboxResource.id` for external mailboxes)."),
 });
 
 /**
  * @summary Trigger an immediate sync on an external mailbox
  */
-export const ForceSyncExternalAccountParams = zod.strictObject({
-  mailboxId: zod.uuid().describe("Mailbox identifier."),
+export const SyncExternalAccountParams = zod.strictObject({
+  accountId: zod
+    .uuid()
+    .describe("External account identifier (equals `MailboxResource.id` for external mailboxes)."),
 });
 
 /**
  * @summary Activate short-term fast polling on an external mailbox
  */
 export const BoostExternalAccountParams = zod.strictObject({
-  mailboxId: zod.uuid().describe("Mailbox identifier."),
-});
-
-/**
- * Returns lightweight message summaries for unified, single-mailbox, single-folder, starred,
- * or contact-correspondence views. Supports keyset pagination in both directions and anchored
- * deep-link windows.
- * @summary List messages in a mailbox view
- */
-export const listViewMessagesQueryContactEmailMax = 320;
-
-export const listViewMessagesQueryDirectionDefault = `older`;
-export const listViewMessagesQueryIncludeCategoryCountsDefault = false;
-export const listViewMessagesQueryCursorMax = 1024;
-
-export const listViewMessagesQueryLimitDefault = 50;
-export const listViewMessagesQueryLimitMax = 200;
-
-export const ListViewMessagesQueryParams = zod.strictObject({
-  scope: zod
-    .enum(["unified", "mailbox", "folder", "starred", "contact"])
-    .describe("View scope to query."),
-  role: zod
-    .enum(["inbox", "sent", "drafts", "trash", "spam", "archive"])
-    .optional()
-    .describe("Folder role when `scope=unified` or `scope=mailbox`."),
-  mailbox_id: zod.uuid().optional().describe("Mailbox identifier when `scope=mailbox`."),
-  folder_id: zod.uuid().optional().describe("Folder identifier when `scope=folder`."),
-  contact_email: zod
-    .string()
-    .max(listViewMessagesQueryContactEmailMax)
-    .optional()
-    .describe("Counterparty email address when `scope=contact`."),
-  category: zod
-    .enum(["primary", "transactions", "updates", "promotions"])
-    .optional()
-    .describe("Optional inbox category tab filter."),
-  sort: zod.enum(["date", "from", "has_attachment"]).optional(),
-  anchor_id: zod
+  accountId: zod
     .uuid()
-    .optional()
-    .describe("Optional message ID to center an initial deep-link window around."),
-  direction: zod
-    .enum(["older", "newer"])
-    .default(listViewMessagesQueryDirectionDefault)
-    .describe("Keyset traversal direction relative to `cursor`."),
-  include_category_counts: zod
-    .boolean()
-    .default(listViewMessagesQueryIncludeCategoryCountsDefault)
-    .describe("Include per-category unread counts for the current view."),
-  cursor: zod
-    .string()
-    .min(1)
-    .max(listViewMessagesQueryCursorMax)
-    .optional()
-    .describe("The next_cursor returned by the previous page. Omit it for the first page."),
-  limit: zod
-    .int()
-    .min(1)
-    .max(listViewMessagesQueryLimitMax)
-    .default(listViewMessagesQueryLimitDefault)
-    .describe("Items returned in this page. Defaults to 50; at most 200."),
+    .describe("External account identifier (equals `MailboxResource.id` for external mailboxes)."),
 });
 
 /**
- * Full-text and structured search supporting Gmail-style operators (`from:`, `to:`,
- * `subject:`, `has:attachment`, `is:unread`, `is:read`, `is:flagged`). Results are always
- * restricted to mailboxes the caller is authorized to read.
- * @summary Search messages across accessible mailboxes
+ * Unified structured query and full-text search across unified, mailbox, folder, flagged,
+ * category, and contact-correspondence views. All supplied filter conditions combine with
+ * AND. Supports Gmail-style search operators in `q` (`from:`, `to:`, `subject:`,
+ * `has:attachment`, `is:unread`, `is:read`, `is:flagged`) and validated multi-field sorting.
+ * @summary Query and search messages across accessible mailboxes
  */
-export const searchMessagesQueryQMax = 500;
-
-export const searchMessagesQueryStarredOnlyDefault = false;
-export const searchMessagesQueryCursorMax = 1024;
-
-export const searchMessagesQueryLimitDefault = 50;
-export const searchMessagesQueryLimitMax = 200;
-
-export const SearchMessagesQueryParams = zod.strictObject({
-  q: zod.string().min(1).max(searchMessagesQueryQMax),
-  mailbox_id: zod.uuid().optional().describe("Restrict search to a single mailbox."),
-  starred_only: zod.boolean().default(searchMessagesQueryStarredOnlyDefault),
-  sort: zod.enum(["relevance", "date", "from", "has_attachment"]).optional(),
-  cursor: zod
-    .string()
-    .min(1)
-    .max(searchMessagesQueryCursorMax)
-    .optional()
-    .describe("The next_cursor returned by the previous page. Omit it for the first page."),
-  limit: zod
-    .int()
-    .min(1)
-    .max(searchMessagesQueryLimitMax)
-    .default(searchMessagesQueryLimitDefault)
-    .describe("Items returned in this page. Defaults to 50; at most 200."),
-});
+export const QueryMessagesBody = MessageQueryRequestBody;
 
 /**
  * Sends an email through either a connected external SMTP account or an authorized hosted
@@ -372,14 +298,9 @@ export const SendMessageHeader = zod.strictObject({
 export const SendMessageBody = SendMessageRequestBody;
 
 /**
- * @summary Batch mark messages read or unread
+ * @summary Batch update read, flagged, or folder state on messages
  */
-export const BatchReadMessagesBody = BatchReadRequestBody;
-
-/**
- * @summary Batch move messages to a target folder
- */
-export const BatchMoveMessagesBody = BatchMoveRequestBody;
+export const BatchUpdateMessagesBody = BatchUpdateMessagesRequestBody;
 
 /**
  * @summary Batch move messages to Trash or permanently delete
@@ -387,9 +308,25 @@ export const BatchMoveMessagesBody = BatchMoveRequestBody;
 export const BatchDeleteMessagesBody = BatchDeleteRequestBody;
 
 /**
- * @summary Save or update a draft message
+ * @summary Create a draft message
  */
-export const SaveDraftBody = SaveDraftRequestBody;
+export const CreateDraftBody = CreateDraftRequestBody;
+
+/**
+ * @summary Get a draft message
+ */
+export const GetDraftParams = zod.strictObject({
+  draftId: zod.uuid().describe("Draft message identifier."),
+});
+
+/**
+ * @summary Update a draft message
+ */
+export const UpdateDraftParams = zod.strictObject({
+  draftId: zod.uuid().describe("Draft message identifier."),
+});
+
+export const UpdateDraftBody = UpdateDraftRequestBody;
 
 /**
  * @summary Discard a draft message and its attachments
@@ -410,6 +347,15 @@ export const getMessageQueryIncludeThreadDefault = true;
 export const GetMessageQueryParams = zod.strictObject({
   include_thread: zod.boolean().default(getMessageQueryIncludeThreadDefault),
 });
+
+/**
+ * @summary Update message flags, folder, or image loading overrides
+ */
+export const UpdateMessageParams = zod.strictObject({
+  messageId: zod.uuid().describe("Message identifier."),
+});
+
+export const UpdateMessageBody = UpdateMessageRequestBody;
 
 /**
  * @summary Move a message to Trash or permanently delete it
@@ -470,52 +416,11 @@ export const RetryFailedMessageParams = zod.strictObject({
 });
 
 /**
- * @summary Mark a message as read
- */
-export const MarkMessageReadParams = zod.strictObject({
-  messageId: zod.uuid().describe("Message identifier."),
-});
-
-/**
- * @summary Mark a message as unread
- */
-export const MarkMessageUnreadParams = zod.strictObject({
-  messageId: zod.uuid().describe("Message identifier."),
-});
-
-/**
- * @summary Toggle flagged/starred state on a message
- */
-export const UpdateMessageFlagParams = zod.strictObject({
-  messageId: zod.uuid().describe("Message identifier."),
-});
-
-export const UpdateMessageFlagBody = UpdateFlagRequestBody;
-
-/**
- * @summary Move a message to another folder
- */
-export const MoveMessageParams = zod.strictObject({
-  messageId: zod.uuid().describe("Message identifier."),
-});
-
-export const MoveMessageBody = MoveMessageRequestBody;
-
-/**
  * @summary Restore a message from Trash to its previous folder
  */
 export const RestoreMessageParams = zod.strictObject({
   messageId: zod.uuid().describe("Message identifier."),
 });
-
-/**
- * @summary Update per-message image loading overrides
- */
-export const UpdateMessageImagePolicyParams = zod.strictObject({
-  messageId: zod.uuid().describe("Message identifier."),
-});
-
-export const UpdateMessageImagePolicyBody = UpdateMessageImagePolicyRequestBody;
 
 /**
  * @summary Send or ignore a read receipt (MDN) request
@@ -544,6 +449,14 @@ export const UploadAttachmentQueryParams = zod.strictObject({
 });
 
 /**
+ * @summary Delete an unreferenced or draft attachment to reclaim storage
+ */
+export const DeleteAttachmentParams = zod.strictObject({
+  mailboxId: zod.uuid().describe("Mailbox identifier."),
+  attachmentId: zod.uuid().describe("Attachment identifier."),
+});
+
+/**
  * @summary Download or display an email attachment
  */
 export const DownloadAttachmentParams = zod.strictObject({
@@ -561,56 +474,18 @@ export const DownloadAttachmentQueryParams = zod.strictObject({
 });
 
 /**
- * @summary Delete an unreferenced or draft attachment to reclaim storage
+ * Returns verification codes, billing/order alerts, important links, and security notices
+ * extracted from messages matching all supplied conditions, combined with AND.
+ * @summary Query extracted highlights across accessible mailboxes
  */
-export const DeleteDraftAttachmentParams = zod.strictObject({
-  attachmentId: zod.uuid().describe("Attachment identifier."),
-});
+export const QueryHighlightsBody = HighlightQueryRequestBody;
 
 /**
- * Returns verification codes, billing/order alerts, important links, and security notices extracted from messages.
- * @summary List extracted highlights across accessible mailboxes
+ * Returns extracted calendar events matching all supplied conditions, combined with AND.
+ * Pass `starts_at: {gte: <now>}` to query upcoming events.
+ * @summary Query calendar events extracted from messages
  */
-export const listHighlightsQueryRecentOnlyDefault = false;
-export const listHighlightsQueryCursorMax = 1024;
-
-export const listHighlightsQueryLimitDefault = 50;
-export const listHighlightsQueryLimitMax = 200;
-
-export const ListHighlightsQueryParams = zod.strictObject({
-  type: zod.enum(["otp", "billing", "link", "security"]).optional(),
-  recent_only: zod
-    .boolean()
-    .default(listHighlightsQueryRecentOnlyDefault)
-    .describe("Restrict to the last 24 hours for the empty-reader quick digest."),
-  cursor: zod
-    .string()
-    .min(1)
-    .max(listHighlightsQueryCursorMax)
-    .optional()
-    .describe("The next_cursor returned by the previous page. Omit it for the first page."),
-  limit: zod
-    .int()
-    .min(1)
-    .max(listHighlightsQueryLimitMax)
-    .default(listHighlightsQueryLimitDefault)
-    .describe("Items returned in this page. Defaults to 50; at most 200."),
-});
-
-/**
- * @summary List upcoming calendar events extracted from messages
- */
-export const listUpcomingEventsQueryLimitDefault = 50;
-export const listUpcomingEventsQueryLimitMax = 200;
-
-export const ListUpcomingEventsQueryParams = zod.strictObject({
-  limit: zod
-    .int()
-    .min(1)
-    .max(listUpcomingEventsQueryLimitMax)
-    .default(listUpcomingEventsQueryLimitDefault)
-    .describe("Items returned in this page. Defaults to 50; at most 200."),
-});
+export const QueryEventsBody = EventQueryRequestBody;
 
 /**
  * @summary Request asynchronous bilingual translation for a message
@@ -727,7 +602,7 @@ export const UpsertPushSubscriptionBody = UpsertPushSubscriptionRequestBody;
 /**
  * @summary Unsubscribe a Web Push endpoint
  */
-export const DeletePushSubscriptionBody = DeletePushSubscriptionRequestBody;
+export const UnsubscribePushSubscriptionBody = UnsubscribePushSubscriptionRequestBody;
 
 /**
  * Streams a cached or lazily fetched external image referenced by one of the caller's messages.
@@ -739,18 +614,6 @@ export const GetProxiedImageParams = zod.strictObject({
   hash: zod
     .string()
     .regex(getProxiedImagePathHashRegExp)
-    .describe("Lowercase hex-encoded SHA-256 content hash."),
-});
-
-/**
- * @summary Fetch a cached sender avatar image
- */
-export const getSenderAvatarPathHashRegExp = new RegExp("^[a-f0-9]{64}$");
-
-export const GetSenderAvatarParams = zod.strictObject({
-  hash: zod
-    .string()
-    .regex(getSenderAvatarPathHashRegExp)
     .describe("Lowercase hex-encoded SHA-256 content hash."),
 });
 

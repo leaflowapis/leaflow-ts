@@ -21,12 +21,11 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { FolderRole } from "./folderRole.zod.js";
 import { ImageProxyAction } from "./imageProxyAction.zod.js";
 import { MdnPolicy } from "./mdnPolicy.zod.js";
 import { QuoteStyle } from "./quoteStyle.zod.js";
@@ -47,9 +46,6 @@ export const UserPreferencesResource = zod.strictObject({
   events_enabled: zod.boolean(),
   timezone: zod.string().nullable(),
   preferred_locale: zod.string().nullable(),
-  archive_after_days: zod.int().nullable(),
-  draft_prune_days: zod.int().nullable(),
-  unified_role_order: zod.array(FolderRole),
 });
 
 export type UserPreferencesResource = zod.input<typeof UserPreferencesResource>;

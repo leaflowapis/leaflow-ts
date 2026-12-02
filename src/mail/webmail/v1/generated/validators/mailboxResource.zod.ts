@@ -21,15 +21,15 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 import { MailboxExternalInfo } from "./mailboxExternalInfo.zod.js";
 import { MailboxHostedInfo } from "./mailboxHostedInfo.zod.js";
 import { MailboxPermission } from "./mailboxPermission.zod.js";
-import { MailboxPrefsResource } from "./mailboxPrefsResource.zod.js";
+import { MailboxPreferencesResource } from "./mailboxPreferencesResource.zod.js";
 import { MailboxType } from "./mailboxType.zod.js";
 
 export const mailboxResourceStorageBytesMin = 0;
@@ -50,7 +50,7 @@ export const MailboxResource = zod.strictObject({
   storage_bytes: zod.int().min(mailboxResourceStorageBytesMin),
   unread_count: zod.int().min(mailboxResourceUnreadCountMin),
   permissions: zod.array(MailboxPermission),
-  prefs: MailboxPrefsResource,
+  preferences: MailboxPreferencesResource,
   hosted: MailboxHostedInfo.optional(),
   external: MailboxExternalInfo.optional(),
   created_at: zod.iso.datetime({ offset: true }),

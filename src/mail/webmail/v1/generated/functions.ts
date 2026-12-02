@@ -21,8 +21,8 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import { decodeResponse } from "../../../../response.js";
@@ -32,12 +32,12 @@ import type {
   AvatarResource,
   BatchAffectedResponseBody,
   BatchDeleteRequestBody,
-  BatchMoveRequestBody,
-  BatchReadRequestBody,
+  BatchUpdateMessagesRequestBody,
   BoostResponseBody,
   BootstrapResponseBody,
   CalendarTokenResource,
   ClassificationStatusResource,
+  CreateDraftRequestBody,
   CreateExternalAccountRequestBody,
   CreateFavoriteRequestBody,
   CreateFolderRequestBody,
@@ -45,11 +45,11 @@ import type {
   CreateImageProxyRuleRequestBody,
   DeleteMessageParams,
   DeleteMessageResponseBody,
-  DeletePushSubscriptionRequestBody,
   DetectLanguageResponseBody,
   DownloadAttachmentParams,
   EntitlementsResource,
   ErrorResponse,
+  EventQueryRequestBody,
   FavoriteResource,
   FolderListResponseBody,
   FolderResource,
@@ -59,13 +59,11 @@ import type {
   GetMessageParams,
   GetTranslationStatusParams,
   HighlightListResponseBody,
+  HighlightQueryRequestBody,
   ImageProxyRuleListResponseBody,
   ImageProxyRuleResource,
-  ListHighlightsParams,
-  ListUpcomingEventsParams,
-  ListViewMessagesParams,
   MailboxListResponseBody,
-  MailboxPrefsResource,
+  MailboxPreferencesResource,
   MailboxResource,
   MessageDetailResource,
   MessageDetailResponseBody,
@@ -73,31 +71,31 @@ import type {
   MessageEventsStatusResource,
   MessageHeadersResource,
   MessageListResponseBody,
-  MoveMessageRequestBody,
+  MessageQueryRequestBody,
   RecategorizeMessageRequestBody,
   RecategorizeMessageResponseBody,
-  RenameFolderRequestBody,
   RenderMessageParams,
   RenderMessageResponseBody,
   ReorderFavoritesRequestBody,
   ReorderFoldersRequestBody,
   ReorderMailboxesRequestBody,
   RespondMdnRequestBody,
-  SaveDraftRequestBody,
-  SearchMessagesParams,
   SendMessageHeaders,
   SendMessageRequestBody,
   SenderCategoryRuleListResponseBody,
   StorageUsageResponseBody,
+  SyncExternalAccountResponseBody,
   TestExternalConnectionRequestBody,
   TestExternalConnectionResponseBody,
   TranslateMessageRequestBody,
   TranslationStatusResource,
+  UnsubscribePushSubscriptionRequestBody,
+  UpdateDraftRequestBody,
   UpdateExternalAccountRequestBody,
-  UpdateFlagRequestBody,
-  UpdateMailboxPrefsRequestBody,
-  UpdateMailboxSettingsRequestBody,
-  UpdateMessageImagePolicyRequestBody,
+  UpdateFolderRequestBody,
+  UpdateMailboxPreferencesRequestBody,
+  UpdateMailboxRequestBody,
+  UpdateMessageRequestBody,
   UpdatePreferencesRequestBody,
   UploadAttachmentParams,
   UpsertPushSubscriptionRequestBody,
@@ -167,7 +165,7 @@ export type getBootstrapResponseError = getBootstrapResponseDefault & {
 export type getBootstrapResponse = getBootstrapResponseSuccess | getBootstrapResponseError;
 
 export const getGetBootstrapUrl = () => {
-  return `https://api.cm.tn/v1/bootstrap`;
+  return `https://api.cm.tn/api/v1/bootstrap`;
 };
 
 /**
@@ -212,7 +210,7 @@ export type getEntitlementsResponseError = getEntitlementsResponseDefault & {
 export type getEntitlementsResponse = getEntitlementsResponseSuccess | getEntitlementsResponseError;
 
 export const getGetEntitlementsUrl = () => {
-  return `https://api.cm.tn/v1/entitlements`;
+  return `https://api.cm.tn/api/v1/entitlements`;
 };
 
 /**
@@ -256,7 +254,7 @@ export type listMailboxesResponseError = listMailboxesResponseDefault & {
 export type listMailboxesResponse = listMailboxesResponseSuccess | listMailboxesResponseError;
 
 export const getListMailboxesUrl = () => {
-  return `https://api.cm.tn/v1/mailboxes`;
+  return `https://api.cm.tn/api/v1/mailboxes`;
 };
 
 /**
@@ -302,7 +300,7 @@ export type reorderMailboxesResponse =
   | reorderMailboxesResponseError;
 
 export const getReorderMailboxesUrl = () => {
-  return `https://api.cm.tn/v1/mailboxes:reorder`;
+  return `https://api.cm.tn/api/v1/mailboxes:reorder`;
 };
 
 /**
@@ -347,29 +345,96 @@ export const reorderMailboxes = async (
   return { data, status: res.status, headers: res.headers } as reorderMailboxesResponse;
 };
 
-export type updateMailboxPrefsResponse200 = {
-  data: MailboxPrefsResource;
+export type updateMailboxResponse200 = {
+  data: MailboxResource;
   status: 200;
 };
 
-export type updateMailboxPrefsResponseDefault = {
+export type updateMailboxResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type updateMailboxPrefsResponseSuccess = updateMailboxPrefsResponse200 & {
+export type updateMailboxResponseSuccess = updateMailboxResponse200 & {
   headers: Headers;
 };
-export type updateMailboxPrefsResponseError = updateMailboxPrefsResponseDefault & {
+export type updateMailboxResponseError = updateMailboxResponseDefault & {
   headers: Headers;
 };
 
-export type updateMailboxPrefsResponse =
-  | updateMailboxPrefsResponseSuccess
-  | updateMailboxPrefsResponseError;
+export type updateMailboxResponse = updateMailboxResponseSuccess | updateMailboxResponseError;
 
-export const getUpdateMailboxPrefsUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/prefs`;
+export const getUpdateMailboxUrl = (mailboxId: string) => {
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}`;
+};
+
+/**
+ * Updates mailbox-level settings such as display name, signature HTML, auto-reply window,
+ * forwarding toggle, and hosted inbound controls when permitted.
+ * @summary Update mailbox settings
+ */
+export const updateMailbox = async (
+  mailboxId: string,
+  updateMailboxRequestBody: UpdateMailboxRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateMailboxResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateMailboxUrl(mailboxId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateMailboxRequestBody),
+  });
+  const data: updateMailboxResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateMailboxResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateMailboxResponse;
+};
+
+export type updateMailboxPreferencesResponse200 = {
+  data: MailboxPreferencesResource;
+  status: 200;
+};
+
+export type updateMailboxPreferencesResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateMailboxPreferencesResponseSuccess = updateMailboxPreferencesResponse200 & {
+  headers: Headers;
+};
+export type updateMailboxPreferencesResponseError = updateMailboxPreferencesResponseDefault & {
+  headers: Headers;
+};
+
+export type updateMailboxPreferencesResponse =
+  | updateMailboxPreferencesResponseSuccess
+  | updateMailboxPreferencesResponseError;
+
+export const getUpdateMailboxPreferencesUrl = (mailboxId: string) => {
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/preferences`;
 };
 
 /**
@@ -378,12 +443,12 @@ export const getUpdateMailboxPrefsUrl = (mailboxId: string) => {
  * shared hosted mailbox.
  * @summary Update per-user display preferences for a mailbox
  */
-export const updateMailboxPrefs = async (
+export const updateMailboxPreferences = async (
   mailboxId: string,
-  updateMailboxPrefsRequestBody: UpdateMailboxPrefsRequestBody,
+  updateMailboxPreferencesRequestBody: UpdateMailboxPreferencesRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<updateMailboxPrefsResponse> => {
+): Promise<updateMailboxPreferencesResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -403,87 +468,18 @@ export const updateMailboxPrefs = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUpdateMailboxPrefsUrl(mailboxId), {
+  const res = await (fetchFn ?? fetch)(getUpdateMailboxPreferencesUrl(mailboxId), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateMailboxPrefsRequestBody),
+    body: JSON.stringify(updateMailboxPreferencesRequestBody),
   });
-  const data: updateMailboxPrefsResponse["data"] = (await decodeResponse(
+  const data: updateMailboxPreferencesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as updateMailboxPrefsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateMailboxPrefsResponse;
-};
-
-export type updateMailboxSettingsResponse200 = {
-  data: MailboxResource;
-  status: 200;
-};
-
-export type updateMailboxSettingsResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type updateMailboxSettingsResponseSuccess = updateMailboxSettingsResponse200 & {
-  headers: Headers;
-};
-export type updateMailboxSettingsResponseError = updateMailboxSettingsResponseDefault & {
-  headers: Headers;
-};
-
-export type updateMailboxSettingsResponse =
-  | updateMailboxSettingsResponseSuccess
-  | updateMailboxSettingsResponseError;
-
-export const getUpdateMailboxSettingsUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/settings`;
-};
-
-/**
- * Updates mailbox-level settings such as display name, signature HTML, auto-reply window,
- * forwarding toggles, and hosted inbound/spam filter controls when permitted.
- * @summary Update mailbox flow settings
- */
-export const updateMailboxSettings = async (
-  mailboxId: string,
-  updateMailboxSettingsRequestBody: UpdateMailboxSettingsRequestBody,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<updateMailboxSettingsResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getUpdateMailboxSettingsUrl(mailboxId), {
-    ...options,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateMailboxSettingsRequestBody),
-  });
-  const data: updateMailboxSettingsResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as updateMailboxSettingsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateMailboxSettingsResponse;
+  )) as updateMailboxPreferencesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateMailboxPreferencesResponse;
 };
 
 export type listMailboxFoldersResponse200 = {
@@ -508,7 +504,7 @@ export type listMailboxFoldersResponse =
   | listMailboxFoldersResponseError;
 
 export const getListMailboxFoldersUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders`;
 };
 
 /**
@@ -553,7 +549,7 @@ export type createMailboxFolderResponse =
   | createMailboxFolderResponseError;
 
 export const getCreateMailboxFolderUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders`;
 };
 
 /**
@@ -621,7 +617,7 @@ export type reorderMailboxFoldersResponse =
   | reorderMailboxFoldersResponseError;
 
 export const getReorderMailboxFoldersUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders:reorder`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders:reorder`;
 };
 
 /**
@@ -666,42 +662,42 @@ export const reorderMailboxFolders = async (
   return { data, status: res.status, headers: res.headers } as reorderMailboxFoldersResponse;
 };
 
-export type renameMailboxFolderResponse200 = {
+export type updateMailboxFolderResponse200 = {
   data: FolderResource;
   status: 200;
 };
 
-export type renameMailboxFolderResponseDefault = {
+export type updateMailboxFolderResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type renameMailboxFolderResponseSuccess = renameMailboxFolderResponse200 & {
+export type updateMailboxFolderResponseSuccess = updateMailboxFolderResponse200 & {
   headers: Headers;
 };
-export type renameMailboxFolderResponseError = renameMailboxFolderResponseDefault & {
+export type updateMailboxFolderResponseError = updateMailboxFolderResponseDefault & {
   headers: Headers;
 };
 
-export type renameMailboxFolderResponse =
-  | renameMailboxFolderResponseSuccess
-  | renameMailboxFolderResponseError;
+export type updateMailboxFolderResponse =
+  | updateMailboxFolderResponseSuccess
+  | updateMailboxFolderResponseError;
 
-export const getRenameMailboxFolderUrl = (mailboxId: string, folderId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders/${encodeURIComponent(String(folderId))}`;
+export const getUpdateMailboxFolderUrl = (mailboxId: string, folderId: string) => {
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders/${encodeURIComponent(String(folderId))}`;
 };
 
 /**
  * Renames a user-created folder. System folders with a non-null `role` cannot be renamed.
- * @summary Rename a custom folder
+ * @summary Update a custom folder
  */
-export const renameMailboxFolder = async (
+export const updateMailboxFolder = async (
   mailboxId: string,
   folderId: string,
-  renameFolderRequestBody: RenameFolderRequestBody,
+  updateFolderRequestBody: UpdateFolderRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<renameMailboxFolderResponse> => {
+): Promise<updateMailboxFolderResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -721,18 +717,18 @@ export const renameMailboxFolder = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getRenameMailboxFolderUrl(mailboxId, folderId), {
+  const res = await (fetchFn ?? fetch)(getUpdateMailboxFolderUrl(mailboxId, folderId), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(renameFolderRequestBody),
+    body: JSON.stringify(updateFolderRequestBody),
   });
-  const data: renameMailboxFolderResponse["data"] = (await decodeResponse(
+  const data: updateMailboxFolderResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as renameMailboxFolderResponse["data"];
-  return { data, status: res.status, headers: res.headers } as renameMailboxFolderResponse;
+  )) as updateMailboxFolderResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateMailboxFolderResponse;
 };
 
 export type deleteMailboxFolderResponse204 = {
@@ -757,7 +753,7 @@ export type deleteMailboxFolderResponse =
   | deleteMailboxFolderResponseError;
 
 export const getDeleteMailboxFolderUrl = (mailboxId: string, folderId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders/${encodeURIComponent(String(folderId))}`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders/${encodeURIComponent(String(folderId))}`;
 };
 
 /**
@@ -782,49 +778,50 @@ export const deleteMailboxFolder = async (
   return { data, status: res.status, headers: res.headers } as deleteMailboxFolderResponse;
 };
 
-export type markFolderAllReadResponse200 = {
+export type markMailboxFolderAllReadResponse200 = {
   data: BatchAffectedResponseBody;
   status: 200;
 };
 
-export type markFolderAllReadResponseDefault = {
+export type markMailboxFolderAllReadResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type markFolderAllReadResponseSuccess = markFolderAllReadResponse200 & {
+export type markMailboxFolderAllReadResponseSuccess = markMailboxFolderAllReadResponse200 & {
   headers: Headers;
 };
-export type markFolderAllReadResponseError = markFolderAllReadResponseDefault & {
+export type markMailboxFolderAllReadResponseError = markMailboxFolderAllReadResponseDefault & {
   headers: Headers;
 };
 
-export type markFolderAllReadResponse =
-  | markFolderAllReadResponseSuccess
-  | markFolderAllReadResponseError;
+export type markMailboxFolderAllReadResponse =
+  | markMailboxFolderAllReadResponseSuccess
+  | markMailboxFolderAllReadResponseError;
 
-export const getMarkFolderAllReadUrl = (folderId: string) => {
-  return `https://api.cm.tn/v1/folders/${encodeURIComponent(String(folderId))}:markAllRead`;
+export const getMarkMailboxFolderAllReadUrl = (mailboxId: string, folderId: string) => {
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/folders/${encodeURIComponent(String(folderId))}:markAllRead`;
 };
 
 /**
  * @summary Mark all messages in a folder as read
  */
-export const markFolderAllRead = async (
+export const markMailboxFolderAllRead = async (
+  mailboxId: string,
   folderId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<markFolderAllReadResponse> => {
-  const res = await (fetchFn ?? fetch)(getMarkFolderAllReadUrl(folderId), {
+): Promise<markMailboxFolderAllReadResponse> => {
+  const res = await (fetchFn ?? fetch)(getMarkMailboxFolderAllReadUrl(mailboxId, folderId), {
     ...options,
     method: "POST",
   });
-  const data: markFolderAllReadResponse["data"] = (await decodeResponse(
+  const data: markMailboxFolderAllReadResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as markFolderAllReadResponse["data"];
-  return { data, status: res.status, headers: res.headers } as markFolderAllReadResponse;
+  )) as markMailboxFolderAllReadResponse["data"];
+  return { data, status: res.status, headers: res.headers } as markMailboxFolderAllReadResponse;
 };
 
 export type createFavoriteResponse201 = {
@@ -847,7 +844,7 @@ export type createFavoriteResponseError = createFavoriteResponseDefault & {
 export type createFavoriteResponse = createFavoriteResponseSuccess | createFavoriteResponseError;
 
 export const getCreateFavoriteUrl = () => {
-  return `https://api.cm.tn/v1/favorites`;
+  return `https://api.cm.tn/api/v1/favorites`;
 };
 
 /**
@@ -913,7 +910,7 @@ export type reorderFavoritesResponse =
   | reorderFavoritesResponseError;
 
 export const getReorderFavoritesUrl = () => {
-  return `https://api.cm.tn/v1/favorites:reorder`;
+  return `https://api.cm.tn/api/v1/favorites:reorder`;
 };
 
 /**
@@ -976,19 +973,19 @@ export type deleteFavoriteResponseError = deleteFavoriteResponseDefault & {
 
 export type deleteFavoriteResponse = deleteFavoriteResponseSuccess | deleteFavoriteResponseError;
 
-export const getDeleteFavoriteUrl = (folderId: string) => {
-  return `https://api.cm.tn/v1/favorites/${encodeURIComponent(String(folderId))}`;
+export const getDeleteFavoriteUrl = (favoriteId: string) => {
+  return `https://api.cm.tn/api/v1/favorites/${encodeURIComponent(String(favoriteId))}`;
 };
 
 /**
- * @summary Remove a folder from sidebar favorites
+ * @summary Remove a favorite from the sidebar
  */
 export const deleteFavorite = async (
-  folderId: string,
+  favoriteId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteFavoriteResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteFavoriteUrl(folderId), {
+  const res = await (fetchFn ?? fetch)(getDeleteFavoriteUrl(favoriteId), {
     ...options,
     method: "DELETE",
   });
@@ -1022,7 +1019,7 @@ export type listForwardTargetsResponse =
   | listForwardTargetsResponseError;
 
 export const getListForwardTargetsUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets`;
 };
 
 /**
@@ -1067,7 +1064,7 @@ export type createForwardTargetResponse =
   | createForwardTargetResponseError;
 
 export const getCreateForwardTargetUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets`;
 };
 
 /**
@@ -1136,7 +1133,7 @@ export type resendForwardTargetResponse =
   | resendForwardTargetResponseError;
 
 export const getResendForwardTargetUrl = (mailboxId: string, targetId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets/${encodeURIComponent(String(targetId))}:resend`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets/${encodeURIComponent(String(targetId))}:resend`;
 };
 
 /**
@@ -1182,7 +1179,7 @@ export type deleteForwardTargetResponse =
   | deleteForwardTargetResponseError;
 
 export const getDeleteForwardTargetUrl = (mailboxId: string, targetId: string) => {
-  return `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets/${encodeURIComponent(String(targetId))}`;
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/forward-targets/${encodeURIComponent(String(targetId))}`;
 };
 
 /**
@@ -1228,7 +1225,7 @@ export type createExternalAccountResponse =
   | createExternalAccountResponseError;
 
 export const getCreateExternalAccountUrl = () => {
-  return `https://api.cm.tn/v1/external-accounts`;
+  return `https://api.cm.tn/api/v1/external-accounts`;
 };
 
 /**
@@ -1296,7 +1293,7 @@ export type testExternalConnectionResponse =
   | testExternalConnectionResponseError;
 
 export const getTestExternalConnectionUrl = () => {
-  return `https://api.cm.tn/v1/external-accounts:testConnection`;
+  return `https://api.cm.tn/api/v1/external-accounts:testConnection`;
 };
 
 /**
@@ -1340,48 +1337,48 @@ export const testExternalConnection = async (
   return { data, status: res.status, headers: res.headers } as testExternalConnectionResponse;
 };
 
-export type boostAllExternalAccountsResponse200 = {
+export type batchBoostExternalAccountsResponse200 = {
   data: BoostResponseBody;
   status: 200;
 };
 
-export type boostAllExternalAccountsResponseDefault = {
+export type batchBoostExternalAccountsResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type boostAllExternalAccountsResponseSuccess = boostAllExternalAccountsResponse200 & {
+export type batchBoostExternalAccountsResponseSuccess = batchBoostExternalAccountsResponse200 & {
   headers: Headers;
 };
-export type boostAllExternalAccountsResponseError = boostAllExternalAccountsResponseDefault & {
+export type batchBoostExternalAccountsResponseError = batchBoostExternalAccountsResponseDefault & {
   headers: Headers;
 };
 
-export type boostAllExternalAccountsResponse =
-  | boostAllExternalAccountsResponseSuccess
-  | boostAllExternalAccountsResponseError;
+export type batchBoostExternalAccountsResponse =
+  | batchBoostExternalAccountsResponseSuccess
+  | batchBoostExternalAccountsResponseError;
 
-export const getBoostAllExternalAccountsUrl = () => {
-  return `https://api.cm.tn/v1/external-accounts:boostAll`;
+export const getBatchBoostExternalAccountsUrl = () => {
+  return `https://api.cm.tn/api/v1/external-accounts:batchBoost`;
 };
 
 /**
- * @summary Activate short-term fast polling on all external accounts
+ * @summary Activate short-term fast polling across all external accounts
  */
-export const boostAllExternalAccounts = async (
+export const batchBoostExternalAccounts = async (
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<boostAllExternalAccountsResponse> => {
-  const res = await (fetchFn ?? fetch)(getBoostAllExternalAccountsUrl(), {
+): Promise<batchBoostExternalAccountsResponse> => {
+  const res = await (fetchFn ?? fetch)(getBatchBoostExternalAccountsUrl(), {
     ...options,
     method: "POST",
   });
-  const data: boostAllExternalAccountsResponse["data"] = (await decodeResponse(
+  const data: batchBoostExternalAccountsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as boostAllExternalAccountsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as boostAllExternalAccountsResponse;
+  )) as batchBoostExternalAccountsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as batchBoostExternalAccountsResponse;
 };
 
 export type updateExternalAccountResponse200 = {
@@ -1405,16 +1402,16 @@ export type updateExternalAccountResponse =
   | updateExternalAccountResponseSuccess
   | updateExternalAccountResponseError;
 
-export const getUpdateExternalAccountUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/external-accounts/${encodeURIComponent(String(mailboxId))}`;
+export const getUpdateExternalAccountUrl = (accountId: string) => {
+  return `https://api.cm.tn/api/v1/external-accounts/${encodeURIComponent(String(accountId))}`;
 };
 
 /**
- * Re-validates connectivity and recovers accounts previously marked `needs_attention`.
+ * Re-validates connectivity and recovers accounts previously marked `error`.
  * @summary Update external IMAP/SMTP connection settings or credentials
  */
 export const updateExternalAccount = async (
-  mailboxId: string,
+  accountId: string,
   updateExternalAccountRequestBody: UpdateExternalAccountRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
@@ -1438,7 +1435,7 @@ export const updateExternalAccount = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUpdateExternalAccountUrl(mailboxId), {
+  const res = await (fetchFn ?? fetch)(getUpdateExternalAccountUrl(accountId), {
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
@@ -1473,8 +1470,8 @@ export type deleteExternalAccountResponse =
   | deleteExternalAccountResponseSuccess
   | deleteExternalAccountResponseError;
 
-export const getDeleteExternalAccountUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/external-accounts/${encodeURIComponent(String(mailboxId))}`;
+export const getDeleteExternalAccountUrl = (accountId: string) => {
+  return `https://api.cm.tn/api/v1/external-accounts/${encodeURIComponent(String(accountId))}`;
 };
 
 /**
@@ -1482,11 +1479,11 @@ export const getDeleteExternalAccountUrl = (mailboxId: string) => {
  * @summary Disconnect an external mailbox
  */
 export const deleteExternalAccount = async (
-  mailboxId: string,
+  accountId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteExternalAccountResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteExternalAccountUrl(mailboxId), {
+  const res = await (fetchFn ?? fetch)(getDeleteExternalAccountUrl(accountId), {
     ...options,
     method: "DELETE",
   });
@@ -1498,49 +1495,49 @@ export const deleteExternalAccount = async (
   return { data, status: res.status, headers: res.headers } as deleteExternalAccountResponse;
 };
 
-export type forceSyncExternalAccountResponse202 = {
-  data: BoostResponseBody;
+export type syncExternalAccountResponse202 = {
+  data: SyncExternalAccountResponseBody;
   status: 202;
 };
 
-export type forceSyncExternalAccountResponseDefault = {
+export type syncExternalAccountResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
-export type forceSyncExternalAccountResponseSuccess = forceSyncExternalAccountResponse202 & {
+export type syncExternalAccountResponseSuccess = syncExternalAccountResponse202 & {
   headers: Headers;
 };
-export type forceSyncExternalAccountResponseError = forceSyncExternalAccountResponseDefault & {
+export type syncExternalAccountResponseError = syncExternalAccountResponseDefault & {
   headers: Headers;
 };
 
-export type forceSyncExternalAccountResponse =
-  | forceSyncExternalAccountResponseSuccess
-  | forceSyncExternalAccountResponseError;
+export type syncExternalAccountResponse =
+  | syncExternalAccountResponseSuccess
+  | syncExternalAccountResponseError;
 
-export const getForceSyncExternalAccountUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/external-accounts/${encodeURIComponent(String(mailboxId))}:forceSync`;
+export const getSyncExternalAccountUrl = (accountId: string) => {
+  return `https://api.cm.tn/api/v1/external-accounts/${encodeURIComponent(String(accountId))}:sync`;
 };
 
 /**
  * @summary Trigger an immediate sync on an external mailbox
  */
-export const forceSyncExternalAccount = async (
-  mailboxId: string,
+export const syncExternalAccount = async (
+  accountId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<forceSyncExternalAccountResponse> => {
-  const res = await (fetchFn ?? fetch)(getForceSyncExternalAccountUrl(mailboxId), {
+): Promise<syncExternalAccountResponse> => {
+  const res = await (fetchFn ?? fetch)(getSyncExternalAccountUrl(accountId), {
     ...options,
     method: "POST",
   });
-  const data: forceSyncExternalAccountResponse["data"] = (await decodeResponse(
+  const data: syncExternalAccountResponse["data"] = (await decodeResponse(
     res,
     { "202": "json", default: "json" },
     {},
-  )) as forceSyncExternalAccountResponse["data"];
-  return { data, status: res.status, headers: res.headers } as forceSyncExternalAccountResponse;
+  )) as syncExternalAccountResponse["data"];
+  return { data, status: res.status, headers: res.headers } as syncExternalAccountResponse;
 };
 
 export type boostExternalAccountResponse200 = {
@@ -1564,19 +1561,19 @@ export type boostExternalAccountResponse =
   | boostExternalAccountResponseSuccess
   | boostExternalAccountResponseError;
 
-export const getBoostExternalAccountUrl = (mailboxId: string) => {
-  return `https://api.cm.tn/v1/external-accounts/${encodeURIComponent(String(mailboxId))}:boost`;
+export const getBoostExternalAccountUrl = (accountId: string) => {
+  return `https://api.cm.tn/api/v1/external-accounts/${encodeURIComponent(String(accountId))}:boost`;
 };
 
 /**
  * @summary Activate short-term fast polling on an external mailbox
  */
 export const boostExternalAccount = async (
-  mailboxId: string,
+  accountId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<boostExternalAccountResponse> => {
-  const res = await (fetchFn ?? fetch)(getBoostExternalAccountUrl(mailboxId), {
+  const res = await (fetchFn ?? fetch)(getBoostExternalAccountUrl(accountId), {
     ...options,
     method: "POST",
   });
@@ -1588,122 +1585,72 @@ export const boostExternalAccount = async (
   return { data, status: res.status, headers: res.headers } as boostExternalAccountResponse;
 };
 
-export type listViewMessagesResponse200 = {
+export type queryMessagesResponse200 = {
   data: MessageListResponseBody;
   status: 200;
 };
 
-export type listViewMessagesResponseDefault = {
+export type queryMessagesResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listViewMessagesResponseSuccess = listViewMessagesResponse200 & {
+export type queryMessagesResponseSuccess = queryMessagesResponse200 & {
   headers: Headers;
 };
-export type listViewMessagesResponseError = listViewMessagesResponseDefault & {
+export type queryMessagesResponseError = queryMessagesResponseDefault & {
   headers: Headers;
 };
 
-export type listViewMessagesResponse =
-  | listViewMessagesResponseSuccess
-  | listViewMessagesResponseError;
+export type queryMessagesResponse = queryMessagesResponseSuccess | queryMessagesResponseError;
 
-export const getListViewMessagesUrl = (params: ListViewMessagesParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/views/messages?${stringifiedParams}`
-    : `https://api.cm.tn/v1/views/messages`;
+export const getQueryMessagesUrl = () => {
+  return `https://api.cm.tn/api/v1/messages`;
 };
 
 /**
- * Returns lightweight message summaries for unified, single-mailbox, single-folder, starred,
- * or contact-correspondence views. Supports keyset pagination in both directions and anchored
- * deep-link windows.
- * @summary List messages in a mailbox view
+ * Unified structured query and full-text search across unified, mailbox, folder, flagged,
+ * category, and contact-correspondence views. All supplied filter conditions combine with
+ * AND. Supports Gmail-style search operators in `q` (`from:`, `to:`, `subject:`,
+ * `has:attachment`, `is:unread`, `is:read`, `is:flagged`) and validated multi-field sorting.
+ * @summary Query and search messages across accessible mailboxes
  */
-export const listViewMessages = async (
-  params: ListViewMessagesParams,
+export const queryMessages = async (
+  messageQueryRequestBody: MessageQueryRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listViewMessagesResponse> => {
-  const res = await (fetchFn ?? fetch)(getListViewMessagesUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listViewMessagesResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listViewMessagesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listViewMessagesResponse;
-};
-
-export type searchMessagesResponse200 = {
-  data: MessageListResponseBody;
-  status: 200;
-};
-
-export type searchMessagesResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type searchMessagesResponseSuccess = searchMessagesResponse200 & {
-  headers: Headers;
-};
-export type searchMessagesResponseError = searchMessagesResponseDefault & {
-  headers: Headers;
-};
-
-export type searchMessagesResponse = searchMessagesResponseSuccess | searchMessagesResponseError;
-
-export const getSearchMessagesUrl = (params: SearchMessagesParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
+): Promise<queryMessagesResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
     }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/messages/search?${stringifiedParams}`
-    : `https://api.cm.tn/v1/messages/search`;
-};
-
-/**
- * Full-text and structured search supporting Gmail-style operators (`from:`, `to:`,
- * `subject:`, `has:attachment`, `is:unread`, `is:read`, `is:flagged`). Results are always
- * restricted to mailboxes the caller is authorized to read.
- * @summary Search messages across accessible mailboxes
- */
-export const searchMessages = async (
-  params: SearchMessagesParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<searchMessagesResponse> => {
-  const res = await (fetchFn ?? fetch)(getSearchMessagesUrl(params), {
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getQueryMessagesUrl(), {
     ...options,
-    method: "GET",
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(messageQueryRequestBody),
   });
-  const data: searchMessagesResponse["data"] = (await decodeResponse(
+  const data: queryMessagesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as searchMessagesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as searchMessagesResponse;
+  )) as queryMessagesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as queryMessagesResponse;
 };
 
 export type sendMessageResponse201 = {
@@ -1726,7 +1673,7 @@ export type sendMessageResponseError = sendMessageResponseDefault & {
 export type sendMessageResponse = sendMessageResponseSuccess | sendMessageResponseError;
 
 export const getSendMessageUrl = () => {
-  return `https://api.cm.tn/v1/messages:send`;
+  return `https://api.cm.tn/api/v1/messages:send`;
 };
 
 /**
@@ -1774,39 +1721,39 @@ export const sendMessage = async (
   return { data, status: res.status, headers: res.headers } as sendMessageResponse;
 };
 
-export type batchReadMessagesResponse200 = {
+export type batchUpdateMessagesResponse200 = {
   data: BatchAffectedResponseBody;
   status: 200;
 };
 
-export type batchReadMessagesResponseDefault = {
+export type batchUpdateMessagesResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type batchReadMessagesResponseSuccess = batchReadMessagesResponse200 & {
+export type batchUpdateMessagesResponseSuccess = batchUpdateMessagesResponse200 & {
   headers: Headers;
 };
-export type batchReadMessagesResponseError = batchReadMessagesResponseDefault & {
+export type batchUpdateMessagesResponseError = batchUpdateMessagesResponseDefault & {
   headers: Headers;
 };
 
-export type batchReadMessagesResponse =
-  | batchReadMessagesResponseSuccess
-  | batchReadMessagesResponseError;
+export type batchUpdateMessagesResponse =
+  | batchUpdateMessagesResponseSuccess
+  | batchUpdateMessagesResponseError;
 
-export const getBatchReadMessagesUrl = () => {
-  return `https://api.cm.tn/v1/messages:batchRead`;
+export const getBatchUpdateMessagesUrl = () => {
+  return `https://api.cm.tn/api/v1/messages:batchUpdate`;
 };
 
 /**
- * @summary Batch mark messages read or unread
+ * @summary Batch update read, flagged, or folder state on messages
  */
-export const batchReadMessages = async (
-  batchReadRequestBody: BatchReadRequestBody,
+export const batchUpdateMessages = async (
+  batchUpdateMessagesRequestBody: BatchUpdateMessagesRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<batchReadMessagesResponse> => {
+): Promise<batchUpdateMessagesResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -1826,84 +1773,18 @@ export const batchReadMessages = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getBatchReadMessagesUrl(), {
+  const res = await (fetchFn ?? fetch)(getBatchUpdateMessagesUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(batchReadRequestBody),
+    body: JSON.stringify(batchUpdateMessagesRequestBody),
   });
-  const data: batchReadMessagesResponse["data"] = (await decodeResponse(
+  const data: batchUpdateMessagesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as batchReadMessagesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as batchReadMessagesResponse;
-};
-
-export type batchMoveMessagesResponse200 = {
-  data: BatchAffectedResponseBody;
-  status: 200;
-};
-
-export type batchMoveMessagesResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type batchMoveMessagesResponseSuccess = batchMoveMessagesResponse200 & {
-  headers: Headers;
-};
-export type batchMoveMessagesResponseError = batchMoveMessagesResponseDefault & {
-  headers: Headers;
-};
-
-export type batchMoveMessagesResponse =
-  | batchMoveMessagesResponseSuccess
-  | batchMoveMessagesResponseError;
-
-export const getBatchMoveMessagesUrl = () => {
-  return `https://api.cm.tn/v1/messages:batchMove`;
-};
-
-/**
- * @summary Batch move messages to a target folder
- */
-export const batchMoveMessages = async (
-  batchMoveRequestBody: BatchMoveRequestBody,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<batchMoveMessagesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getBatchMoveMessagesUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(batchMoveRequestBody),
-  });
-  const data: batchMoveMessagesResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as batchMoveMessagesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as batchMoveMessagesResponse;
+  )) as batchUpdateMessagesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as batchUpdateMessagesResponse;
 };
 
 export type batchDeleteMessagesResponse200 = {
@@ -1928,7 +1809,7 @@ export type batchDeleteMessagesResponse =
   | batchDeleteMessagesResponseError;
 
 export const getBatchDeleteMessagesUrl = () => {
-  return `https://api.cm.tn/v1/messages:batchDelete`;
+  return `https://api.cm.tn/api/v1/messages:batchDelete`;
 };
 
 /**
@@ -1972,37 +1853,37 @@ export const batchDeleteMessages = async (
   return { data, status: res.status, headers: res.headers } as batchDeleteMessagesResponse;
 };
 
-export type saveDraftResponse200 = {
+export type createDraftResponse201 = {
   data: MessageDetailResource;
-  status: 200;
+  status: 201;
 };
 
-export type saveDraftResponseDefault = {
+export type createDraftResponseDefault = {
   data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
-export type saveDraftResponseSuccess = saveDraftResponse200 & {
+export type createDraftResponseSuccess = createDraftResponse201 & {
   headers: Headers;
 };
-export type saveDraftResponseError = saveDraftResponseDefault & {
+export type createDraftResponseError = createDraftResponseDefault & {
   headers: Headers;
 };
 
-export type saveDraftResponse = saveDraftResponseSuccess | saveDraftResponseError;
+export type createDraftResponse = createDraftResponseSuccess | createDraftResponseError;
 
-export const getSaveDraftUrl = () => {
-  return `https://api.cm.tn/v1/drafts`;
+export const getCreateDraftUrl = () => {
+  return `https://api.cm.tn/api/v1/drafts`;
 };
 
 /**
- * @summary Save or update a draft message
+ * @summary Create a draft message
  */
-export const saveDraft = async (
-  saveDraftRequestBody: SaveDraftRequestBody,
+export const createDraft = async (
+  createDraftRequestBody: CreateDraftRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<saveDraftResponse> => {
+): Promise<createDraftResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -2022,18 +1903,126 @@ export const saveDraft = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getSaveDraftUrl(), {
+  const res = await (fetchFn ?? fetch)(getCreateDraftUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(saveDraftRequestBody),
+    body: JSON.stringify(createDraftRequestBody),
   });
-  const data: saveDraftResponse["data"] = (await decodeResponse(
+  const data: createDraftResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createDraftResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createDraftResponse;
+};
+
+export type getDraftResponse200 = {
+  data: MessageDetailResource;
+  status: 200;
+};
+
+export type getDraftResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getDraftResponseSuccess = getDraftResponse200 & {
+  headers: Headers;
+};
+export type getDraftResponseError = getDraftResponseDefault & {
+  headers: Headers;
+};
+
+export type getDraftResponse = getDraftResponseSuccess | getDraftResponseError;
+
+export const getGetDraftUrl = (draftId: string) => {
+  return `https://api.cm.tn/api/v1/drafts/${encodeURIComponent(String(draftId))}`;
+};
+
+/**
+ * @summary Get a draft message
+ */
+export const getDraft = async (
+  draftId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getDraftResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetDraftUrl(draftId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getDraftResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as saveDraftResponse["data"];
-  return { data, status: res.status, headers: res.headers } as saveDraftResponse;
+  )) as getDraftResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getDraftResponse;
+};
+
+export type updateDraftResponse200 = {
+  data: MessageDetailResource;
+  status: 200;
+};
+
+export type updateDraftResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateDraftResponseSuccess = updateDraftResponse200 & {
+  headers: Headers;
+};
+export type updateDraftResponseError = updateDraftResponseDefault & {
+  headers: Headers;
+};
+
+export type updateDraftResponse = updateDraftResponseSuccess | updateDraftResponseError;
+
+export const getUpdateDraftUrl = (draftId: string) => {
+  return `https://api.cm.tn/api/v1/drafts/${encodeURIComponent(String(draftId))}`;
+};
+
+/**
+ * @summary Update a draft message
+ */
+export const updateDraft = async (
+  draftId: string,
+  updateDraftRequestBody: UpdateDraftRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateDraftResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateDraftUrl(draftId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateDraftRequestBody),
+  });
+  const data: updateDraftResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateDraftResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateDraftResponse;
 };
 
 export type deleteDraftResponse204 = {
@@ -2056,7 +2045,7 @@ export type deleteDraftResponseError = deleteDraftResponseDefault & {
 export type deleteDraftResponse = deleteDraftResponseSuccess | deleteDraftResponseError;
 
 export const getDeleteDraftUrl = (draftId: string) => {
-  return `https://api.cm.tn/v1/drafts/${encodeURIComponent(String(draftId))}`;
+  return `https://api.cm.tn/api/v1/drafts/${encodeURIComponent(String(draftId))}`;
 };
 
 /**
@@ -2110,8 +2099,8 @@ export const getGetMessageUrl = (messageId: string, params?: GetMessageParams) =
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}?${stringifiedParams}`
-    : `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}`;
+    ? `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}?${stringifiedParams}`
+    : `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}`;
 };
 
 /**
@@ -2133,6 +2122,71 @@ export const getMessage = async (
     {},
   )) as getMessageResponse["data"];
   return { data, status: res.status, headers: res.headers } as getMessageResponse;
+};
+
+export type updateMessageResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type updateMessageResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type updateMessageResponseSuccess = updateMessageResponse204 & {
+  headers: Headers;
+};
+export type updateMessageResponseError = updateMessageResponseDefault & {
+  headers: Headers;
+};
+
+export type updateMessageResponse = updateMessageResponseSuccess | updateMessageResponseError;
+
+export const getUpdateMessageUrl = (messageId: string) => {
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}`;
+};
+
+/**
+ * @summary Update message flags, folder, or image loading overrides
+ */
+export const updateMessage = async (
+  messageId: string,
+  updateMessageRequestBody: UpdateMessageRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateMessageResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateMessageUrl(messageId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateMessageRequestBody),
+  });
+  const data: updateMessageResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as updateMessageResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateMessageResponse;
 };
 
 export type deleteMessageResponse200 = {
@@ -2166,8 +2220,8 @@ export const getDeleteMessageUrl = (messageId: string, params?: DeleteMessagePar
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}?${stringifiedParams}`
-    : `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}`;
+    ? `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}?${stringifiedParams}`
+    : `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}`;
 };
 
 /**
@@ -2222,8 +2276,8 @@ export const getRenderMessageUrl = (messageId: string, params?: RenderMessagePar
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/render?${stringifiedParams}`
-    : `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/render`;
+    ? `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:render?${stringifiedParams}`
+    : `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:render`;
 };
 
 /**
@@ -2271,7 +2325,7 @@ export type getMessageHeadersResponse =
   | getMessageHeadersResponseError;
 
 export const getGetMessageHeadersUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/headers`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/headers`;
 };
 
 /**
@@ -2316,7 +2370,7 @@ export type downloadMessageRawResponse =
   | downloadMessageRawResponseError;
 
 export const getDownloadMessageRawUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/raw`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/raw`;
 };
 
 /**
@@ -2361,7 +2415,7 @@ export type retryFailedMessageResponse =
   | retryFailedMessageResponseError;
 
 export const getRetryFailedMessageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:retry`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:retry`;
 };
 
 /**
@@ -2384,226 +2438,6 @@ export const retryFailedMessage = async (
   return { data, status: res.status, headers: res.headers } as retryFailedMessageResponse;
 };
 
-export type markMessageReadResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type markMessageReadResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type markMessageReadResponseSuccess = markMessageReadResponse204 & {
-  headers: Headers;
-};
-export type markMessageReadResponseError = markMessageReadResponseDefault & {
-  headers: Headers;
-};
-
-export type markMessageReadResponse = markMessageReadResponseSuccess | markMessageReadResponseError;
-
-export const getMarkMessageReadUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:read`;
-};
-
-/**
- * @summary Mark a message as read
- */
-export const markMessageRead = async (
-  messageId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<markMessageReadResponse> => {
-  const res = await (fetchFn ?? fetch)(getMarkMessageReadUrl(messageId), {
-    ...options,
-    method: "POST",
-  });
-  const data: markMessageReadResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as markMessageReadResponse["data"];
-  return { data, status: res.status, headers: res.headers } as markMessageReadResponse;
-};
-
-export type markMessageUnreadResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type markMessageUnreadResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type markMessageUnreadResponseSuccess = markMessageUnreadResponse204 & {
-  headers: Headers;
-};
-export type markMessageUnreadResponseError = markMessageUnreadResponseDefault & {
-  headers: Headers;
-};
-
-export type markMessageUnreadResponse =
-  | markMessageUnreadResponseSuccess
-  | markMessageUnreadResponseError;
-
-export const getMarkMessageUnreadUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:unread`;
-};
-
-/**
- * @summary Mark a message as unread
- */
-export const markMessageUnread = async (
-  messageId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<markMessageUnreadResponse> => {
-  const res = await (fetchFn ?? fetch)(getMarkMessageUnreadUrl(messageId), {
-    ...options,
-    method: "POST",
-  });
-  const data: markMessageUnreadResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as markMessageUnreadResponse["data"];
-  return { data, status: res.status, headers: res.headers } as markMessageUnreadResponse;
-};
-
-export type updateMessageFlagResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type updateMessageFlagResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type updateMessageFlagResponseSuccess = updateMessageFlagResponse204 & {
-  headers: Headers;
-};
-export type updateMessageFlagResponseError = updateMessageFlagResponseDefault & {
-  headers: Headers;
-};
-
-export type updateMessageFlagResponse =
-  | updateMessageFlagResponseSuccess
-  | updateMessageFlagResponseError;
-
-export const getUpdateMessageFlagUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:flag`;
-};
-
-/**
- * @summary Toggle flagged/starred state on a message
- */
-export const updateMessageFlag = async (
-  messageId: string,
-  updateFlagRequestBody: UpdateFlagRequestBody,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<updateMessageFlagResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getUpdateMessageFlagUrl(messageId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateFlagRequestBody),
-  });
-  const data: updateMessageFlagResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as updateMessageFlagResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateMessageFlagResponse;
-};
-
-export type moveMessageResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type moveMessageResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type moveMessageResponseSuccess = moveMessageResponse204 & {
-  headers: Headers;
-};
-export type moveMessageResponseError = moveMessageResponseDefault & {
-  headers: Headers;
-};
-
-export type moveMessageResponse = moveMessageResponseSuccess | moveMessageResponseError;
-
-export const getMoveMessageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:move`;
-};
-
-/**
- * @summary Move a message to another folder
- */
-export const moveMessage = async (
-  messageId: string,
-  moveMessageRequestBody: MoveMessageRequestBody,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<moveMessageResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getMoveMessageUrl(messageId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(moveMessageRequestBody),
-  });
-  const data: moveMessageResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as moveMessageResponse["data"];
-  return { data, status: res.status, headers: res.headers } as moveMessageResponse;
-};
-
 export type restoreMessageResponse204 = {
   data: void;
   status: 204;
@@ -2624,7 +2458,7 @@ export type restoreMessageResponseError = restoreMessageResponseDefault & {
 export type restoreMessageResponse = restoreMessageResponseSuccess | restoreMessageResponseError;
 
 export const getRestoreMessageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:restore`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:restore`;
 };
 
 /**
@@ -2645,73 +2479,6 @@ export const restoreMessage = async (
     undefined,
   )) as restoreMessageResponse["data"];
   return { data, status: res.status, headers: res.headers } as restoreMessageResponse;
-};
-
-export type updateMessageImagePolicyResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type updateMessageImagePolicyResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type updateMessageImagePolicyResponseSuccess = updateMessageImagePolicyResponse204 & {
-  headers: Headers;
-};
-export type updateMessageImagePolicyResponseError = updateMessageImagePolicyResponseDefault & {
-  headers: Headers;
-};
-
-export type updateMessageImagePolicyResponse =
-  | updateMessageImagePolicyResponseSuccess
-  | updateMessageImagePolicyResponseError;
-
-export const getUpdateMessageImagePolicyUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/image-policy`;
-};
-
-/**
- * @summary Update per-message image loading overrides
- */
-export const updateMessageImagePolicy = async (
-  messageId: string,
-  updateMessageImagePolicyRequestBody: UpdateMessageImagePolicyRequestBody,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<updateMessageImagePolicyResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getUpdateMessageImagePolicyUrl(messageId), {
-    ...options,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateMessageImagePolicyRequestBody),
-  });
-  const data: updateMessageImagePolicyResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as updateMessageImagePolicyResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateMessageImagePolicyResponse;
 };
 
 export type respondMessageMdnResponse204 = {
@@ -2736,7 +2503,7 @@ export type respondMessageMdnResponse =
   | respondMessageMdnResponseError;
 
 export const getRespondMessageMdnUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:mdn`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:respondMdn`;
 };
 
 /**
@@ -2814,8 +2581,8 @@ export const getUploadAttachmentUrl = (mailboxId: string, params: UploadAttachme
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/attachments?${stringifiedParams}`
-    : `https://api.cm.tn/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/attachments`;
+    ? `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/attachments?${stringifiedParams}`
+    : `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/attachments`;
 };
 
 /**
@@ -2861,6 +2628,52 @@ export const uploadAttachment = async (
   return { data, status: res.status, headers: res.headers } as uploadAttachmentResponse;
 };
 
+export type deleteAttachmentResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteAttachmentResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteAttachmentResponseSuccess = deleteAttachmentResponse204 & {
+  headers: Headers;
+};
+export type deleteAttachmentResponseError = deleteAttachmentResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteAttachmentResponse =
+  | deleteAttachmentResponseSuccess
+  | deleteAttachmentResponseError;
+
+export const getDeleteAttachmentUrl = (mailboxId: string, attachmentId: string) => {
+  return `https://api.cm.tn/api/v1/mailboxes/${encodeURIComponent(String(mailboxId))}/attachments/${encodeURIComponent(String(attachmentId))}`;
+};
+
+/**
+ * @summary Delete an unreferenced or draft attachment to reclaim storage
+ */
+export const deleteAttachment = async (
+  mailboxId: string,
+  attachmentId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteAttachmentResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteAttachmentUrl(mailboxId, attachmentId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteAttachmentResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteAttachmentResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteAttachmentResponse;
+};
+
 export type downloadAttachmentResponse200 = {
   data: Blob;
   status: 200;
@@ -2898,8 +2711,8 @@ export const getDownloadAttachmentUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/attachments/${encodeURIComponent(String(attachmentId))}/content?${stringifiedParams}`
-    : `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/attachments/${encodeURIComponent(String(attachmentId))}/content`;
+    ? `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/attachments/${encodeURIComponent(String(attachmentId))}/content?${stringifiedParams}`
+    : `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/attachments/${encodeURIComponent(String(attachmentId))}/content`;
 };
 
 /**
@@ -2924,162 +2737,136 @@ export const downloadAttachment = async (
   return { data, status: res.status, headers: res.headers } as downloadAttachmentResponse;
 };
 
-export type deleteDraftAttachmentResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type deleteDraftAttachmentResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type deleteDraftAttachmentResponseSuccess = deleteDraftAttachmentResponse204 & {
-  headers: Headers;
-};
-export type deleteDraftAttachmentResponseError = deleteDraftAttachmentResponseDefault & {
-  headers: Headers;
-};
-
-export type deleteDraftAttachmentResponse =
-  | deleteDraftAttachmentResponseSuccess
-  | deleteDraftAttachmentResponseError;
-
-export const getDeleteDraftAttachmentUrl = (attachmentId: string) => {
-  return `https://api.cm.tn/v1/draft-attachments/${encodeURIComponent(String(attachmentId))}`;
-};
-
-/**
- * @summary Delete an unreferenced or draft attachment to reclaim storage
- */
-export const deleteDraftAttachment = async (
-  attachmentId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<deleteDraftAttachmentResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteDraftAttachmentUrl(attachmentId), {
-    ...options,
-    method: "DELETE",
-  });
-  const data: deleteDraftAttachmentResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as deleteDraftAttachmentResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteDraftAttachmentResponse;
-};
-
-export type listHighlightsResponse200 = {
+export type queryHighlightsResponse200 = {
   data: HighlightListResponseBody;
   status: 200;
 };
 
-export type listHighlightsResponseDefault = {
+export type queryHighlightsResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listHighlightsResponseSuccess = listHighlightsResponse200 & {
+export type queryHighlightsResponseSuccess = queryHighlightsResponse200 & {
   headers: Headers;
 };
-export type listHighlightsResponseError = listHighlightsResponseDefault & {
+export type queryHighlightsResponseError = queryHighlightsResponseDefault & {
   headers: Headers;
 };
 
-export type listHighlightsResponse = listHighlightsResponseSuccess | listHighlightsResponseError;
+export type queryHighlightsResponse = queryHighlightsResponseSuccess | queryHighlightsResponseError;
 
-export const getListHighlightsUrl = (params?: ListHighlightsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/highlights?${stringifiedParams}`
-    : `https://api.cm.tn/v1/highlights`;
+export const getQueryHighlightsUrl = () => {
+  return `https://api.cm.tn/api/v1/highlights`;
 };
 
 /**
- * Returns verification codes, billing/order alerts, important links, and security notices extracted from messages.
- * @summary List extracted highlights across accessible mailboxes
+ * Returns verification codes, billing/order alerts, important links, and security notices
+ * extracted from messages matching all supplied conditions, combined with AND.
+ * @summary Query extracted highlights across accessible mailboxes
  */
-export const listHighlights = async (
-  params?: ListHighlightsParams,
+export const queryHighlights = async (
+  highlightQueryRequestBody: HighlightQueryRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listHighlightsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListHighlightsUrl(params), {
+): Promise<queryHighlightsResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getQueryHighlightsUrl(), {
     ...options,
-    method: "GET",
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(highlightQueryRequestBody),
   });
-  const data: listHighlightsResponse["data"] = (await decodeResponse(
+  const data: queryHighlightsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listHighlightsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listHighlightsResponse;
+  )) as queryHighlightsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as queryHighlightsResponse;
 };
 
-export type listUpcomingEventsResponse200 = {
+export type queryEventsResponse200 = {
   data: MessageEventListResponseBody;
   status: 200;
 };
 
-export type listUpcomingEventsResponseDefault = {
+export type queryEventsResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listUpcomingEventsResponseSuccess = listUpcomingEventsResponse200 & {
+export type queryEventsResponseSuccess = queryEventsResponse200 & {
   headers: Headers;
 };
-export type listUpcomingEventsResponseError = listUpcomingEventsResponseDefault & {
+export type queryEventsResponseError = queryEventsResponseDefault & {
   headers: Headers;
 };
 
-export type listUpcomingEventsResponse =
-  | listUpcomingEventsResponseSuccess
-  | listUpcomingEventsResponseError;
+export type queryEventsResponse = queryEventsResponseSuccess | queryEventsResponseError;
 
-export const getListUpcomingEventsUrl = (params?: ListUpcomingEventsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/events/upcoming?${stringifiedParams}`
-    : `https://api.cm.tn/v1/events/upcoming`;
+export const getQueryEventsUrl = () => {
+  return `https://api.cm.tn/api/v1/events`;
 };
 
 /**
- * @summary List upcoming calendar events extracted from messages
+ * Returns extracted calendar events matching all supplied conditions, combined with AND.
+ * Pass `starts_at: {gte: <now>}` to query upcoming events.
+ * @summary Query calendar events extracted from messages
  */
-export const listUpcomingEvents = async (
-  params?: ListUpcomingEventsParams,
+export const queryEvents = async (
+  eventQueryRequestBody: EventQueryRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listUpcomingEventsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListUpcomingEventsUrl(params), {
+): Promise<queryEventsResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getQueryEventsUrl(), {
     ...options,
-    method: "GET",
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(eventQueryRequestBody),
   });
-  const data: listUpcomingEventsResponse["data"] = (await decodeResponse(
+  const data: queryEventsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listUpcomingEventsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listUpcomingEventsResponse;
+  )) as queryEventsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as queryEventsResponse;
 };
 
 export type translateMessageResponse200 = {
@@ -3104,7 +2891,7 @@ export type translateMessageResponse =
   | translateMessageResponseError;
 
 export const getTranslateMessageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:translate`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:translate`;
 };
 
 /**
@@ -3185,8 +2972,8 @@ export const getGetTranslationStatusUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/translation?${stringifiedParams}`
-    : `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/translation`;
+    ? `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/translation?${stringifiedParams}`
+    : `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/translation`;
 };
 
 /**
@@ -3232,7 +3019,7 @@ export type detectMessageLanguageResponse =
   | detectMessageLanguageResponseError;
 
 export const getDetectMessageLanguageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:detectLanguage`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:detectLanguage`;
 };
 
 /**
@@ -3275,7 +3062,7 @@ export type classifyMessageResponseError = classifyMessageResponseDefault & {
 export type classifyMessageResponse = classifyMessageResponseSuccess | classifyMessageResponseError;
 
 export const getClassifyMessageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:classify`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:classify`;
 };
 
 /**
@@ -3320,7 +3107,7 @@ export type getClassificationStatusResponse =
   | getClassificationStatusResponseError;
 
 export const getGetClassificationStatusUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/classification`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/classification`;
 };
 
 /**
@@ -3365,7 +3152,7 @@ export type recategorizeMessageResponse =
   | recategorizeMessageResponseError;
 
 export const getRecategorizeMessageUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:recategorize`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:recategorize`;
 };
 
 /**
@@ -3432,7 +3219,7 @@ export type extractMessageEventsResponse =
   | extractMessageEventsResponseError;
 
 export const getExtractMessageEventsUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}:extractEvents`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}:extractEvents`;
 };
 
 /**
@@ -3477,7 +3264,7 @@ export type getMessageEventsStatusResponse =
   | getMessageEventsStatusResponseError;
 
 export const getGetMessageEventsStatusUrl = (messageId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/events`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/events`;
 };
 
 /**
@@ -3522,7 +3309,7 @@ export type downloadEventIcsResponse =
   | downloadEventIcsResponseError;
 
 export const getDownloadEventIcsUrl = (messageId: string, eventId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/events/${encodeURIComponent(String(eventId))}/calendar.ics`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/events/${encodeURIComponent(String(eventId))}/ics`;
 };
 
 /**
@@ -3568,7 +3355,7 @@ export type deleteMessageEventResponse =
   | deleteMessageEventResponseError;
 
 export const getDeleteMessageEventUrl = (messageId: string, eventId: string) => {
-  return `https://api.cm.tn/v1/messages/${encodeURIComponent(String(messageId))}/events/${encodeURIComponent(String(eventId))}`;
+  return `https://api.cm.tn/api/v1/messages/${encodeURIComponent(String(messageId))}/events/${encodeURIComponent(String(eventId))}`;
 };
 
 /**
@@ -3612,7 +3399,7 @@ export type getPreferencesResponseError = getPreferencesResponseDefault & {
 export type getPreferencesResponse = getPreferencesResponseSuccess | getPreferencesResponseError;
 
 export const getGetPreferencesUrl = () => {
-  return `https://api.cm.tn/v1/preferences`;
+  return `https://api.cm.tn/api/v1/preferences`;
 };
 
 /**
@@ -3656,7 +3443,7 @@ export type updatePreferencesResponse =
   | updatePreferencesResponseError;
 
 export const getUpdatePreferencesUrl = () => {
-  return `https://api.cm.tn/v1/preferences`;
+  return `https://api.cm.tn/api/v1/preferences`;
 };
 
 /**
@@ -3722,7 +3509,7 @@ export type getCalendarTokenResponse =
   | getCalendarTokenResponseError;
 
 export const getGetCalendarTokenUrl = () => {
-  return `https://api.cm.tn/v1/calendar/token`;
+  return `https://api.cm.tn/api/v1/calendar/token`;
 };
 
 /**
@@ -3744,49 +3531,49 @@ export const getCalendarToken = async (
   return { data, status: res.status, headers: res.headers } as getCalendarTokenResponse;
 };
 
-export type resetCalendarTokenResponse200 = {
+export type rotateCalendarTokenResponse200 = {
   data: CalendarTokenResource;
   status: 200;
 };
 
-export type resetCalendarTokenResponseDefault = {
+export type rotateCalendarTokenResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type resetCalendarTokenResponseSuccess = resetCalendarTokenResponse200 & {
+export type rotateCalendarTokenResponseSuccess = rotateCalendarTokenResponse200 & {
   headers: Headers;
 };
-export type resetCalendarTokenResponseError = resetCalendarTokenResponseDefault & {
+export type rotateCalendarTokenResponseError = rotateCalendarTokenResponseDefault & {
   headers: Headers;
 };
 
-export type resetCalendarTokenResponse =
-  | resetCalendarTokenResponseSuccess
-  | resetCalendarTokenResponseError;
+export type rotateCalendarTokenResponse =
+  | rotateCalendarTokenResponseSuccess
+  | rotateCalendarTokenResponseError;
 
-export const getResetCalendarTokenUrl = () => {
-  return `https://api.cm.tn/v1/calendar/token:reset`;
+export const getRotateCalendarTokenUrl = () => {
+  return `https://api.cm.tn/api/v1/calendar/token:rotate`;
 };
 
 /**
  * Revokes the previous subscription URL immediately and returns a new token.
  * @summary Rotate the private iCalendar feed token
  */
-export const resetCalendarToken = async (
+export const rotateCalendarToken = async (
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<resetCalendarTokenResponse> => {
-  const res = await (fetchFn ?? fetch)(getResetCalendarTokenUrl(), {
+): Promise<rotateCalendarTokenResponse> => {
+  const res = await (fetchFn ?? fetch)(getRotateCalendarTokenUrl(), {
     ...options,
     method: "POST",
   });
-  const data: resetCalendarTokenResponse["data"] = (await decodeResponse(
+  const data: rotateCalendarTokenResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as resetCalendarTokenResponse["data"];
-  return { data, status: res.status, headers: res.headers } as resetCalendarTokenResponse;
+  )) as rotateCalendarTokenResponse["data"];
+  return { data, status: res.status, headers: res.headers } as rotateCalendarTokenResponse;
 };
 
 export type listImageProxyRulesResponse200 = {
@@ -3811,7 +3598,7 @@ export type listImageProxyRulesResponse =
   | listImageProxyRulesResponseError;
 
 export const getListImageProxyRulesUrl = () => {
-  return `https://api.cm.tn/v1/image-proxy-rules`;
+  return `https://api.cm.tn/api/v1/image-proxy-rules`;
 };
 
 /**
@@ -3855,7 +3642,7 @@ export type createImageProxyRuleResponse =
   | createImageProxyRuleResponseError;
 
 export const getCreateImageProxyRuleUrl = () => {
-  return `https://api.cm.tn/v1/image-proxy-rules`;
+  return `https://api.cm.tn/api/v1/image-proxy-rules`;
 };
 
 /**
@@ -3921,7 +3708,7 @@ export type deleteImageProxyRuleResponse =
   | deleteImageProxyRuleResponseError;
 
 export const getDeleteImageProxyRuleUrl = (ruleId: string) => {
-  return `https://api.cm.tn/v1/image-proxy-rules/${encodeURIComponent(String(ruleId))}`;
+  return `https://api.cm.tn/api/v1/image-proxy-rules/${encodeURIComponent(String(ruleId))}`;
 };
 
 /**
@@ -3966,7 +3753,7 @@ export type listSenderCategoryRulesResponse =
   | listSenderCategoryRulesResponseError;
 
 export const getListSenderCategoryRulesUrl = () => {
-  return `https://api.cm.tn/v1/sender-category-rules`;
+  return `https://api.cm.tn/api/v1/sender-category-rules`;
 };
 
 /**
@@ -4010,7 +3797,7 @@ export type deleteSenderCategoryRuleResponse =
   | deleteSenderCategoryRuleResponseError;
 
 export const getDeleteSenderCategoryRuleUrl = (ruleId: string) => {
-  return `https://api.cm.tn/v1/sender-category-rules/${encodeURIComponent(String(ruleId))}`;
+  return `https://api.cm.tn/api/v1/sender-category-rules/${encodeURIComponent(String(ruleId))}`;
 };
 
 /**
@@ -4053,7 +3840,7 @@ export type getStorageUsageResponseError = getStorageUsageResponseDefault & {
 export type getStorageUsageResponse = getStorageUsageResponseSuccess | getStorageUsageResponseError;
 
 export const getGetStorageUsageUrl = () => {
-  return `https://api.cm.tn/v1/storage`;
+  return `https://api.cm.tn/api/v1/usage`;
 };
 
 /**
@@ -4075,37 +3862,37 @@ export const getStorageUsage = async (
   return { data, status: res.status, headers: res.headers } as getStorageUsageResponse;
 };
 
-export type uploadAvatarResponse200 = {
+export type setAvatarResponse200 = {
   data: AvatarResource;
   status: 200;
 };
 
-export type uploadAvatarResponseDefault = {
+export type setAvatarResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type uploadAvatarResponseSuccess = uploadAvatarResponse200 & {
+export type setAvatarResponseSuccess = setAvatarResponse200 & {
   headers: Headers;
 };
-export type uploadAvatarResponseError = uploadAvatarResponseDefault & {
+export type setAvatarResponseError = setAvatarResponseDefault & {
   headers: Headers;
 };
 
-export type uploadAvatarResponse = uploadAvatarResponseSuccess | uploadAvatarResponseError;
+export type setAvatarResponse = setAvatarResponseSuccess | setAvatarResponseError;
 
-export const getUploadAvatarUrl = () => {
-  return `https://api.cm.tn/v1/avatar`;
+export const getSetAvatarUrl = () => {
+  return `https://api.cm.tn/api/v1/avatar`;
 };
 
 /**
- * @summary Upload a cropped user avatar image
+ * @summary Upload or replace the user's custom avatar image
  */
-export const uploadAvatar = async (
-  uploadAvatarBody: Blob,
+export const setAvatar = async (
+  setAvatarBody: Blob,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<uploadAvatarResponse> => {
+): Promise<setAvatarResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -4125,18 +3912,18 @@ export const uploadAvatar = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUploadAvatarUrl(), {
+  const res = await (fetchFn ?? fetch)(getSetAvatarUrl(), {
     ...options,
-    method: "POST",
+    method: "PUT",
     headers: { "Content-Type": "application/octet-stream", ...getHeaders(options?.headers) },
-    body: uploadAvatarBody,
+    body: setAvatarBody,
   });
-  const data: uploadAvatarResponse["data"] = (await decodeResponse(
+  const data: setAvatarResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as uploadAvatarResponse["data"];
-  return { data, status: res.status, headers: res.headers } as uploadAvatarResponse;
+  )) as setAvatarResponse["data"];
+  return { data, status: res.status, headers: res.headers } as setAvatarResponse;
 };
 
 export type deleteAvatarResponse204 = {
@@ -4159,7 +3946,7 @@ export type deleteAvatarResponseError = deleteAvatarResponseDefault & {
 export type deleteAvatarResponse = deleteAvatarResponseSuccess | deleteAvatarResponseError;
 
 export const getDeleteAvatarUrl = () => {
-  return `https://api.cm.tn/v1/avatar`;
+  return `https://api.cm.tn/api/v1/avatar`;
 };
 
 /**
@@ -4203,7 +3990,7 @@ export type syncGravatarAvatarResponse =
   | syncGravatarAvatarResponseError;
 
 export const getSyncGravatarAvatarUrl = () => {
-  return `https://api.cm.tn/v1/avatar:gravatar`;
+  return `https://api.cm.tn/api/v1/avatar:syncGravatar`;
 };
 
 /**
@@ -4247,7 +4034,7 @@ export type getVapidPublicKeyResponse =
   | getVapidPublicKeyResponseError;
 
 export const getGetVapidPublicKeyUrl = () => {
-  return `https://api.cm.tn/v1/push/vapid-public-key`;
+  return `https://api.cm.tn/api/v1/push/vapid-public-key`;
 };
 
 /**
@@ -4291,7 +4078,7 @@ export type upsertPushSubscriptionResponse =
   | upsertPushSubscriptionResponseError;
 
 export const getUpsertPushSubscriptionUrl = () => {
-  return `https://api.cm.tn/v1/push/subscriptions`;
+  return `https://api.cm.tn/api/v1/push/subscriptions`;
 };
 
 /**
@@ -4335,39 +4122,40 @@ export const upsertPushSubscription = async (
   return { data, status: res.status, headers: res.headers } as upsertPushSubscriptionResponse;
 };
 
-export type deletePushSubscriptionResponse204 = {
+export type unsubscribePushSubscriptionResponse204 = {
   data: void;
   status: 204;
 };
 
-export type deletePushSubscriptionResponseDefault = {
+export type unsubscribePushSubscriptionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
-export type deletePushSubscriptionResponseSuccess = deletePushSubscriptionResponse204 & {
+export type unsubscribePushSubscriptionResponseSuccess = unsubscribePushSubscriptionResponse204 & {
   headers: Headers;
 };
-export type deletePushSubscriptionResponseError = deletePushSubscriptionResponseDefault & {
-  headers: Headers;
-};
+export type unsubscribePushSubscriptionResponseError =
+  unsubscribePushSubscriptionResponseDefault & {
+    headers: Headers;
+  };
 
-export type deletePushSubscriptionResponse =
-  | deletePushSubscriptionResponseSuccess
-  | deletePushSubscriptionResponseError;
+export type unsubscribePushSubscriptionResponse =
+  | unsubscribePushSubscriptionResponseSuccess
+  | unsubscribePushSubscriptionResponseError;
 
-export const getDeletePushSubscriptionUrl = () => {
-  return `https://api.cm.tn/v1/push/subscriptions`;
+export const getUnsubscribePushSubscriptionUrl = () => {
+  return `https://api.cm.tn/api/v1/push/subscriptions:unsubscribe`;
 };
 
 /**
  * @summary Unsubscribe a Web Push endpoint
  */
-export const deletePushSubscription = async (
-  deletePushSubscriptionRequestBody: DeletePushSubscriptionRequestBody,
+export const unsubscribePushSubscription = async (
+  unsubscribePushSubscriptionRequestBody: UnsubscribePushSubscriptionRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<deletePushSubscriptionResponse> => {
+): Promise<unsubscribePushSubscriptionResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -4387,18 +4175,18 @@ export const deletePushSubscription = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getDeletePushSubscriptionUrl(), {
+  const res = await (fetchFn ?? fetch)(getUnsubscribePushSubscriptionUrl(), {
     ...options,
-    method: "DELETE",
+    method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(deletePushSubscriptionRequestBody),
+    body: JSON.stringify(unsubscribePushSubscriptionRequestBody),
   });
-  const data: deletePushSubscriptionResponse["data"] = (await decodeResponse(
+  const data: unsubscribePushSubscriptionResponse["data"] = (await decodeResponse(
     res,
     { "204": "json", default: "json" },
     undefined,
-  )) as deletePushSubscriptionResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deletePushSubscriptionResponse;
+  )) as unsubscribePushSubscriptionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as unsubscribePushSubscriptionResponse;
 };
 
 export type sendTestPushResponse204 = {
@@ -4421,7 +4209,7 @@ export type sendTestPushResponseError = sendTestPushResponseDefault & {
 export type sendTestPushResponse = sendTestPushResponseSuccess | sendTestPushResponseError;
 
 export const getSendTestPushUrl = () => {
-  return `https://api.cm.tn/v1/push:test`;
+  return `https://api.cm.tn/api/v1/push:test`;
 };
 
 /**
@@ -4463,7 +4251,7 @@ export type getProxiedImageResponseError = getProxiedImageResponseDefault & {
 export type getProxiedImageResponse = getProxiedImageResponseSuccess | getProxiedImageResponseError;
 
 export const getGetProxiedImageUrl = (hash: string) => {
-  return `https://api.cm.tn/v1/proxied-images/${encodeURIComponent(String(hash))}`;
+  return `https://api.cm.tn/api/v1/proxied-images/${encodeURIComponent(String(hash))}`;
 };
 
 /**
@@ -4487,49 +4275,6 @@ export const getProxiedImage = async (
   return { data, status: res.status, headers: res.headers } as getProxiedImageResponse;
 };
 
-export type getSenderAvatarResponse200 = {
-  data: Blob;
-  status: 200;
-};
-
-export type getSenderAvatarResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type getSenderAvatarResponseSuccess = getSenderAvatarResponse200 & {
-  headers: Headers;
-};
-export type getSenderAvatarResponseError = getSenderAvatarResponseDefault & {
-  headers: Headers;
-};
-
-export type getSenderAvatarResponse = getSenderAvatarResponseSuccess | getSenderAvatarResponseError;
-
-export const getGetSenderAvatarUrl = (hash: string) => {
-  return `https://api.cm.tn/v1/sender-avatars/${encodeURIComponent(String(hash))}`;
-};
-
-/**
- * @summary Fetch a cached sender avatar image
- */
-export const getSenderAvatar = async (
-  hash: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<getSenderAvatarResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetSenderAvatarUrl(hash), {
-    ...options,
-    method: "GET",
-  });
-  const data: getSenderAvatarResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "blob", default: "json" },
-    null,
-  )) as getSenderAvatarResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getSenderAvatarResponse;
-};
-
 export type getCalendarFeedResponse200 = {
   data: string;
   status: 200;
@@ -4550,7 +4295,7 @@ export type getCalendarFeedResponseError = getCalendarFeedResponseDefault & {
 export type getCalendarFeedResponse = getCalendarFeedResponseSuccess | getCalendarFeedResponseError;
 
 export const getGetCalendarFeedUrl = (token: string) => {
-  return `https://api.cm.tn/v1/calendar/${encodeURIComponent(String(token))}.ics`;
+  return `https://api.cm.tn/api/v1/calendar-feeds/${encodeURIComponent(String(token))}/calendar.ics`;
 };
 
 /**
@@ -4596,7 +4341,7 @@ export type getForwardVerificationResponse =
   | getForwardVerificationResponseError;
 
 export const getGetForwardVerificationUrl = (token: string) => {
-  return `https://api.cm.tn/v1/forward-verify/${encodeURIComponent(String(token))}`;
+  return `https://api.cm.tn/api/v1/forward-verifications/${encodeURIComponent(String(token))}`;
 };
 
 /**
@@ -4642,7 +4387,7 @@ export type confirmForwardVerificationResponse =
   | confirmForwardVerificationResponseError;
 
 export const getConfirmForwardVerificationUrl = (token: string) => {
-  return `https://api.cm.tn/v1/forward-verify/${encodeURIComponent(String(token))}`;
+  return `https://api.cm.tn/api/v1/forward-verifications/${encodeURIComponent(String(token))}:confirm`;
 };
 
 /**
@@ -4685,7 +4430,7 @@ export type getPublicAvatarResponseError = getPublicAvatarResponseDefault & {
 export type getPublicAvatarResponse = getPublicAvatarResponseSuccess | getPublicAvatarResponseError;
 
 export const getGetPublicAvatarUrl = (hash: string) => {
-  return `https://api.cm.tn/v1/avatars/${encodeURIComponent(String(hash))}`;
+  return `https://api.cm.tn/api/v1/avatars/${encodeURIComponent(String(hash))}`;
 };
 
 /**
@@ -4728,7 +4473,7 @@ export type getUserAvatarResponseError = getUserAvatarResponseDefault & {
 export type getUserAvatarResponse = getUserAvatarResponseSuccess | getUserAvatarResponseError;
 
 export const getGetUserAvatarUrl = (userId: string) => {
-  return `https://api.cm.tn/v1/user-avatars/${encodeURIComponent(String(userId))}`;
+  return `https://api.cm.tn/api/v1/users/${encodeURIComponent(String(userId))}/avatar`;
 };
 
 /**

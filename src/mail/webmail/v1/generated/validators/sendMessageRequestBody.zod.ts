@@ -21,8 +21,8 @@
  *   settings are stored per authenticated user so multiple authorized members can view shared
  *   hosted mailboxes independently.
  * - **Pre-uploaded attachments**: Upload attachment bytes to
- *   `POST /v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
- *   `save-draft` or `send-message`.
+ *   `POST /api/v1/mailboxes/{mailboxId}/attachments`, then reference returned `attachment_ids` in
+ *   `create-draft`, `update-draft`, or `send-message`.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
@@ -38,6 +38,8 @@ export const sendMessageRequestBodySubjectMax = 998;
 
 export const sendMessageRequestBodyAttachmentIdsMax = 50;
 
+export const sendMessageRequestBodyHeadersMaxOne = 1000;
+
 export const SendMessageRequestBody = zod.strictObject({
   mailbox_id: zod.uuid(),
   to: zod.array(EmailAddress).min(1).max(sendMessageRequestBodyToMax),
@@ -50,6 +52,10 @@ export const SendMessageRequestBody = zod.strictObject({
   in_reply_to_message_id: zod.uuid().optional(),
   draft_id: zod.uuid().optional(),
   attachment_ids: zod.array(zod.uuid()).max(sendMessageRequestBodyAttachmentIdsMax).optional(),
+  headers: zod
+    .record(zod.string(), zod.string().max(sendMessageRequestBodyHeadersMaxOne))
+    .optional()
+    .describe("Optional custom RFC 5322 headers (`X-*` or safe headers)."),
 });
 
 export type SendMessageRequestBody = zod.input<typeof SendMessageRequestBody>;
