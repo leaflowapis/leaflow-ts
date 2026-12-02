@@ -33,6 +33,8 @@ import { TimestampRange } from "./timestampRange.zod.js";
 
 export const messageQueryRequestBodyCursorMax = 512;
 
+export const messageQueryRequestBodyNewerCursorMax = 512;
+
 export const messageQueryRequestBodyLimitDefault = 50;
 export const messageQueryRequestBodyLimitMax = 100;
 
@@ -53,7 +55,26 @@ export const messageQueryRequestBodyOrderByMax = 3;
 
 export const MessageQueryRequestBody = zod
   .strictObject({
-    cursor: zod.string().max(messageQueryRequestBodyCursorMax).optional(),
+    cursor: zod
+      .string()
+      .max(messageQueryRequestBodyCursorMax)
+      .optional()
+      .describe(
+        "Forward pagination cursor (older messages) returned in `pagination.next_cursor`. Mutually exclusive with `newer_cursor` and `around_message_id`.",
+      ),
+    newer_cursor: zod
+      .string()
+      .max(messageQueryRequestBodyNewerCursorMax)
+      .optional()
+      .describe(
+        "Backward pagination cursor (newer messages) returned in `newer_cursor`. Mutually exclusive with `cursor` and `around_message_id`.",
+      ),
+    around_message_id: zod
+      .uuid()
+      .optional()
+      .describe(
+        "Target message ID to center the returned page around for deep links and cross-view jumps. Returns newer and older neighbors around the target with `has_newer`/`newer_cursor` and `pagination.next_cursor`. Mutually exclusive with `cursor` and `newer_cursor`.",
+      ),
     limit: zod
       .int()
       .min(1)

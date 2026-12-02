@@ -921,8 +921,18 @@ export interface TimestampRange {
  * Structured query and search conditions for messages, combined with AND.
  */
 export interface MessageQueryRequestBody {
-  /** @maxLength 512 */
+  /**
+   * Forward pagination cursor (older messages) returned in `pagination.next_cursor`. Mutually exclusive with `newer_cursor` and `around_message_id`.
+   * @maxLength 512
+   */
   cursor?: string;
+  /**
+   * Backward pagination cursor (newer messages) returned in `newer_cursor`. Mutually exclusive with `cursor` and `around_message_id`.
+   * @maxLength 512
+   */
+  newer_cursor?: string;
+  /** Target message ID to center the returned page around for deep links and cross-view jumps. Returns newer and older neighbors around the target with `has_newer`/`newer_cursor` and `pagination.next_cursor`. Mutually exclusive with `cursor` and `newer_cursor`. */
+  around_message_id?: string;
   /**
    * @minimum 1
    * @maximum 100
