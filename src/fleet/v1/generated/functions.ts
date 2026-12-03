@@ -278,6 +278,7 @@ import type {
   CallMcpToolResponse,
   CallToolRequest,
   CallToolResponse,
+  ChangeSubscriptionRequest,
   CreateDirectoryGroupMemberRequest,
   CreateDirectoryGroupRequest,
   CreateMachineGroupRequest,
@@ -288,6 +289,7 @@ import type {
   CreatePeerConnectionCandidatesRequest,
   CreatePeerConnectionRequest,
   CreateSessionRequest,
+  CreateSubscriptionRequest,
   DeleteMcpServerParams,
   DenyPrivilegeRequestRequest,
   DirectoryAccountList,
@@ -300,6 +302,7 @@ import type {
   FindEnrollmentResponse,
   GetMachineSummaryParams,
   GetPeerConnectionParams,
+  GetSessionRtcConfigurationParams,
   ListDirectoryAccountsParams,
   ListDirectoryGroupMembersParams,
   ListDirectoryGroupsParams,
@@ -332,10 +335,12 @@ import type {
   ParticipantList,
   ParticipantResource,
   PeerConnection,
+  PlanList,
   PrivilegeAutoApprovalList,
   PrivilegeAutoApprovalResource,
   PrivilegeRequestList,
   PrivilegeRequestResource,
+  ProjectSubscriptionResource,
   ReadMachineCommandOutputParams,
   RenewParticipantRequest,
   RenewParticipantResponse,
@@ -349,6 +354,7 @@ import type {
   SessionResource,
   SetMachineGroupMembersRequest,
   SetMachineGroupsRequest,
+  SubscriptionCheckoutResponse,
   ToolActivityList,
   ToolList,
   UpdateDirectoryAccountRequest,
@@ -404,6 +410,288 @@ export type HTTPStatusCodes =
   | HTTPStatusCode3xx
   | HTTPStatusCode4xx
   | HTTPStatusCode5xx;
+
+export type listPlansResponse200 = {
+  data: PlanList;
+  status: 200;
+};
+
+export type listPlansResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listPlansResponseSuccess = listPlansResponse200 & {
+  headers: Headers;
+};
+export type listPlansResponseError = listPlansResponseDefault & {
+  headers: Headers;
+};
+
+export type listPlansResponse = listPlansResponseSuccess | listPlansResponseError;
+
+export const getListPlansUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/plans`;
+};
+
+/**
+ * Lists active Fleet plans ordered by rank, including the default free plan and paid plans.
+ * Fleet does not store or return prices or currencies; use `billing_plan_id` (and optional
+ * `billing_price_ids`) with the Billing API to query live prices, currencies, and checkout
+ * previews.
+ * @summary List available plans
+ */
+export const listPlans = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listPlansResponse> => {
+  const res = await (fetchFn ?? fetch)(getListPlansUrl(), {
+    ...options,
+    method: "GET",
+  });
+  const data: listPlansResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listPlansResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listPlansResponse;
+};
+
+export type getSubscriptionResponse200 = {
+  data: ProjectSubscriptionResource;
+  status: 200;
+};
+
+export type getSubscriptionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getSubscriptionResponseSuccess = getSubscriptionResponse200 & {
+  headers: Headers;
+};
+export type getSubscriptionResponseError = getSubscriptionResponseDefault & {
+  headers: Headers;
+};
+
+export type getSubscriptionResponse = getSubscriptionResponseSuccess | getSubscriptionResponseError;
+
+export const getGetSubscriptionUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/subscription`;
+};
+
+/**
+ * Returns the current project's effective plan, underlying subscription state, and live
+ * quota and relay usage. When a project's subscription is suspended due to billing arrears,
+ * the effective `plan` falls back to the default plan without deleting existing machines or
+ * data.
+ * @summary Get project plan subscription and usage
+ */
+export const getSubscription = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getSubscriptionResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetSubscriptionUrl(), {
+    ...options,
+    method: "GET",
+  });
+  const data: getSubscriptionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getSubscriptionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getSubscriptionResponse;
+};
+
+export type createSubscriptionResponse202 = {
+  data: SubscriptionCheckoutResponse;
+  status: 202;
+};
+
+export type createSubscriptionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createSubscriptionResponseSuccess = createSubscriptionResponse202 & {
+  headers: Headers;
+};
+export type createSubscriptionResponseError = createSubscriptionResponseDefault & {
+  headers: Headers;
+};
+
+export type createSubscriptionResponse =
+  | createSubscriptionResponseSuccess
+  | createSubscriptionResponseError;
+
+export const getCreateSubscriptionUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/subscription`;
+};
+
+/**
+ * Starts a Billing checkout to subscribe the current project to an active paid plan.
+ * Requires `fleet:subscription.manage`. Returns 202 with the Checkout Session ID; complete
+ * deferred checkout through Billing (where promotion codes and payment methods are applied).
+ *
+ * Fails with:
+ * - `PLAN_NOT_FOUND` when `plan_id` does not exist;
+ * - `PLAN_NOT_PURCHASABLE` when the plan is the default free plan or inactive;
+ * - `SUBSCRIPTION_ALREADY_ACTIVE` (409) when the project already has a pending, active, or
+ *   suspended subscription.
+ * @summary Subscribe a project to a paid plan
+ */
+export const createSubscription = async (
+  createSubscriptionRequest: CreateSubscriptionRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createSubscriptionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateSubscriptionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createSubscriptionRequest),
+  });
+  const data: createSubscriptionResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createSubscriptionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createSubscriptionResponse;
+};
+
+export type changeSubscriptionResponse202 = {
+  data: SubscriptionCheckoutResponse;
+  status: 202;
+};
+
+export type changeSubscriptionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type changeSubscriptionResponseSuccess = changeSubscriptionResponse202 & {
+  headers: Headers;
+};
+export type changeSubscriptionResponseError = changeSubscriptionResponseDefault & {
+  headers: Headers;
+};
+
+export type changeSubscriptionResponse =
+  | changeSubscriptionResponseSuccess
+  | changeSubscriptionResponseError;
+
+export const getChangeSubscriptionUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/subscription:change`;
+};
+
+/**
+ * Starts a Billing modification checkout to switch an active subscription to another active
+ * paid plan. Requires `fleet:subscription.manage`. Upgrades (higher rank) default to
+ * `immediate`; downgrades (lower rank) default to `period_end`.
+ * @summary Change the project's paid plan
+ */
+export const changeSubscription = async (
+  changeSubscriptionRequest: ChangeSubscriptionRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<changeSubscriptionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getChangeSubscriptionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeSubscriptionRequest),
+  });
+  const data: changeSubscriptionResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as changeSubscriptionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as changeSubscriptionResponse;
+};
+
+export type cancelSubscriptionChangeResponse200 = {
+  data: ProjectSubscriptionResource;
+  status: 200;
+};
+
+export type cancelSubscriptionChangeResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type cancelSubscriptionChangeResponseSuccess = cancelSubscriptionChangeResponse200 & {
+  headers: Headers;
+};
+export type cancelSubscriptionChangeResponseError = cancelSubscriptionChangeResponseDefault & {
+  headers: Headers;
+};
+
+export type cancelSubscriptionChangeResponse =
+  | cancelSubscriptionChangeResponseSuccess
+  | cancelSubscriptionChangeResponseError;
+
+export const getCancelSubscriptionChangeUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/subscription:cancel-change`;
+};
+
+/**
+ * Cancels an open or scheduled plan change on the project's active subscription. Requires
+ * `fleet:subscription.manage`.
+ * @summary Cancel a pending plan change
+ */
+export const cancelSubscriptionChange = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<cancelSubscriptionChangeResponse> => {
+  const res = await (fetchFn ?? fetch)(getCancelSubscriptionChangeUrl(), {
+    ...options,
+    method: "POST",
+  });
+  const data: cancelSubscriptionChangeResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as cancelSubscriptionChangeResponse["data"];
+  return { data, status: res.status, headers: res.headers } as cancelSubscriptionChangeResponse;
+};
 
 export type listMachinesResponse200 = {
   data: MachineList;
@@ -4478,8 +4766,23 @@ export type getSessionRtcConfigurationResponse =
   | getSessionRtcConfigurationResponseSuccess
   | getSessionRtcConfigurationResponseError;
 
-export const getGetSessionRtcConfigurationUrl = (sessionId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/sessions/${encodeURIComponent(String(sessionId))}/rtc-configuration`;
+export const getGetSessionRtcConfigurationUrl = (
+  sessionId: string,
+  params?: GetSessionRtcConfigurationParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/sessions/${encodeURIComponent(String(sessionId))}/rtc-configuration?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/sessions/${encodeURIComponent(String(sessionId))}/rtc-configuration`;
 };
 
 /**
@@ -4491,15 +4794,22 @@ export const getGetSessionRtcConfigurationUrl = (sessionId: string) => {
  *
  * Fails with:
  * - `SESSION_CLOSED` when the session has ended;
- * - `SESSION_ACCESS_DENIED` when the caller may not join the session.
+ * - `SESSION_ACCESS_DENIED` when the caller may not join the session;
+ * - `RELAY_DESKTOP_NOT_ALLOWED` when `relay=true` on a graphical session whose plan does not
+ *   permit relayed graphical sessions;
+ * - `RELAY_QUOTA_EXCEEDED` when `relay=true` and the project or account exhausted its relay
+ *   allowance;
+ * - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project reached its active
+ *   relayed connection limit.
  * @summary Get the ICE servers for a session
  */
 export const getSessionRtcConfiguration = async (
   sessionId: string,
+  params?: GetSessionRtcConfigurationParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<getSessionRtcConfigurationResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetSessionRtcConfigurationUrl(sessionId), {
+  const res = await (fetchFn ?? fetch)(getGetSessionRtcConfigurationUrl(sessionId, params), {
     ...options,
     method: "GET",
   });

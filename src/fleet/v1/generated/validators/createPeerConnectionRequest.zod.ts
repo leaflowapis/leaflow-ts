@@ -273,12 +273,20 @@ import * as zod from "zod";
 
 export const createPeerConnectionRequestOfferMax = 65536;
 
+export const createPeerConnectionRequestRelayDefault = false;
+
 export const CreatePeerConnectionRequest = zod.strictObject({
   offer: zod
     .string()
     .max(createPeerConnectionRequestOfferMax)
     .describe(
       "The SDP offer (RFC 8866) of the PeerConnection, with the ICE candidates gathered so\nfar; it holds ICE credentials, so never log it",
+    ),
+  relay: zod
+    .boolean()
+    .default(createPeerConnectionRequestRelayDefault)
+    .describe(
+      "When false (default), uses direct STUN-only connectivity and rejects relay ICE\ncandidates. When true, uses a TURN relay and consumes the project's relay allowance.",
     ),
 });
 

@@ -278,6 +278,8 @@ export const createParticipantRequestPermissionsMax = 16;
 
 export const createParticipantRequestOfferMax = 65536;
 
+export const createParticipantRequestRelayDefault = false;
+
 export const CreateParticipantRequest = zod.strictObject({
   public_key: PublicKey,
   client_name: zod
@@ -315,6 +317,12 @@ export const CreateParticipantRequest = zod.strictObject({
     .max(createParticipantRequestOfferMax)
     .describe(
       "The SDP offer (RFC 8866) of the first PeerConnection, with the ICE candidates gathered\nso far; it holds ICE credentials, so never log it",
+    ),
+  relay: zod
+    .boolean()
+    .default(createParticipantRequestRelayDefault)
+    .describe(
+      "When false (default), uses direct STUN-only connectivity and rejects relay ICE\ncandidates. When true, uses a TURN relay and consumes the project's relay allowance.",
     ),
 });
 

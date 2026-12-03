@@ -279,6 +279,8 @@ import { CallMcpToolRequest } from "./validators/callMcpToolRequest.zod.js";
 
 import { CallToolRequest } from "./validators/callToolRequest.zod.js";
 
+import { ChangeSubscriptionRequest } from "./validators/changeSubscriptionRequest.zod.js";
+
 import { CreateDirectoryGroupMemberRequest } from "./validators/createDirectoryGroupMemberRequest.zod.js";
 
 import { CreateDirectoryGroupRequest } from "./validators/createDirectoryGroupRequest.zod.js";
@@ -294,6 +296,8 @@ import { CreatePeerConnectionCandidatesRequest } from "./validators/createPeerCo
 import { CreatePeerConnectionRequest } from "./validators/createPeerConnectionRequest.zod.js";
 
 import { CreateSessionRequest } from "./validators/createSessionRequest.zod.js";
+
+import { CreateSubscriptionRequest } from "./validators/createSubscriptionRequest.zod.js";
 
 import { DenyPrivilegeRequestRequest } from "./validators/denyPrivilegeRequestRequest.zod.js";
 
@@ -326,6 +330,28 @@ import { UpdateMcpServerRequest } from "./validators/updateMcpServerRequest.zod.
 import { UpdatePrivilegeAutoApprovalRequest } from "./validators/updatePrivilegeAutoApprovalRequest.zod.js";
 
 import { WatchTelemetryRequest } from "./validators/watchTelemetryRequest.zod.js";
+
+/**
+ * Starts a Billing checkout to subscribe the current project to an active paid plan.
+ * Requires `fleet:subscription.manage`. Returns 202 with the Checkout Session ID; complete
+ * deferred checkout through Billing (where promotion codes and payment methods are applied).
+ *
+ * Fails with:
+ * - `PLAN_NOT_FOUND` when `plan_id` does not exist;
+ * - `PLAN_NOT_PURCHASABLE` when the plan is the default free plan or inactive;
+ * - `SUBSCRIPTION_ALREADY_ACTIVE` (409) when the project already has a pending, active, or
+ *   suspended subscription.
+ * @summary Subscribe a project to a paid plan
+ */
+export const CreateSubscriptionBody = CreateSubscriptionRequest;
+
+/**
+ * Starts a Billing modification checkout to switch an active subscription to another active
+ * paid plan. Requires `fleet:subscription.manage`. Upgrades (higher rank) default to
+ * `immediate`; downgrades (lower rank) default to `period_end`.
+ * @summary Change the project's paid plan
+ */
+export const ChangeSubscriptionBody = ChangeSubscriptionRequest;
 
 /**
  * Returns the machines of the current project, newest first.
@@ -1743,7 +1769,13 @@ export const TerminateSessionParams = zod.strictObject({
  *
  * Fails with:
  * - `SESSION_CLOSED` when the session has ended;
- * - `SESSION_ACCESS_DENIED` when the caller may not join the session.
+ * - `SESSION_ACCESS_DENIED` when the caller may not join the session;
+ * - `RELAY_DESKTOP_NOT_ALLOWED` when `relay=true` on a graphical session whose plan does not
+ *   permit relayed graphical sessions;
+ * - `RELAY_QUOTA_EXCEEDED` when `relay=true` and the project or account exhausted its relay
+ *   allowance;
+ * - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project reached its active
+ *   relayed connection limit.
  * @summary Get the ICE servers for a session
  */
 export const getSessionRtcConfigurationPathSessionIdMax = 40;
@@ -1756,6 +1788,17 @@ export const GetSessionRtcConfigurationParams = zod.strictObject({
     .min(1)
     .max(getSessionRtcConfigurationPathSessionIdMax)
     .regex(getSessionRtcConfigurationPathSessionIdRegExp),
+});
+
+export const getSessionRtcConfigurationQueryRelayDefault = false;
+
+export const GetSessionRtcConfigurationQueryParams = zod.strictObject({
+  relay: zod
+    .boolean()
+    .default(getSessionRtcConfigurationQueryRelayDefault)
+    .describe(
+      "When false (default), returns STUN-only servers for direct peer-to-peer connectivity.\nWhen true, validates the project's relay allowance and returns TURN relay servers with\n`ice_transport_policy=relay`.",
+    ),
 });
 
 /**

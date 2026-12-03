@@ -1918,6 +1918,11 @@ export interface CreateParticipantRequest {
    * @maxLength 65536
    */
   offer: string;
+  /**
+   * When false (default), uses direct STUN-only connectivity and rejects relay ICE
+   * candidates. When true, uses a TURN relay and consumes the project's relay allowance.
+   */
+  relay?: boolean;
 }
 
 export interface CreatePeerConnectionRequest {
@@ -1927,6 +1932,11 @@ export interface CreatePeerConnectionRequest {
    * @maxLength 65536
    */
   offer: string;
+  /**
+   * When false (default), uses direct STUN-only connectivity and rejects relay ICE
+   * candidates. When true, uses a TURN relay and consumes the project's relay allowance.
+   */
+  relay?: boolean;
 }
 
 export interface CreatePeerConnectionCandidatesRequest {
@@ -1942,6 +1952,331 @@ export interface MigrationStep {
    * @maxLength 262144
    */
   checkpoint: string;
+}
+
+/**
+ * automatic completes checkout with the purchase: the best applicable account discount is applied, and the
+ * order is created with its invoice issued and paid from eligible credit grants and available balance.
+ * Insufficient funds fail the purchase with HTTP 422 BILLING_INSUFFICIENT_FUNDS; no Billing order, charge or
+ * discount redemption is committed.
+ * deferred creates an open Billing Checkout Session and charges nothing, even for a zero total. The customer
+ * completes it through Billing, where a promotion code can be applied, and then pays the issued invoice; a
+ * session not completed by its deadline expires.
+ */
+export type CheckoutMode = (typeof CheckoutMode)[keyof typeof CheckoutMode];
+
+export const CheckoutMode = {
+  automatic: "automatic",
+  deferred: "deferred",
+} as const;
+
+/**
+ * A decimal string, in the currency stated alongside it.
+ *
+ * **The currency is not part of this type.** It is carried by a `currency` field next to the
+ * amount, or by the account the amount belongs to. Reading an amount without that field is
+ * reading a number with no unit.
+ *
+ * It is a string rather than a JSON number because a JSON number is a float in most parsers,
+ * and a float loses precision on the first arithmetic. Nothing on this platform puts an amount
+ * through a float.
+ */
+export type Money = string;
+
+/**
+ * Shared checkout choices for a product purchase. The service may set them or forward its client's
+ * choices unchanged; it does not need to read them, and Billing validates them. Omitting this object or
+ * mode selects automatic checkout. Each purchase creates its own Checkout Session. Promotion codes are supplied
+ * only to Billing. A service may retain a failed creation record when Billing refuses a purchase; no
+ * infrastructure is created for that refusal.
+ */
+export interface CheckoutOptions {
+  mode?: CheckoutMode;
+  /**
+   * Expected invoice total after discounts and tax, before applying credit grants or balance.
+   * A different total fails with BILLING_AMOUNT_CHANGED without charging or reserving a discount.
+   * Accepted only in automatic mode; with deferred it is refused with HTTP 400. For deferred
+   * checkout, give the expected amount when completing it through Billing.
+   */
+  expected_amount?: Money & string;
+  /**
+   * Where the client goes after the customer finishes a deferred checkout. Any absolute URI with a
+   * scheme, including mobile and desktop application schemes. Billing stores it without checking the
+   * target; each client validates its own.
+   * @maxLength 2048
+   */
+  return_url?: string;
+  /**
+   * Turns on automatic renewal of every subscription with licensed items that the purchase opens. Off
+   * when omitted. It must be the customer's own choice. For a free trial, it converts the trial to paid
+   * when the trial ends.
+   */
+  auto_renew?: boolean;
+  /**
+   * A free trial grant of the paying billing account that the customer chose to use. The first new
+   * subscription of the purchase whose lines are all of plans the grant's offer lists, within each plan's
+   * max_quantity, and that has a licensed line and no trial of its own, opens with the offer's free trial. Accepted only in automatic mode; with deferred it is refused with
+   * HTTP 400, and the grant is chosen when completing the checkout through Billing. Refused with
+   * BILLING_TRIAL_GRANT_INAPPLICABLE when no subscription qualifies or the grant cannot be used now.
+   */
+  trial_grant_id?: string;
+}
+
+/**
+ * Capability switches and quota limits enforced for a Fleet plan. Null limits mean unlimited.
+ */
+export interface PlanQuotas {
+  /**
+   * Maximum machines in a project; null means unlimited.
+   * @minimum 1
+   * @nullable
+   */
+  max_machines: number | null;
+  /**
+   * Maximum machine groups in a project; null means unlimited.
+   * @minimum 1
+   * @nullable
+   */
+  max_machine_groups: number | null;
+  /**
+   * Maximum concurrent participants in a single session.
+   * @minimum 1
+   */
+  max_participants_per_session: number;
+  /**
+   * Maximum concurrent open sessions per user on one machine.
+   * @minimum 1
+   */
+  max_sessions_per_account: number;
+  /**
+   * Maximum directory groups in a project; null means unlimited.
+   * @minimum 1
+   * @nullable
+   */
+  max_directory_groups: number | null;
+  /** Whether loopback port forwarding and Unix socket direct dial (used by web IDE and port preview) are allowed. */
+  port_forward_allowed: boolean;
+  /** Whether creating unattended machine registration tokens through the tenant API is allowed. */
+  unattended_registration_allowed: boolean;
+  /** Whether AI automatic privilege review mode is allowed on project machines. */
+  automatic_privilege_review_allowed: boolean;
+  /**
+   * Monthly TURN relay allowance in minutes; 0 disables relay, null means unlimited.
+   * @minimum 0
+   * @nullable
+   */
+  relay_minutes_per_month: number | null;
+  /**
+   * Maximum duration in minutes of a single relayed connection; null means unlimited per connection.
+   * @minimum 1
+   * @nullable
+   */
+  relay_max_session_minutes: number | null;
+  /**
+   * Maximum concurrent relayed connections in a project; 0 means unlimited.
+   * @minimum 0
+   */
+  max_concurrent_relay_sessions: number;
+  /** Whether file transfer and browsing are allowed over relayed connections. */
+  relay_files_allowed: boolean;
+  /**
+   * Maximum size in bytes of a single regular file transferred over a relayed connection; null means unlimited.
+   * @minimum 1
+   * @nullable
+   */
+  relay_max_file_size_bytes: number | null;
+  /** Whether graphical desktop or seamless sessions are allowed over relayed connections. */
+  relay_desktop_allowed: boolean;
+  /** Whether port forwarding is allowed over relayed connections (also requires `port_forward_allowed`). */
+  relay_ports_allowed: boolean;
+  /**
+   * Sustained graphical bitrate cap in kbps over relayed connections; null means uncapped.
+   * @minimum 1
+   * @nullable
+   */
+  relay_desktop_max_bitrate_kbps: number | null;
+  /**
+   * Maximum graphical frame rate over relayed connections; null means uncapped.
+   * @minimum 1
+   * @nullable
+   */
+  relay_desktop_max_fps: number | null;
+  /**
+   * Number of days machine events, privilege requests, and registrations are retained.
+   * @minimum 1
+   */
+  retention_days: number;
+}
+
+/**
+ * A Fleet plan tier. Prices and currencies are managed exclusively in Billing; query Billing
+ * using `billing_plan_id` (and optional `billing_price_ids`).
+ */
+export interface PlanResource {
+  id: string;
+  lookup_key: string;
+  name: string;
+  description: string;
+  rank: number;
+  is_default: boolean;
+  /**
+   * Billing Plan ID for paid plans; null for the default free plan.
+   * @nullable
+   */
+  billing_plan_id: string | null;
+  /** Optional curated Billing Price IDs associated with this plan; when empty, query Billing for all active prices of `billing_plan_id`. */
+  billing_price_ids: string[];
+  /**
+   * Optional Billing Feature lookup key mapped to this plan; null when unmapped.
+   * @nullable
+   */
+  billing_feature_key: string | null;
+  quotas: PlanQuotas;
+}
+
+export interface PlanList {
+  items: PlanResource[];
+}
+
+export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
+
+export const SubscriptionStatus = {
+  free: "free",
+  pending: "pending",
+  active: "active",
+  suspended: "suspended",
+  failed: "failed",
+  ended: "ended",
+} as const;
+
+export type SubscriptionEntitlementSource =
+  (typeof SubscriptionEntitlementSource)[keyof typeof SubscriptionEntitlementSource];
+
+export const SubscriptionEntitlementSource = {
+  default: "default",
+  subscription: "subscription",
+  grant: "grant",
+} as const;
+
+/**
+ * @nullable
+ */
+export type SubscriptionFailureReason =
+  | (typeof SubscriptionFailureReason)[keyof typeof SubscriptionFailureReason]
+  | null;
+
+export const SubscriptionFailureReason = {
+  checkout_expired: "checkout_expired",
+  order_declined: "order_declined",
+  order_canceled: "order_canceled",
+  order_expired: "order_expired",
+} as const;
+
+export type PlanChangeEffective = (typeof PlanChangeEffective)[keyof typeof PlanChangeEffective];
+
+export const PlanChangeEffective = {
+  immediate: "immediate",
+  period_end: "period_end",
+} as const;
+
+export interface PendingSubscriptionChange {
+  plan_id: string;
+  checkout_session_id: string;
+  /** @nullable */
+  order_id: string | null;
+  effective: PlanChangeEffective;
+}
+
+export interface ProjectUsage {
+  /** @minimum 0 */
+  machines_used: number;
+  /** @minimum 0 */
+  machine_groups_used: number;
+  /** @minimum 0 */
+  directory_groups_used: number;
+  /** @minimum 0 */
+  relay_used_seconds: number;
+  /**
+   * Monthly relay limit in seconds for the effective plan; null means unlimited.
+   * @minimum 0
+   * @nullable
+   */
+  relay_limit_seconds: number | null;
+  /** Start of the next UTC month when monthly relay usage resets. */
+  relay_reset_at: string;
+  /** @minimum 0 */
+  active_relay_sessions: number;
+  /**
+   * Calling user's monthly free-tier relay usage across all free projects in seconds; null when the project is on a paid plan.
+   * @minimum 0
+   * @nullable
+   */
+  user_free_relay_used_seconds: number | null;
+}
+
+export interface ProjectSubscriptionResource {
+  status: SubscriptionStatus;
+  entitlement_source: SubscriptionEntitlementSource;
+  plan: PlanResource;
+  /** @nullable */
+  subscribed_plan_id: string | null;
+  /** @nullable */
+  billing_plan_id: string | null;
+  /** @nullable */
+  subscription_id: string | null;
+  /** @nullable */
+  checkout_session_id: string | null;
+  /** @nullable */
+  order_id: string | null;
+  failure_reason: SubscriptionFailureReason | null;
+  /** @nullable */
+  activated_at: string | null;
+  /** @nullable */
+  ended_at: string | null;
+  /** @nullable */
+  current_period_end: string | null;
+  /** @nullable */
+  effective_until: string | null;
+  pending_change?: PendingSubscriptionChange;
+  usage: ProjectUsage;
+}
+
+export type SubscriptionBillingInterval =
+  (typeof SubscriptionBillingInterval)[keyof typeof SubscriptionBillingInterval];
+
+export const SubscriptionBillingInterval = {
+  month: "month",
+  year: "year",
+} as const;
+
+export interface CreateSubscriptionRequest {
+  /** Fleet plan ID from `list-plans`. */
+  plan_id: string;
+  /** Optional Billing Price ID chosen for the plan; when omitted, `interval` and `interval_count` select the active recurring price in the billing account currency. */
+  price_id?: string;
+  interval?: SubscriptionBillingInterval;
+  /** @minimum 1 */
+  interval_count?: number;
+  checkout?: CheckoutOptions;
+}
+
+export interface ChangeSubscriptionRequest {
+  /** Target Fleet plan ID from `list-plans`. */
+  plan_id: string;
+  /** Optional Billing Price ID for the target plan. */
+  price_id?: string;
+  interval?: SubscriptionBillingInterval;
+  /** @minimum 1 */
+  interval_count?: number;
+  effective?: PlanChangeEffective;
+  checkout?: CheckoutOptions;
+}
+
+export interface SubscriptionCheckoutResponse {
+  subscription: ProjectSubscriptionResource;
+  checkout_session_id: string;
+  /** @nullable */
+  order_id: string | null;
 }
 
 /**
@@ -2317,6 +2652,15 @@ export type ListSessionsParams = {
    * Include closed sessions; defaults to false
    */
   include_closed?: boolean;
+};
+
+export type GetSessionRtcConfigurationParams = {
+  /**
+   * When false (default), returns STUN-only servers for direct peer-to-peer connectivity.
+   * When true, validates the project's relay allowance and returns TURN relay servers with
+   * `ice_transport_policy=relay`.
+   */
+  relay?: boolean;
 };
 
 export type GetPeerConnectionParams = {
