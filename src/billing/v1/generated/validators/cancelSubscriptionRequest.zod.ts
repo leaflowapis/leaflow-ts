@@ -20,11 +20,11 @@ export const CancelSubscriptionRequest = zod.strictObject({
     .datetime({ offset: true })
     .optional()
     .describe(
-      "For immediate cancellation, the preview's `proration_date`, the whole second the refund is computed as of. Now when omitted.",
+      "For immediate cancellation, the `immediate` option's `proration_date`, the whole second the refund is computed as of. Now when omitted.",
     ),
   expected_refundable_amount: Money.and(
     zod.string().regex(cancelSubscriptionRequestExpectedRefundableAmountTwoRegExp),
-  ).describe("The preview's `refundable_amount`, including an explicit zero."),
+  ).describe("The selected option's `refund.refundable_amount`, including an explicit zero."),
   reason: zod.string().max(cancelSubscriptionRequestReasonMax).optional(),
 });
 

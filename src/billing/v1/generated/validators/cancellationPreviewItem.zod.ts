@@ -6,7 +6,7 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
-import { Money } from "./money.zod.js";
+import { CancellationPolicy } from "./cancellationPolicy.zod.js";
 import { NamedIdentity } from "./namedIdentity.zod.js";
 import { PriceType } from "./priceType.zod.js";
 import { UsageType } from "./usageType.zod.js";
@@ -30,15 +30,21 @@ export const CancellationPreviewItem = zod
       .describe(
         "Whether the item's subscription renews automatically now. Creating a cancellation of every continuing item of the subscription turns it off; withdrawing it turns it back on for a subscription with only metered items but not for one with licensed items.",
       ),
-    unused_amount: Money,
-    short_rate_surcharge_amount: Money,
-    refundable_amount: Money,
-    refund_amount: Money,
-    credit_amount: Money,
-    tax_amount: Money,
-    forfeited_amount: Money,
+    cancellation_policy: CancellationPolicy.optional(),
+    current_term_end: zod.iso
+      .datetime({ offset: true })
+      .optional()
+      .describe(
+        "End of the item's subscription's current paid or trial period. Absent for items without a paid term.",
+      ),
+    trial_end: zod.iso
+      .datetime({ offset: true })
+      .optional()
+      .describe(
+        "End of the active free trial while the item's subscription is trialing; absent otherwise.",
+      ),
   })
-  .describe("One subscription item of the previewed cancellation.");
+  .describe("Shared details of one subscription item in the previewed cancellation.");
 
 export type CancellationPreviewItem = zod.input<typeof CancellationPreviewItem>;
 export type CancellationPreviewItemOutput = zod.output<typeof CancellationPreviewItem>;

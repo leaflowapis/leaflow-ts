@@ -47,53 +47,39 @@ export interface CancellationItemInput {
 }
 
 /**
- * When subscriptions end. immediate ends them now and refunds the unused value under their refund terms; period_end
- * ends them at the end of their paid period. The cancellation terms fixed when a subscription was bought decide which
- * modes it allows: a prepaid one whose terms allow only the end of its paid period ends only then. Pay-as-you-go
- * items have no paid period: they end only immediately on their own, and at the end of the paid period when canceled
- * together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
- * BILLING_CANCELLATION_MODE_FIXED.
- */
-export type CancellationMode = (typeof CancellationMode)[keyof typeof CancellationMode];
-
-export const CancellationMode = {
-  immediate: "immediate",
-  period_end: "period_end",
-} as const;
-
-/**
- * What ending these items together would return, for one mode; preview `immediate` and `period_end` separately to compare. Refused with 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`) or the item has a paid change waiting to switch (`meta.order_id`).
+ * Subscription items to preview ending together across both `immediate` and `period_end` modes. Refused with 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`) or the item has a paid change waiting to switch (`meta.order_id`).
  */
 export interface CancellationPreviewRequest {
-  /**
-   * A billing account you own that currently pays for every item.
-   * @minimum 1
-   */
-  billing_account_id: number;
   /**
    * The items to end together, all of one service, including every item released with a resource.
    * @minItems 1
    * @maxItems 50
    */
   items: CancellationItemInput[];
-  mode: CancellationMode;
 }
 
 /**
- * A decimal string, in the currency stated alongside it.
+ * Why a cancellation mode cannot be created for these items right now:
  *
- * **The currency is not part of this type.** It is carried by a `currency` field next to the
- * amount, or by the account the amount belongs to. Reading an amount without that field is
- * reading a number with no unit.
- *
- * It is a string rather than a JSON number because a JSON number is a float in most parsers,
- * and a float loses precision on the first arithmetic. Nothing on this platform puts an amount
- * through a float.
+ * - `period_end_only`: (`immediate`) a licensed item's agreed cancellation terms allow only `period_end` while its paid period remains.
+ * - `refund_quota_exceeded`: (`immediate`) `refund_quota_cost` exceeds `refund_quota.remaining`; `proration_date`, `refund_quota_cost` and `refund` are still returned.
+ * - `no_paid_term`: (`period_end`) none of the items is licensed, so there is no paid period to wait for.
+ * - `term_ended`: (`period_end`) a licensed item's current paid period has already ended.
+ * - `schedules_differ`: (`period_end`) the licensed items' current paid periods end at different times.
  */
-export type Money = string;
+export type CancellationModeUnavailableReason =
+  (typeof CancellationModeUnavailableReason)[keyof typeof CancellationModeUnavailableReason];
+
+export const CancellationModeUnavailableReason = {
+  period_end_only: "period_end_only",
+  refund_quota_exceeded: "refund_quota_exceeded",
+  no_paid_term: "no_paid_term",
+  term_ended: "term_ended",
+  schedules_differ: "schedules_differ",
+} as const;
 
 /**
- * How many subscriptions the billing account may end early with a refund in the current UTC calendar month, and what the previewed cancellation would cost of it.
+ * How many subscriptions the billing account may end early with a refund in the current UTC calendar month, before the previewed cancellation. Absent when refunds are not limited; each option carries its own `refund_quota_cost`.
  */
 export interface RefundQuota {
   /**
@@ -111,11 +97,6 @@ export interface RefundQuota {
    * @minimum 0
    */
   remaining: number;
-  /**
-   * What creating the previewed cancellation would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded; creating it is refused when greater than `remaining`.
-   * @minimum 0
-   */
-  cost: number;
   /** When the next month begins and `used` starts again from zero. */
   reset_at: string;
 }
@@ -158,7 +139,7 @@ export const UsageType = {
 } as const;
 
 /**
- * One subscription item of the previewed cancellation.
+ * Shared details of one subscription item in the previewed cancellation.
  */
 export interface CancellationPreviewItem {
   subscription_item_id: string;
@@ -172,6 +153,46 @@ export interface CancellationPreviewItem {
   usage_type: UsageType;
   /** Whether the item's subscription renews automatically now. Creating a cancellation of every continuing item of the subscription turns it off; withdrawing it turns it back on for a subscription with only metered items but not for one with licensed items. */
   auto_renew: boolean;
+  cancellation_policy?: CancellationPolicy;
+  /** End of the item's subscription's current paid or trial period. Absent for items without a paid term. */
+  current_term_end?: string;
+  /** End of the active free trial while the item's subscription is trialing; absent otherwise. */
+  trial_end?: string;
+}
+
+/**
+ * When subscriptions end. immediate ends them now and refunds the unused value under their refund terms; period_end
+ * ends them at the end of their paid period. The cancellation terms fixed when a subscription was bought decide which
+ * modes it allows: a prepaid one whose terms allow only the end of its paid period ends only then. Pay-as-you-go
+ * items have no paid period: they end only immediately on their own, and at the end of the paid period when canceled
+ * together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
+ * BILLING_CANCELLATION_MODE_FIXED.
+ */
+export type CancellationMode = (typeof CancellationMode)[keyof typeof CancellationMode];
+
+export const CancellationMode = {
+  immediate: "immediate",
+  period_end: "period_end",
+} as const;
+
+/**
+ * A decimal string, in the currency stated alongside it.
+ *
+ * **The currency is not part of this type.** It is carried by a `currency` field next to the
+ * amount, or by the account the amount belongs to. Reading an amount without that field is
+ * reading a number with no unit.
+ *
+ * It is a string rather than a JSON number because a JSON number is a float in most parsers,
+ * and a float loses precision on the first arithmetic. Nothing on this platform puts an amount
+ * through a float.
+ */
+export type Money = string;
+
+/**
+ * Refund amounts for one subscription item under a cancellation option.
+ */
+export interface CancellationPreviewRefundItem {
+  subscription_item_id: string;
   unused_amount: Money;
   short_rate_surcharge_amount: Money;
   refundable_amount: Money;
@@ -182,8 +203,7 @@ export interface CancellationPreviewItem {
 }
 
 /**
- * What the cancellation would return, per item and in total, as of now. Give `proration_date` and
- * `refundable_amount` when creating the cancellation.
+ * Total and per-item refund amounts for a cancellation option.
  *
  * - `unused_amount`: before tax, the amount paid for the current periods in proportion to the time remaining.
  * - `short_rate_surcharge_amount`: before tax, the part of `forfeited_amount` due to the short rate of the
@@ -194,18 +214,10 @@ export interface CancellationPreviewItem {
  * - `credit_amount`: the part restored to the credit grants that paid.
  * - `tax_amount`: the tax included in `refundable_amount`.
  * - `forfeited_amount`: before tax, the part of `unused_amount` the refund terms do not return.
- * - `refund_quota`: the billing account's monthly refund quota and what this cancellation would cost of it;
- *   absent when refunds are not limited.
  *
  * Metered and one-time items show zero; their usage until release is charged as usual.
  */
-export interface CancellationPreview {
-  mode: CancellationMode;
-  /** For `period_end`, the release time if created now, resolved from the current terms. Creating the cancellation fixes its release time; later term changes do not move it. */
-  scheduled_at?: string;
-  /** For `immediate`, the second the refund is computed as of. Give it when creating the cancellation. */
-  proration_date?: string;
-  currency: string;
+export interface CancellationPreviewRefund {
   unused_amount: Money;
   short_rate_surcharge_amount: Money;
   refundable_amount: Money;
@@ -213,8 +225,46 @@ export interface CancellationPreview {
   credit_amount: Money;
   tax_amount: Money;
   forfeited_amount: Money;
+  /** Per-item refund amounts, in the same order as `CancellationPreview.items`. */
+  items: CancellationPreviewRefundItem[];
+}
+
+/**
+ * Evaluation of one cancellation mode for the previewed items. When `available` is true, `unavailable_reason` is
+ * absent and `refund` is present. When `available` is false, `unavailable_reason` explains why; `refund` is
+ * present only when `unavailable_reason` is `refund_quota_exceeded`.
+ */
+export interface CancellationPreviewOption {
+  mode: CancellationMode;
+  /** Whether creating a cancellation with this mode is currently allowed. */
+  available: boolean;
+  unavailable_reason?: CancellationModeUnavailableReason;
+  /** For `period_end`, the release time if created now, resolved from the current terms. Present when `refund` is returned. Creating the cancellation fixes its release time; later term changes do not move it. */
+  scheduled_at?: string;
+  /** For `immediate`, the second the refund is computed as of. Present when `refund` is returned; pass it when creating an available `immediate` cancellation. */
+  proration_date?: string;
+  /**
+   * How much of the monthly refund quota creating this option would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded. Present when `refund_quota` is present and `refund` is returned.
+   * @minimum 0
+   */
+  refund_quota_cost?: number;
+  refund?: CancellationPreviewRefund;
+}
+
+/**
+ * Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating
+ * the cancellation with an available option, pass its `mode`, its `refund.refundable_amount` as
+ * `expected_refundable_amount`, and for `immediate` its `proration_date`.
+ */
+export interface CancellationPreview {
+  /** The billing account that currently pays for these items and whose monthly refund quota applies. */
+  billing_account_id: number;
+  currency: string;
   refund_quota?: RefundQuota;
+  /** Shared details of each subscription item in the previewed set, in request order. */
   items: CancellationPreviewItem[];
+  /** Both cancellation modes evaluated against the same snapshot, always ordered `immediate` then `period_end`. */
+  options: CancellationPreviewOption[];
 }
 
 export interface CancellationCreate {
@@ -225,9 +275,9 @@ export interface CancellationCreate {
    */
   items: CancellationItemInput[];
   mode: CancellationMode;
-  /** For `immediate`, the preview's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted. */
+  /** For `immediate`, the `immediate` option's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted. */
   proration_date?: string;
-  /** The preview's `refundable_amount`; the cancellation is refused when the refund differs. */
+  /** The selected option's `refund.refundable_amount`; the cancellation is refused when the refund differs. */
   expected_refundable_amount: Money & string;
   /**
    * A note from the account holder, kept with the cancellation.
@@ -4065,9 +4115,9 @@ export interface InvoiceCollection {
 
 export interface CancelSubscriptionRequest {
   mode: CancellationMode;
-  /** For immediate cancellation, the preview's `proration_date`, the whole second the refund is computed as of. Now when omitted. */
+  /** For immediate cancellation, the `immediate` option's `proration_date`, the whole second the refund is computed as of. Now when omitted. */
   proration_date?: string;
-  /** The preview's `refundable_amount`, including an explicit zero. */
+  /** The selected option's `refund.refundable_amount`, including an explicit zero. */
   expected_refundable_amount: Money & string;
   /** @maxLength 1024 */
   reason?: string;

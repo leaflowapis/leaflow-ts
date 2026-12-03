@@ -11,8 +11,6 @@ export const refundQuotaUsedMin = 0;
 
 export const refundQuotaRemainingMin = 0;
 
-export const refundQuotaCostMin = 0;
-
 export const RefundQuota = zod
   .strictObject({
     limit: zod.int().min(1).describe("The quota for the month."),
@@ -26,18 +24,12 @@ export const RefundQuota = zod
       .describe(
         "Left this month before the previewed cancellation; `limit` minus `used`, never below zero.",
       ),
-    cost: zod
-      .int()
-      .min(refundQuotaCostMin)
-      .describe(
-        "What creating the previewed cancellation would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded; creating it is refused when greater than `remaining`.",
-      ),
     reset_at: zod.iso
       .datetime({ offset: true })
       .describe("When the next month begins and `used` starts again from zero."),
   })
   .describe(
-    "How many subscriptions the billing account may end early with a refund in the current UTC calendar month, and what the previewed cancellation would cost of it.",
+    "How many subscriptions the billing account may end early with a refund in the current UTC calendar month, before the previewed cancellation. Absent when refunds are not limited; each option carries its own `refund_quota_cost`.",
   );
 
 export type RefundQuota = zod.input<typeof RefundQuota>;

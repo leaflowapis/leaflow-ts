@@ -6,39 +6,30 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
-import { CancellationMode } from "./cancellationMode.zod.js";
 import { CancellationPreviewItem } from "./cancellationPreviewItem.zod.js";
-import { Money } from "./money.zod.js";
+import { CancellationPreviewOption } from "./cancellationPreviewOption.zod.js";
 import { RefundQuota } from "./refundQuota.zod.js";
 
 export const CancellationPreview = zod
   .strictObject({
-    mode: CancellationMode,
-    scheduled_at: zod.iso
-      .datetime({ offset: true })
-      .optional()
+    billing_account_id: zod
+      .int()
       .describe(
-        "For `period_end`, the release time if created now, resolved from the current terms. Creating the cancellation fixes its release time; later term changes do not move it.",
-      ),
-    proration_date: zod.iso
-      .datetime({ offset: true })
-      .optional()
-      .describe(
-        "For `immediate`, the second the refund is computed as of. Give it when creating the cancellation.",
+        "The billing account that currently pays for these items and whose monthly refund quota applies.",
       ),
     currency: zod.string(),
-    unused_amount: Money,
-    short_rate_surcharge_amount: Money,
-    refundable_amount: Money,
-    refund_amount: Money,
-    credit_amount: Money,
-    tax_amount: Money,
-    forfeited_amount: Money,
     refund_quota: RefundQuota.optional(),
-    items: zod.array(CancellationPreviewItem),
+    items: zod
+      .array(CancellationPreviewItem)
+      .describe("Shared details of each subscription item in the previewed set, in request order."),
+    options: zod
+      .array(CancellationPreviewOption)
+      .describe(
+        "Both cancellation modes evaluated against the same snapshot, always ordered `immediate` then `period_end`.",
+      ),
   })
   .describe(
-    "What the cancellation would return, per item and in total, as of now. Give `proration_date` and\n`refundable_amount` when creating the cancellation.\n\n- `unused_amount`: before tax, the amount paid for the current periods in proportion to the time remaining.\n- `short_rate_surcharge_amount`: before tax, the part of `forfeited_amount` due to the short rate of the\n  refund policy.\n- `refundable_amount`: what is returned the way it was paid, tax included; `refund_amount` plus\n  `credit_amount`.\n- `refund_amount`: the part returned to the balance or the payment method.\n- `credit_amount`: the part restored to the credit grants that paid.\n- `tax_amount`: the tax included in `refundable_amount`.\n- `forfeited_amount`: before tax, the part of `unused_amount` the refund terms do not return.\n- `refund_quota`: the billing account's monthly refund quota and what this cancellation would cost of it;\n  absent when refunds are not limited.\n\nMetered and one-time items show zero; their usage until release is charged as usual.",
+    "Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating\nthe cancellation with an available option, pass its `mode`, its `refund.refundable_amount` as\n`expected_refundable_amount`, and for `immediate` its `proration_date`.",
   );
 
 export type CancellationPreview = zod.input<typeof CancellationPreview>;

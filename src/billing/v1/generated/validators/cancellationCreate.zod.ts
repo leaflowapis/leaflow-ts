@@ -28,12 +28,12 @@ export const CancellationCreate = zod.strictObject({
     .datetime({ offset: true })
     .optional()
     .describe(
-      "For `immediate`, the preview's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted.",
+      "For `immediate`, the `immediate` option's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted.",
     ),
   expected_refundable_amount: Money.and(
     zod.string().regex(cancellationCreateExpectedRefundableAmountTwoRegExp),
   ).describe(
-    "The preview's `refundable_amount`; the cancellation is refused when the refund differs.",
+    "The selected option's `refund.refundable_amount`; the cancellation is refused when the refund differs.",
   ),
   reason: zod
     .string()
