@@ -85,7 +85,20 @@
  *   printers and privilege approvals;
  * - `leaflow.fleet.controlplane.desktop.v1`: sessions with a graphical backend;
  * - `leaflow.fleet.controlplane.tool.v1`: live session tools. Builtin `computer.*` tools are exposed only while
- *   the virtual desktop capability is actually available; MCP is a separate source.
+ *   the virtual desktop capability is actually available; MCP is a separate source;
+ * - `leaflow.fleet.controlplane.telemetry.v1`: demand-driven live resource telemetry (CPU, load,
+ *   memory, swap, disk, network throughput, socket/process counts, latency, and optional
+ *   temperature/GPU readings).
+ *
+ * ## Live telemetry
+ *
+ * Live resource telemetry is demand-driven and ephemeral: machines sample nothing while nobody is
+ * watching, and samples are not persisted historically. A client subscribes to the project-scoped
+ * EventBus event `leaflow.fleet.machine.telemetry` and renews a short watch lease with
+ * `POST /api/v1/telemetry:watch` (for all machines in the project or a chosen subset) while the
+ * monitoring view is visible. Static hardware specifications reported on connect are exposed on
+ * `MachineResource.hardware`, and the inferred ISO 3166-1 alpha-2 region code is exposed on
+ * `MachineResource.country_code`.
  *
  * A graphical backend does not require a full desktop environment. When the machine reports
  * graphical capability available, terminal logins and commands prepare or reuse the account's
@@ -371,6 +384,33 @@ export interface MachineFeature {
   details: string[];
 }
 
+export interface MachineGpu {
+  /** @maxLength 128 */
+  name: string;
+  /** @minimum 0 */
+  memory_total_bytes: number;
+}
+
+export interface MachineHardware {
+  /** @maxLength 255 */
+  cpu_model: string;
+  /** @minimum 0 */
+  cpu_cores: number;
+  /** @minimum 0 */
+  cpu_physical_cores?: number;
+  /** @minimum 0 */
+  memory_total_bytes: number;
+  /** @minimum 0 */
+  swap_total_bytes: number;
+  /** @minimum 0 */
+  disk_total_bytes: number;
+  /** @maxLength 64 */
+  virtualization: string;
+  /** @maxItems 16 */
+  gpus: MachineGpu[];
+  booted_at?: string;
+}
+
 export interface MachineResource {
   id: string;
   /** @maxLength 128 */
@@ -397,9 +437,53 @@ export interface MachineResource {
   directory_synced: boolean;
   /** The machine groups this machine belongs to; empty when ungrouped */
   machine_group_ids: string[];
+  /**
+   * Inferred ISO 3166-1 alpha-2 country code of the machine's connection address; omitted when unknown
+   * @pattern ^[A-Z]{2}$
+   */
+  country_code?: string;
+  /** Static hardware inventory last reported by the machine; omitted when unreported */
+  hardware?: MachineHardware;
   /** When the machine was added to the project */
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * Metric detail level requested for watched telemetry samples
+ */
+export type TelemetryDetailLevel = (typeof TelemetryDetailLevel)[keyof typeof TelemetryDetailLevel];
+
+export const TelemetryDetailLevel = {
+  summary: "summary",
+  full: "full",
+} as const;
+
+export interface WatchTelemetryRequest {
+  /**
+   * Optional subset of machine IDs in the current project to watch; omitted or empty watches all machines in the project
+   * @maxItems 200
+   */
+  machine_ids?: string[];
+  /**
+   * Desired sampling interval in milliseconds; defaults to 2000
+   * @minimum 1000
+   * @maximum 60000
+   */
+  interval_ms?: number;
+  /** Desired metric detail level; "summary" omits hardware temperature sensors and GPU telemetry for lower overhead, "full" includes them. Defaults to "full". */
+  detail_level?: TelemetryDetailLevel;
+}
+
+export interface WatchTelemetryResponse {
+  /**
+   * Effective sampling interval in milliseconds
+   * @minimum 1000
+   * @maximum 60000
+   */
+  interval_ms: number;
+  /** When the watch lease expires unless renewed (RFC3339 UTC) */
+  lease_expires_at: string;
 }
 
 /**
@@ -512,6 +596,39 @@ export interface MachineList {
   page: number;
   /** @minimum 1 */
   page_size: number;
+}
+
+export interface MachineSummary {
+  /**
+   * Total number of matching machines
+   * @minimum 0
+   */
+  total_count: number;
+  /**
+   * Number of matching machines currently online
+   * @minimum 0
+   */
+  online_count: number;
+  /**
+   * Number of matching machines currently offline
+   * @minimum 0
+   */
+  offline_count: number;
+  /**
+   * Number of matching machines not assigned to any machine group
+   * @minimum 0
+   */
+  ungrouped_count: number;
+  /**
+   * Sum of reported logical CPU cores across matching machines
+   * @minimum 0
+   */
+  total_cpu_cores: number;
+  /**
+   * Sum of reported total physical memory in bytes across matching machines
+   * @minimum 0
+   */
+  total_memory_bytes: number;
 }
 
 /**
@@ -1873,6 +1990,32 @@ export type ListMachinesParams = {
   machine_group_id?: string;
   /**
    * When true, return only machines that do not belong to any machine group; cannot be combined with `machine_group_id`
+   */
+  ungrouped?: boolean;
+  /**
+   * Return only currently online (`true`) or offline (`false`) machines
+   */
+  online?: boolean;
+  /**
+   * Return only machines matching these IDs
+   * @minItems 1
+   * @maxItems 200
+   */
+  ids?: string[];
+};
+
+export type GetMachineSummaryParams = {
+  /**
+   * Match the machine name or host name, case-insensitively
+   * @maxLength 128
+   */
+  keyword?: string;
+  /**
+   * Include only machines belonging to this machine group; cannot be combined with `ungrouped=true`
+   */
+  machine_group_id?: string;
+  /**
+   * When true, include only machines that do not belong to any machine group; cannot be combined with `machine_group_id`
    */
   ungrouped?: boolean;
 };

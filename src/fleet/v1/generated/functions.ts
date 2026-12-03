@@ -85,7 +85,20 @@
  *   printers and privilege approvals;
  * - `leaflow.fleet.controlplane.desktop.v1`: sessions with a graphical backend;
  * - `leaflow.fleet.controlplane.tool.v1`: live session tools. Builtin `computer.*` tools are exposed only while
- *   the virtual desktop capability is actually available; MCP is a separate source.
+ *   the virtual desktop capability is actually available; MCP is a separate source;
+ * - `leaflow.fleet.controlplane.telemetry.v1`: demand-driven live resource telemetry (CPU, load,
+ *   memory, swap, disk, network throughput, socket/process counts, latency, and optional
+ *   temperature/GPU readings).
+ *
+ * ## Live telemetry
+ *
+ * Live resource telemetry is demand-driven and ephemeral: machines sample nothing while nobody is
+ * watching, and samples are not persisted historically. A client subscribes to the project-scoped
+ * EventBus event `leaflow.fleet.machine.telemetry` and renews a short watch lease with
+ * `POST /api/v1/telemetry:watch` (for all machines in the project or a chosen subset) while the
+ * monitoring view is visible. Static hardware specifications reported on connect are exposed on
+ * `MachineResource.hardware`, and the inferred ISO 3166-1 alpha-2 region code is exposed on
+ * `MachineResource.country_code`.
  *
  * A graphical backend does not require a full desktop environment. When the machine reports
  * graphical capability available, terminal logins and commands prepare or reuse the account's
@@ -285,6 +298,7 @@ import type {
   Error,
   FindEnrollmentByPairingCodeParams,
   FindEnrollmentResponse,
+  GetMachineSummaryParams,
   GetPeerConnectionParams,
   ListDirectoryAccountsParams,
   ListDirectoryGroupMembersParams,
@@ -311,6 +325,7 @@ import type {
   MachineRegistrationList,
   MachineRegistrationResource,
   MachineResource,
+  MachineSummary,
   McpConfigurationFile,
   McpConfigurationResource,
   MigrationStep,
@@ -344,6 +359,8 @@ import type {
   UpdateMcpServerRequest,
   UpdateMcpServerResponse,
   UpdatePrivilegeAutoApprovalRequest,
+  WatchTelemetryRequest,
+  WatchTelemetryResponse,
 } from "./models.js";
 
 export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
@@ -442,6 +459,64 @@ export const listMachines = async (
     {},
   )) as listMachinesResponse["data"];
   return { data, status: res.status, headers: res.headers } as listMachinesResponse;
+};
+
+export type getMachineSummaryResponse200 = {
+  data: MachineSummary;
+  status: 200;
+};
+
+export type getMachineSummaryResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getMachineSummaryResponseSuccess = getMachineSummaryResponse200 & {
+  headers: Headers;
+};
+export type getMachineSummaryResponseError = getMachineSummaryResponseDefault & {
+  headers: Headers;
+};
+
+export type getMachineSummaryResponse =
+  | getMachineSummaryResponseSuccess
+  | getMachineSummaryResponseError;
+
+export const getGetMachineSummaryUrl = (params?: GetMachineSummaryParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/machines:summary?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/machines:summary`;
+};
+
+/**
+ * Returns aggregate machine counts and reported static hardware capacity for the current project or a filtered subset.
+ * @summary Summarize project machines
+ */
+export const getMachineSummary = async (
+  params?: GetMachineSummaryParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getMachineSummaryResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetMachineSummaryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: getMachineSummaryResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getMachineSummaryResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getMachineSummaryResponse;
 };
 
 export type getMachineResponse200 = {
@@ -1174,6 +1249,78 @@ export const removeMachineGroupMember = async (
     undefined,
   )) as removeMachineGroupMemberResponse["data"];
   return { data, status: res.status, headers: res.headers } as removeMachineGroupMemberResponse;
+};
+
+export type watchTelemetryResponse200 = {
+  data: WatchTelemetryResponse;
+  status: 200;
+};
+
+export type watchTelemetryResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type watchTelemetryResponseSuccess = watchTelemetryResponse200 & {
+  headers: Headers;
+};
+export type watchTelemetryResponseError = watchTelemetryResponseDefault & {
+  headers: Headers;
+};
+
+export type watchTelemetryResponse = watchTelemetryResponseSuccess | watchTelemetryResponseError;
+
+export const getWatchTelemetryUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/telemetry:watch`;
+};
+
+/**
+ * Starts or renews a short demand-driven telemetry lease for online machines in the current
+ * project that advertise `leaflow.fleet.controlplane.telemetry.v1`. Live samples are delivered
+ * over the project-scoped EventBus event `leaflow.fleet.machine.telemetry`.
+ *
+ * When `machine_ids` is omitted or empty, all online telemetry-capable machines in the current
+ * project are watched; otherwise only the named machines belonging to the current project are
+ * watched. Callers should renew periodically while the monitoring view is visible and pause
+ * when hidden.
+ * @summary Watch live machine telemetry
+ */
+export const watchTelemetry = async (
+  watchTelemetryRequest?: WatchTelemetryRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<watchTelemetryResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getWatchTelemetryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(watchTelemetryRequest),
+  });
+  const data: watchTelemetryResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as watchTelemetryResponse["data"];
+  return { data, status: res.status, headers: res.headers } as watchTelemetryResponse;
 };
 
 export type listMachineEventsResponse200 = {

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file leaflow/fleet/controlplane/machine/v1/machine.proto.
  */
 export const file_leaflow_fleet_controlplane_machine_v1_machine: GenFile = /*@__PURE__*/
-  fileDesc("CjNsZWFmbG93L2ZsZWV0L2NvbnRyb2xwbGFuZS9tYWNoaW5lL3YxL21hY2hpbmUucHJvdG8SJWxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEiRAoURW5yb2xsTWFjaGluZVJlcXVlc3QSEAoIaG9zdG5hbWUYASABKAkSGgoScmVnaXN0cmF0aW9uX3Rva2VuGAIgASgJIrgBChVFbnJvbGxNYWNoaW5lUmVzcG9uc2USRQoFc3RhdGUYASABKA4yNi5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLkVucm9sbG1lbnRTdGF0ZRISCgptYWNoaW5lX2lkGAIgASgJEhQKDHBhaXJpbmdfY29kZRgDIAEoCRIuCgtyZXRyeV9hZnRlchgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiJACglPc1JlbGVhc2USCgoCaWQYASABKAkSEgoKdmVyc2lvbl9pZBgCIAEoCRITCgtwcmV0dHlfbmFtZRgDIAEoCSJ8CgdGZWF0dXJlEgwKBG5hbWUYASABKAkSQgoFc3RhdGUYAiABKA4yMy5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLkZlYXR1cmVTdGF0ZRIOCgZyZWFzb24YAyABKAkSDwoHZGV0YWlscxgEIAMoCSKeAgoaUmVwb3J0TWFjaGluZVN0YXR1c1JlcXVlc3QSDwoHYm9vdF9pZBgBIAEoCRIQCghob3N0bmFtZRgCIAEoCRJECgpvc19yZWxlYXNlGAMgASgLMjAubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5Pc1JlbGVhc2USFgoOa2VybmVsX3JlbGVhc2UYBCABKAkSFAoMYXJjaGl0ZWN0dXJlGAUgASgJEhUKDWFnZW50X3ZlcnNpb24YBiABKAkSQAoIZmVhdHVyZXMYByADKAsyLi5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLkZlYXR1cmUSEAoIc2VxdWVuY2UYCCABKAQiHQobUmVwb3J0TWFjaGluZVN0YXR1c1Jlc3BvbnNlImEKGlJlcG9ydE1hY2hpbmVFdmVudHNSZXF1ZXN0EkMKBmV2ZW50cxgBIAMoCzIzLmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuTWFjaGluZUV2ZW50Ih0KG1JlcG9ydE1hY2hpbmVFdmVudHNSZXNwb25zZSKeAgoMTWFjaGluZUV2ZW50EhAKCGV2ZW50X2lkGAEgASgJEkUKBHR5cGUYAiABKA4yNy5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLk1hY2hpbmVFdmVudFR5cGUSLwoLb2NjdXJyZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wElMKCG1ldGFkYXRhGAQgAygLMkEubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5NYWNoaW5lRXZlbnQuTWV0YWRhdGFFbnRyeRovCg1NZXRhZGF0YUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEqjQEKD0Vucm9sbG1lbnRTdGF0ZRIgChxFTlJPTExNRU5UX1NUQVRFX1VOU1BFQ0lGSUVEEAASHAoYRU5ST0xMTUVOVF9TVEFURV9QRU5ESU5HEAESHQoZRU5ST0xMTUVOVF9TVEFURV9BUFBST1ZFRBACEhsKF0VOUk9MTE1FTlRfU1RBVEVfREVOSUVEEAMqaQoMRmVhdHVyZVN0YXRlEh0KGUZFQVRVUkVfU1RBVEVfVU5TUEVDSUZJRUQQABIbChdGRUFUVVJFX1NUQVRFX0FWQUlMQUJMRRABEh0KGUZFQVRVUkVfU1RBVEVfVU5BVkFJTEFCTEUQAirIAQoQTWFjaGluZUV2ZW50VHlwZRIiCh5NQUNISU5FX0VWRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIxCi1NQUNISU5FX0VWRU5UX1RZUEVfRElSRUNUT1JZX0FDQ09VTlRfQ09ORkxJQ1QQARIvCitNQUNISU5FX0VWRU5UX1RZUEVfRElSRUNUT1JZX0dST1VQX0NPTkZMSUNUEAISLAooTUFDSElORV9FVkVOVF9UWVBFX0xPQ0FMX0FDQ09VTlRfUkVGVVNFRBADMvIDChZNYWNoaW5lUmVnaXN0cnlTZXJ2aWNlEo8BCg1FbnJvbGxNYWNoaW5lEjsubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5FbnJvbGxNYWNoaW5lUmVxdWVzdBo8LmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuRW5yb2xsTWFjaGluZVJlc3BvbnNlIgOQAgISoQEKE1JlcG9ydE1hY2hpbmVTdGF0dXMSQS5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLlJlcG9ydE1hY2hpbmVTdGF0dXNSZXF1ZXN0GkIubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5SZXBvcnRNYWNoaW5lU3RhdHVzUmVzcG9uc2UiA5ACAhKhAQoTUmVwb3J0TWFjaGluZUV2ZW50cxJBLmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuUmVwb3J0TWFjaGluZUV2ZW50c1JlcXVlc3QaQi5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLlJlcG9ydE1hY2hpbmVFdmVudHNSZXNwb25zZSIDkAICQktaSWdpdGh1Yi5jb20vbGVhZmxvd2FwaXMvbGVhZmxvdy1nby9mbGVldC9jb250cm9scGxhbmUvbWFjaGluZS92MTttYWNoaW5ldjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("CjNsZWFmbG93L2ZsZWV0L2NvbnRyb2xwbGFuZS9tYWNoaW5lL3YxL21hY2hpbmUucHJvdG8SJWxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEiRAoURW5yb2xsTWFjaGluZVJlcXVlc3QSEAoIaG9zdG5hbWUYASABKAkSGgoScmVnaXN0cmF0aW9uX3Rva2VuGAIgASgJIrgBChVFbnJvbGxNYWNoaW5lUmVzcG9uc2USRQoFc3RhdGUYASABKA4yNi5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLkVucm9sbG1lbnRTdGF0ZRISCgptYWNoaW5lX2lkGAIgASgJEhQKDHBhaXJpbmdfY29kZRgDIAEoCRIuCgtyZXRyeV9hZnRlchgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiJACglPc1JlbGVhc2USCgoCaWQYASABKAkSEgoKdmVyc2lvbl9pZBgCIAEoCRITCgtwcmV0dHlfbmFtZRgDIAEoCSJ8CgdGZWF0dXJlEgwKBG5hbWUYASABKAkSQgoFc3RhdGUYAiABKA4yMy5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLkZlYXR1cmVTdGF0ZRIOCgZyZWFzb24YAyABKAkSDwoHZGV0YWlscxgEIAMoCSKlAgoMSGFyZHdhcmVJbmZvEhEKCWNwdV9tb2RlbBgBIAEoCRIRCgljcHVfY29yZXMYAiABKA0SGgoSY3B1X3BoeXNpY2FsX2NvcmVzGAMgASgNEhoKEm1lbW9yeV90b3RhbF9ieXRlcxgEIAEoBBIYChBzd2FwX3RvdGFsX2J5dGVzGAUgASgEEhgKEGRpc2tfdG90YWxfYnl0ZXMYBiABKAQSFgoOdmlydHVhbGl6YXRpb24YByABKAkSPAoEZ3B1cxgIIAMoCzIuLmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuR3B1SW5mbxItCglib290ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjMKB0dwdUluZm8SDAoEbmFtZRgBIAEoCRIaChJtZW1vcnlfdG90YWxfYnl0ZXMYAiABKAQi5QIKGlJlcG9ydE1hY2hpbmVTdGF0dXNSZXF1ZXN0Eg8KB2Jvb3RfaWQYASABKAkSEAoIaG9zdG5hbWUYAiABKAkSRAoKb3NfcmVsZWFzZRgDIAEoCzIwLmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuT3NSZWxlYXNlEhYKDmtlcm5lbF9yZWxlYXNlGAQgASgJEhQKDGFyY2hpdGVjdHVyZRgFIAEoCRIVCg1hZ2VudF92ZXJzaW9uGAYgASgJEkAKCGZlYXR1cmVzGAcgAygLMi4ubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5GZWF0dXJlEhAKCHNlcXVlbmNlGAggASgEEkUKCGhhcmR3YXJlGAkgASgLMjMubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5IYXJkd2FyZUluZm8iHQobUmVwb3J0TWFjaGluZVN0YXR1c1Jlc3BvbnNlImEKGlJlcG9ydE1hY2hpbmVFdmVudHNSZXF1ZXN0EkMKBmV2ZW50cxgBIAMoCzIzLmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuTWFjaGluZUV2ZW50Ih0KG1JlcG9ydE1hY2hpbmVFdmVudHNSZXNwb25zZSKeAgoMTWFjaGluZUV2ZW50EhAKCGV2ZW50X2lkGAEgASgJEkUKBHR5cGUYAiABKA4yNy5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLk1hY2hpbmVFdmVudFR5cGUSLwoLb2NjdXJyZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wElMKCG1ldGFkYXRhGAQgAygLMkEubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5NYWNoaW5lRXZlbnQuTWV0YWRhdGFFbnRyeRovCg1NZXRhZGF0YUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEqjQEKD0Vucm9sbG1lbnRTdGF0ZRIgChxFTlJPTExNRU5UX1NUQVRFX1VOU1BFQ0lGSUVEEAASHAoYRU5ST0xMTUVOVF9TVEFURV9QRU5ESU5HEAESHQoZRU5ST0xMTUVOVF9TVEFURV9BUFBST1ZFRBACEhsKF0VOUk9MTE1FTlRfU1RBVEVfREVOSUVEEAMqaQoMRmVhdHVyZVN0YXRlEh0KGUZFQVRVUkVfU1RBVEVfVU5TUEVDSUZJRUQQABIbChdGRUFUVVJFX1NUQVRFX0FWQUlMQUJMRRABEh0KGUZFQVRVUkVfU1RBVEVfVU5BVkFJTEFCTEUQAirIAQoQTWFjaGluZUV2ZW50VHlwZRIiCh5NQUNISU5FX0VWRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIxCi1NQUNISU5FX0VWRU5UX1RZUEVfRElSRUNUT1JZX0FDQ09VTlRfQ09ORkxJQ1QQARIvCitNQUNISU5FX0VWRU5UX1RZUEVfRElSRUNUT1JZX0dST1VQX0NPTkZMSUNUEAISLAooTUFDSElORV9FVkVOVF9UWVBFX0xPQ0FMX0FDQ09VTlRfUkVGVVNFRBADMvIDChZNYWNoaW5lUmVnaXN0cnlTZXJ2aWNlEo8BCg1FbnJvbGxNYWNoaW5lEjsubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5FbnJvbGxNYWNoaW5lUmVxdWVzdBo8LmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuRW5yb2xsTWFjaGluZVJlc3BvbnNlIgOQAgISoQEKE1JlcG9ydE1hY2hpbmVTdGF0dXMSQS5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLlJlcG9ydE1hY2hpbmVTdGF0dXNSZXF1ZXN0GkIubGVhZmxvdy5mbGVldC5jb250cm9scGxhbmUubWFjaGluZS52MS5SZXBvcnRNYWNoaW5lU3RhdHVzUmVzcG9uc2UiA5ACAhKhAQoTUmVwb3J0TWFjaGluZUV2ZW50cxJBLmxlYWZsb3cuZmxlZXQuY29udHJvbHBsYW5lLm1hY2hpbmUudjEuUmVwb3J0TWFjaGluZUV2ZW50c1JlcXVlc3QaQi5sZWFmbG93LmZsZWV0LmNvbnRyb2xwbGFuZS5tYWNoaW5lLnYxLlJlcG9ydE1hY2hpbmVFdmVudHNSZXNwb25zZSIDkAICQktaSWdpdGh1Yi5jb20vbGVhZmxvd2FwaXMvbGVhZmxvdy1nby9mbGVldC9jb250cm9scGxhbmUvbWFjaGluZS92MTttYWNoaW5ldjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * The request of EnrollMachine.
@@ -174,6 +174,112 @@ export const FeatureSchema: GenMessage<Feature> = /*@__PURE__*/
   messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 3);
 
 /**
+ * Static hardware inventory reported by a machine.
+ *
+ * @generated from message leaflow.fleet.controlplane.machine.v1.HardwareInfo
+ */
+export type HardwareInfo = Message<"leaflow.fleet.controlplane.machine.v1.HardwareInfo"> & {
+  /**
+   * CPU model name, such as "AMD EPYC 7763 64-Core Processor"; at most 255 bytes.
+   *
+   * @generated from field: string cpu_model = 1;
+   */
+  cpuModel: string;
+
+  /**
+   * Logical CPU thread count.
+   *
+   * @generated from field: uint32 cpu_cores = 2;
+   */
+  cpuCores: number;
+
+  /**
+   * Physical CPU core count, or 0 when unavailable.
+   *
+   * @generated from field: uint32 cpu_physical_cores = 3;
+   */
+  cpuPhysicalCores: number;
+
+  /**
+   * Total physical memory, in bytes.
+   *
+   * @generated from field: uint64 memory_total_bytes = 4;
+   */
+  memoryTotalBytes: bigint;
+
+  /**
+   * Total swap space, in bytes.
+   *
+   * @generated from field: uint64 swap_total_bytes = 5;
+   */
+  swapTotalBytes: bigint;
+
+  /**
+   * Total disk capacity across deduplicated real filesystems, in bytes.
+   *
+   * @generated from field: uint64 disk_total_bytes = 6;
+   */
+  diskTotalBytes: bigint;
+
+  /**
+   * Virtualization environment, such as "kvm", "vmware", "xen", "hyperv",
+   * "lxc", "docker", or "baremetal"; empty when unknown; at most 64 bytes.
+   *
+   * @generated from field: string virtualization = 7;
+   */
+  virtualization: string;
+
+  /**
+   * Detected GPU devices, at most 16.
+   *
+   * @generated from field: repeated leaflow.fleet.controlplane.machine.v1.GpuInfo gpus = 8;
+   */
+  gpus: GpuInfo[];
+
+  /**
+   * When the machine last booted, when known.
+   *
+   * @generated from field: google.protobuf.Timestamp booted_at = 9;
+   */
+  bootedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message leaflow.fleet.controlplane.machine.v1.HardwareInfo.
+ * Use `create(HardwareInfoSchema)` to create a new message.
+ */
+export const HardwareInfoSchema: GenMessage<HardwareInfo> = /*@__PURE__*/
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 4);
+
+/**
+ * Static hardware information for one detected GPU device.
+ *
+ * @generated from message leaflow.fleet.controlplane.machine.v1.GpuInfo
+ */
+export type GpuInfo = Message<"leaflow.fleet.controlplane.machine.v1.GpuInfo"> & {
+  /**
+   * Device model name, at most 128 bytes.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Total video memory, in bytes; 0 when unavailable.
+   *
+   * @generated from field: uint64 memory_total_bytes = 2;
+   */
+  memoryTotalBytes: bigint;
+};
+
+/**
+ * Describes the message leaflow.fleet.controlplane.machine.v1.GpuInfo.
+ * Use `create(GpuInfoSchema)` to create a new message.
+ */
+export const GpuInfoSchema: GenMessage<GpuInfo> = /*@__PURE__*/
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 5);
+
+/**
  * The request of ReportMachineStatus.
  *
  * @generated from message leaflow.fleet.controlplane.machine.v1.ReportMachineStatusRequest
@@ -238,6 +344,13 @@ export type ReportMachineStatusRequest = Message<"leaflow.fleet.controlplane.mac
    * @generated from field: uint64 sequence = 8;
    */
   sequence: bigint;
+
+  /**
+   * Static hardware inventory of the machine, when collected by the Agent.
+   *
+   * @generated from field: leaflow.fleet.controlplane.machine.v1.HardwareInfo hardware = 9;
+   */
+  hardware?: HardwareInfo | undefined;
 };
 
 /**
@@ -245,7 +358,7 @@ export type ReportMachineStatusRequest = Message<"leaflow.fleet.controlplane.mac
  * Use `create(ReportMachineStatusRequestSchema)` to create a new message.
  */
 export const ReportMachineStatusRequestSchema: GenMessage<ReportMachineStatusRequest> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 4);
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 6);
 
 /**
  * The response of ReportMachineStatus.
@@ -260,7 +373,7 @@ export type ReportMachineStatusResponse = Message<"leaflow.fleet.controlplane.ma
  * Use `create(ReportMachineStatusResponseSchema)` to create a new message.
  */
 export const ReportMachineStatusResponseSchema: GenMessage<ReportMachineStatusResponse> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 5);
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 7);
 
 /**
  * The request of ReportMachineEvents.
@@ -281,7 +394,7 @@ export type ReportMachineEventsRequest = Message<"leaflow.fleet.controlplane.mac
  * Use `create(ReportMachineEventsRequestSchema)` to create a new message.
  */
 export const ReportMachineEventsRequestSchema: GenMessage<ReportMachineEventsRequest> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 6);
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 8);
 
 /**
  * The response of ReportMachineEvents.
@@ -296,7 +409,7 @@ export type ReportMachineEventsResponse = Message<"leaflow.fleet.controlplane.ma
  * Use `create(ReportMachineEventsResponseSchema)` to create a new message.
  */
 export const ReportMachineEventsResponseSchema: GenMessage<ReportMachineEventsResponse> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 7);
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 9);
 
 /**
  * Something that happened on the machine.
@@ -340,7 +453,7 @@ export type MachineEvent = Message<"leaflow.fleet.controlplane.machine.v1.Machin
  * Use `create(MachineEventSchema)` to create a new message.
  */
 export const MachineEventSchema: GenMessage<MachineEvent> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 8);
+  messageDesc(file_leaflow_fleet_controlplane_machine_v1_machine, 10);
 
 /**
  * The decision on an enrollment.

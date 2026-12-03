@@ -85,7 +85,20 @@
  *   printers and privilege approvals;
  * - `leaflow.fleet.controlplane.desktop.v1`: sessions with a graphical backend;
  * - `leaflow.fleet.controlplane.tool.v1`: live session tools. Builtin `computer.*` tools are exposed only while
- *   the virtual desktop capability is actually available; MCP is a separate source.
+ *   the virtual desktop capability is actually available; MCP is a separate source;
+ * - `leaflow.fleet.controlplane.telemetry.v1`: demand-driven live resource telemetry (CPU, load,
+ *   memory, swap, disk, network throughput, socket/process counts, latency, and optional
+ *   temperature/GPU readings).
+ *
+ * ## Live telemetry
+ *
+ * Live resource telemetry is demand-driven and ephemeral: machines sample nothing while nobody is
+ * watching, and samples are not persisted historically. A client subscribes to the project-scoped
+ * EventBus event `leaflow.fleet.machine.telemetry` and renews a short watch lease with
+ * `POST /api/v1/telemetry:watch` (for all machines in the project or a chosen subset) while the
+ * monitoring view is visible. Static hardware specifications reported on connect are exposed on
+ * `MachineResource.hardware`, and the inferred ISO 3166-1 alpha-2 region code is exposed on
+ * `MachineResource.country_code`.
  *
  * A graphical backend does not require a full desktop environment. When the machine reports
  * graphical capability available, terminal logins and commands prepare or reuse the account's
@@ -266,6 +279,8 @@ export const listMachinesParamsPageSizeMax = 200;
 
 export const listMachinesParamsKeywordMax = 128;
 
+export const listMachinesParamsIdsMax = 200;
+
 export const ListMachinesParams = zod.strictObject({
   page: zod.int().min(1).max(listMachinesParamsPageMax).default(listMachinesParamsPageDefault),
   page_size: zod
@@ -276,6 +291,8 @@ export const ListMachinesParams = zod.strictObject({
   keyword: zod.string().max(listMachinesParamsKeywordMax).optional(),
   machine_group_id: zod.uuid().optional(),
   ungrouped: zod.boolean().optional(),
+  online: zod.boolean().optional(),
+  ids: zod.array(zod.uuid()).min(1).max(listMachinesParamsIdsMax).optional(),
 });
 
 export type ListMachinesParams = zod.input<typeof ListMachinesParams>;

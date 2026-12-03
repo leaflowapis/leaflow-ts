@@ -85,7 +85,20 @@
  *   printers and privilege approvals;
  * - `leaflow.fleet.controlplane.desktop.v1`: sessions with a graphical backend;
  * - `leaflow.fleet.controlplane.tool.v1`: live session tools. Builtin `computer.*` tools are exposed only while
- *   the virtual desktop capability is actually available; MCP is a separate source.
+ *   the virtual desktop capability is actually available; MCP is a separate source;
+ * - `leaflow.fleet.controlplane.telemetry.v1`: demand-driven live resource telemetry (CPU, load,
+ *   memory, swap, disk, network throughput, socket/process counts, latency, and optional
+ *   temperature/GPU readings).
+ *
+ * ## Live telemetry
+ *
+ * Live resource telemetry is demand-driven and ephemeral: machines sample nothing while nobody is
+ * watching, and samples are not persisted historically. A client subscribes to the project-scoped
+ * EventBus event `leaflow.fleet.machine.telemetry` and renews a short watch lease with
+ * `POST /api/v1/telemetry:watch` (for all machines in the project or a chosen subset) while the
+ * monitoring view is visible. Static hardware specifications reported on connect are exposed on
+ * `MachineResource.hardware`, and the inferred ISO 3166-1 alpha-2 region code is exposed on
+ * `MachineResource.country_code`.
  *
  * A graphical backend does not require a full desktop environment. When the machine reports
  * graphical capability available, terminal logins and commands prepare or reuse the account's
@@ -258,10 +271,13 @@
  */
 import * as zod from "zod";
 import { MachineFeature } from "./machineFeature.zod.js";
+import { MachineHardware } from "./machineHardware.zod.js";
 import { OperatingSystem } from "./operatingSystem.zod.js";
 import { PublicKey } from "./publicKey.zod.js";
 
 export const machineResourceNameMax = 128;
+
+export const machineResourceCountryCodeRegExp = new RegExp("^[A-Z]{2}$");
 
 export const MachineResource = zod.strictObject({
   id: zod.uuid(),
@@ -290,6 +306,16 @@ export const MachineResource = zod.strictObject({
   machine_group_ids: zod
     .array(zod.uuid())
     .describe("The machine groups this machine belongs to; empty when ungrouped"),
+  country_code: zod
+    .string()
+    .regex(machineResourceCountryCodeRegExp)
+    .optional()
+    .describe(
+      "Inferred ISO 3166-1 alpha-2 country code of the machine's connection address; omitted when unknown",
+    ),
+  hardware: MachineHardware.optional().describe(
+    "Static hardware inventory last reported by the machine; omitted when unreported",
+  ),
   created_at: zod.iso
     .datetime({ offset: true })
     .describe("When the machine was added to the project"),

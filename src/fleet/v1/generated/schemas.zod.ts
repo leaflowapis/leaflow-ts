@@ -85,7 +85,20 @@
  *   printers and privilege approvals;
  * - `leaflow.fleet.controlplane.desktop.v1`: sessions with a graphical backend;
  * - `leaflow.fleet.controlplane.tool.v1`: live session tools. Builtin `computer.*` tools are exposed only while
- *   the virtual desktop capability is actually available; MCP is a separate source.
+ *   the virtual desktop capability is actually available; MCP is a separate source;
+ * - `leaflow.fleet.controlplane.telemetry.v1`: demand-driven live resource telemetry (CPU, load,
+ *   memory, swap, disk, network throughput, socket/process counts, latency, and optional
+ *   temperature/GPU readings).
+ *
+ * ## Live telemetry
+ *
+ * Live resource telemetry is demand-driven and ephemeral: machines sample nothing while nobody is
+ * watching, and samples are not persisted historically. A client subscribes to the project-scoped
+ * EventBus event `leaflow.fleet.machine.telemetry` and renews a short watch lease with
+ * `POST /api/v1/telemetry:watch` (for all machines in the project or a chosen subset) while the
+ * monitoring view is visible. Static hardware specifications reported on connect are exposed on
+ * `MachineResource.hardware`, and the inferred ISO 3166-1 alpha-2 region code is exposed on
+ * `MachineResource.country_code`.
  *
  * A graphical backend does not require a full desktop environment. When the machine reports
  * graphical capability available, terminal logins and commands prepare or reuse the account's
@@ -312,6 +325,8 @@ import { UpdateMcpServerRequest } from "./validators/updateMcpServerRequest.zod.
 
 import { UpdatePrivilegeAutoApprovalRequest } from "./validators/updatePrivilegeAutoApprovalRequest.zod.js";
 
+import { WatchTelemetryRequest } from "./validators/watchTelemetryRequest.zod.js";
+
 /**
  * Returns the machines of the current project, newest first.
  * @summary List machines
@@ -323,6 +338,8 @@ export const listMachinesQueryPageSizeDefault = 50;
 export const listMachinesQueryPageSizeMax = 200;
 
 export const listMachinesQueryKeywordMax = 128;
+
+export const listMachinesQueryIdsMax = 200;
 
 export const ListMachinesQueryParams = zod.strictObject({
   page: zod
@@ -353,6 +370,42 @@ export const ListMachinesQueryParams = zod.strictObject({
     .optional()
     .describe(
       "When true, return only machines that do not belong to any machine group; cannot be combined with `machine_group_id`",
+    ),
+  online: zod
+    .boolean()
+    .optional()
+    .describe("Return only currently online (`true`) or offline (`false`) machines"),
+  ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listMachinesQueryIdsMax)
+    .optional()
+    .describe("Return only machines matching these IDs"),
+});
+
+/**
+ * Returns aggregate machine counts and reported static hardware capacity for the current project or a filtered subset.
+ * @summary Summarize project machines
+ */
+export const getMachineSummaryQueryKeywordMax = 128;
+
+export const GetMachineSummaryQueryParams = zod.strictObject({
+  keyword: zod
+    .string()
+    .max(getMachineSummaryQueryKeywordMax)
+    .optional()
+    .describe("Match the machine name or host name, case-insensitively"),
+  machine_group_id: zod
+    .uuid()
+    .optional()
+    .describe(
+      "Include only machines belonging to this machine group; cannot be combined with `ungrouped=true`",
+    ),
+  ungrouped: zod
+    .boolean()
+    .optional()
+    .describe(
+      "When true, include only machines that do not belong to any machine group; cannot be combined with `machine_group_id`",
     ),
 });
 
@@ -528,6 +581,19 @@ export const RemoveMachineGroupMemberParams = zod.strictObject({
   machineGroupId: zod.uuid(),
   machineId: zod.uuid(),
 });
+
+/**
+ * Starts or renews a short demand-driven telemetry lease for online machines in the current
+ * project that advertise `leaflow.fleet.controlplane.telemetry.v1`. Live samples are delivered
+ * over the project-scoped EventBus event `leaflow.fleet.machine.telemetry`.
+ *
+ * When `machine_ids` is omitted or empty, all online telemetry-capable machines in the current
+ * project are watched; otherwise only the named machines belonging to the current project are
+ * watched. Callers should renew periodically while the monitoring view is visible and pause
+ * when hidden.
+ * @summary Watch live machine telemetry
+ */
+export const WatchTelemetryBody = WatchTelemetryRequest;
 
 /**
  * Returns what the machine reported about itself, newest first, such as a directory account
