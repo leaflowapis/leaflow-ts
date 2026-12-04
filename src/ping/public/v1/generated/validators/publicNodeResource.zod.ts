@@ -31,7 +31,6 @@ import * as zod from "zod";
 import { NodeLocation } from "./nodeLocation.zod.js";
 import { NodeNetworkSummary } from "./nodeNetworkSummary.zod.js";
 import { NodeSponsor } from "./nodeSponsor.zod.js";
-import { ProbeType } from "./probeType.zod.js";
 import { PublicNodeScope } from "./publicNodeScope.zod.js";
 
 export const PublicNodeResource = zod.strictObject({
@@ -41,7 +40,6 @@ export const PublicNodeResource = zod.strictObject({
   sponsor: zod.union([NodeSponsor, zod.null()]),
   location: NodeLocation,
   network: NodeNetworkSummary,
-  capabilities: zod.array(ProbeType),
   online: zod.boolean(),
   schedulable: zod.boolean(),
 });

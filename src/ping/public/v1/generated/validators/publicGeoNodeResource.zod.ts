@@ -29,7 +29,6 @@
  */
 import * as zod from "zod";
 import { NetworkType } from "./networkType.zod.js";
-import { ProbeType } from "./probeType.zod.js";
 import { PublicNodeScope } from "./publicNodeScope.zod.js";
 
 export const PublicGeoNodeResource = zod
@@ -58,7 +57,7 @@ export const PublicGeoNodeResource = zod
       ),
     carrier_codes: zod.array(zod.string()),
     sponsor_name: zod.string().nullable(),
-    capabilities: zod.array(ProbeType),
+    sponsor_url: zod.string().nullable(),
     supports_ipv4: zod.boolean(),
     supports_ipv6: zod.boolean(),
     online: zod.boolean(),

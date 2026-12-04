@@ -142,7 +142,7 @@ export const getListNodesUrl = (params?: ListNodesParams) => {
 
 /**
  * Returns cursor-paged public (`official` and `contributed`) probe nodes with automatically
- * detected geographic location, network carrier, and capability metadata.
+ * detected geographic location, network carrier, and sponsor metadata.
  * @summary List public probe nodes
  */
 export const listNodes = async (

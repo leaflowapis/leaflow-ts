@@ -43,7 +43,7 @@ import { UpdateAccountNodeRequest } from "./validators/updateAccountNodeRequest.
 
 /**
  * Returns cursor-paged public (`official` and `contributed`) probe nodes with automatically
- * detected geographic location, network carrier, and capability metadata.
+ * detected geographic location, network carrier, and sponsor metadata.
  * @summary List public probe nodes
  */
 export const listNodesQueryContinentCodeMin = 2;

@@ -708,7 +708,6 @@ export interface PublicNodeResource {
   sponsor: NodeSponsor | null;
   location: NodeLocation;
   network: NodeNetworkSummary;
-  capabilities: ProbeType[];
   online: boolean;
   schedulable: boolean;
 }
@@ -755,7 +754,8 @@ export interface PublicGeoNodeResource {
   carrier_codes: string[];
   /** @nullable */
   sponsor_name: string | null;
-  capabilities: ProbeType[];
+  /** @nullable */
+  sponsor_url: string | null;
   supports_ipv4: boolean;
   supports_ipv6: boolean;
   online: boolean;
