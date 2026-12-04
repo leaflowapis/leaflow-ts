@@ -80,7 +80,7 @@ export const VolumeResource = zod.strictObject({
   release_set: zod
     .array(ReleaseSetItem)
     .describe(
-      "The subscription items a cancellation through Billing has to cover to release this volume: its own, each with the resource it pays for, so that each line of a cancellation can name what it releases. Snapshots have no individual items. A boot volume is released only with its instance, so for a boot volume the set is that of the instance. Items that have ended are not listed, and the set is empty when no item pays for any of them.",
+      "The subscription items canceled in Billing when deleting this volume (pass them to Billing's `preview-cancellation` to preview refunds): its own, each with the resource it pays for. Snapshots have their own subscription items when metered separately. A boot volume with `on_instance_release: delete` is released only with its instance, so for a boot volume the set is that of the instance. Items that have ended are not listed, and the set is empty when no item pays for any of them.",
     ),
   access_state: zod
     .union([

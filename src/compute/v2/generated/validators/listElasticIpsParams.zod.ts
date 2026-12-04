@@ -22,6 +22,8 @@
  */
 import * as zod from "zod";
 
+export const listElasticIpsParamsSubscriptionIdsMax = 200;
+
 export const listElasticIpsParamsPageDefault = 1;
 export const listElasticIpsParamsPageMax = 2147483647;
 
@@ -29,6 +31,11 @@ export const listElasticIpsParamsPageSizeDefault = 50;
 export const listElasticIpsParamsPageSizeMax = 200;
 
 export const ListElasticIpsParams = zod.strictObject({
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listElasticIpsParamsSubscriptionIdsMax)
+    .optional(),
   page: zod.int().min(1).max(listElasticIpsParamsPageMax).default(listElasticIpsParamsPageDefault),
   page_size: zod
     .int()

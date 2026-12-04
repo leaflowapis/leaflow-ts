@@ -23,9 +23,13 @@
 import * as zod from "zod";
 import { VolumeId } from "./volumeId.zod.js";
 
-export const AttachVolumeRequestBody = zod.strictObject({
-  volume_id: VolumeId,
-});
+export const AttachVolumeRequestBody = zod
+  .strictObject({
+    volume_id: VolumeId,
+  })
+  .describe(
+    "Attaches an existing volume to the instance. Attached volumes default to `on_instance_release: detach`;\nseparately billed prepaid volumes (whose `subscription_id` differs from the instance's) only allow\n`on_instance_release: detach` (422 if `delete` is requested).",
+  );
 
 export type AttachVolumeRequestBody = zod.input<typeof AttachVolumeRequestBody>;
 export type AttachVolumeRequestBodyOutput = zod.output<typeof AttachVolumeRequestBody>;

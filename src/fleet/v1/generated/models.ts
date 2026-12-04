@@ -2238,6 +2238,18 @@ export interface SubscriptionCheckoutResponse {
 }
 
 /**
+ * The updated project subscription state and the Billing cancellation ID.
+ */
+export interface DeleteSubscriptionResponse {
+  subscription: ProjectSubscriptionResource;
+  /**
+   * The Billing cancellation ID started for the project's paid subscription; null when no subscription item was canceled.
+   * @nullable
+   */
+  cancellation_id: string | null;
+}
+
+/**
  * Field whitelist applied when serving a dashboard publicly and pushing public telemetry.
  */
 export interface DashboardVisibility {

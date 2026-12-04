@@ -10,7 +10,7 @@ import * as zod from "zod";
 export const AppliedRefundPolicy = zod
   .enum(["none", "prorated", "short_rate", "full"])
   .describe(
-    "The refund policy that actually applied to a cancellation session item (`none`, `prorated`, `short_rate`, or `full`).",
+    "The refund policy that actually applied to a cancellation item (`none`, `prorated`, `short_rate`, or `full`).",
   );
 
 export type AppliedRefundPolicy = zod.input<typeof AppliedRefundPolicy>;

@@ -100,7 +100,7 @@ export const ElasticIp = zod
     release_set: zod
       .array(ReleaseSetItem)
       .describe(
-        "The subscription items a cancellation through Billing has to cover to release this elastic IP, both the address's and the network's, each with the resource it pays for, so that each line of a cancellation can name what it releases. An item that has ended is not listed, and the set is empty when no item pays for the elastic IP.",
+        "The subscription items canceled in Billing when releasing this elastic IP (pass them to Billing's `preview-cancellation` to preview refunds), both the address's and the network's, each with the resource it pays for. An item that has ended is not listed, and the set is empty when no item pays for the elastic IP.",
       ),
     access_state: zod
       .union([

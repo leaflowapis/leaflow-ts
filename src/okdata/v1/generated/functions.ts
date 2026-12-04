@@ -46,6 +46,7 @@ import type {
   CreatorPageResponse,
   CreatorRateResponse,
   CreatorResponse,
+  DeleteEnablementResponseBody,
   EnablementResource,
   Error,
   FollowerHistoryResponse,
@@ -906,6 +907,61 @@ export const createEnablement = async (
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
+};
+
+export type deleteEnablementResponse200 = {
+  data: DeleteEnablementResponseBody;
+  status: 200;
+};
+
+export type deleteEnablementResponse409 = {
+  data: Error;
+  status: 409;
+};
+
+export type deleteEnablementResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200 | 409>;
+};
+
+export type deleteEnablementResponseSuccess = deleteEnablementResponse200 & {
+  headers: Headers;
+};
+export type deleteEnablementResponseError = (
+  | deleteEnablementResponse409
+  | deleteEnablementResponseDefault
+) & {
+  headers: Headers;
+};
+
+export type deleteEnablementResponse =
+  | deleteEnablementResponseSuccess
+  | deleteEnablementResponseError;
+
+export const getDeleteEnablementUrl = () => {
+  return `https://okdata.leaflow.cloud/api/v1/enablement`;
+};
+
+/**
+ * Immediately disables OKData for the current project and cancels its metered Billing subscription. Metered queries are refused once disabled; usage accrued before cancellation is billed as usual. The service can be enabled again later with `create-enablement`.
+ *
+ * Refused with 409 when no active enablement can be disabled (for a pending enablement awaiting checkout or payment, expire its Checkout Session or cancel its order in Billing instead).
+ * @summary Disable OKData
+ */
+export const deleteEnablement = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteEnablementResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteEnablementUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteEnablementResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", "409": "json", default: "json" },
+    {},
+  )) as deleteEnablementResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteEnablementResponse;
 };
 
 export type listCapabilitiesResponse200 = {

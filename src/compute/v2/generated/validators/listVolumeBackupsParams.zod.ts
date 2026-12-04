@@ -23,6 +23,8 @@
 import * as zod from "zod";
 import { VolumeId } from "./volumeId.zod.js";
 
+export const listVolumeBackupsParamsSubscriptionIdsMax = 200;
+
 export const listVolumeBackupsParamsPageDefault = 1;
 export const listVolumeBackupsParamsPageMax = 2147483647;
 
@@ -31,6 +33,11 @@ export const listVolumeBackupsParamsPageSizeMax = 200;
 
 export const ListVolumeBackupsParams = zod.strictObject({
   volume_id: VolumeId.optional(),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listVolumeBackupsParamsSubscriptionIdsMax)
+    .optional(),
   page: zod
     .int()
     .min(1)

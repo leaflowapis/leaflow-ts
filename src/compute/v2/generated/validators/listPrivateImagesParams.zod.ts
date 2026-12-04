@@ -23,6 +23,8 @@
 import * as zod from "zod";
 import { RegionId } from "./regionId.zod.js";
 
+export const listPrivateImagesParamsSubscriptionIdsMax = 200;
+
 export const listPrivateImagesParamsPageDefault = 1;
 export const listPrivateImagesParamsPageMax = 2147483647;
 
@@ -31,6 +33,11 @@ export const listPrivateImagesParamsPageSizeMax = 200;
 
 export const ListPrivateImagesParams = zod.strictObject({
   region_id: RegionId.optional(),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listPrivateImagesParamsSubscriptionIdsMax)
+    .optional(),
   page: zod
     .int()
     .min(1)

@@ -15,6 +15,7 @@ import type {
   ListMembershipsParams,
   ListPlansParams,
   Membership,
+  MembershipCancellation,
   MembershipCreate,
   MembershipDowngrade,
   MembershipList,
@@ -345,6 +346,63 @@ export const getMembership = async (
     {},
   )) as getMembershipResponse["data"];
   return { data, status: res.status, headers: res.headers } as getMembershipResponse;
+};
+
+export type deleteMembershipResponse200 = {
+  data: MembershipCancellation;
+  status: 200;
+};
+
+export type deleteMembershipResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type deleteMembershipResponseSuccess = deleteMembershipResponse200 & {
+  headers: Headers;
+};
+export type deleteMembershipResponseError = deleteMembershipResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteMembershipResponse =
+  | deleteMembershipResponseSuccess
+  | deleteMembershipResponseError;
+
+export const getDeleteMembershipUrl = (membershipId: string) => {
+  return `https://membership.leaflow.cloud/api/v1/memberships/${encodeURIComponent(String(membershipId))}`;
+};
+
+/**
+ * Immediately cancels an active membership, revokes unused benefits, and ends its Billing subscription. Returns
+ * 200 with the updated membership and `cancellation_id`. To preview refundable amounts first, call Billing's
+ * `preview-cancellation`. Repeating this request on a membership that is already ended by cancellation returns it
+ * with the same `cancellation_id`.
+ *
+ * Refused with 409 `MEMBERSHIP_NOT_ACTIVE` when the membership is not active (for a pending purchase awaiting
+ * checkout or payment, expire its Checkout Session or cancel its order in Billing instead), or 422
+ * `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or
+ * `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is
+ * exceeded (turn off `auto_renew` on the subscription in Billing to stop future renewals without canceling
+ * early). Returns 403 `MEMBERSHIP_ACCOUNT_DELETING` while the caller's account deletion is pending, or 403
+ * `MEMBERSHIP_ACCOUNT_UNUSABLE` when the account is deleted, suspended or banned.
+ * @summary Cancel a membership
+ */
+export const deleteMembership = async (
+  membershipId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteMembershipResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteMembershipUrl(membershipId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteMembershipResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as deleteMembershipResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteMembershipResponse;
 };
 
 export type listMembershipPeriodsResponse200 = {

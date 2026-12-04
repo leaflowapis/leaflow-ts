@@ -23,7 +23,7 @@
 import * as zod from "zod";
 import { VolumeTypeId } from "./volumeTypeId.zod.js";
 
-export const launchTemplateDataVolumeOnInstanceReleaseDefault = `delete`;
+export const launchTemplateDataVolumeOnInstanceReleaseDefault = `detach`;
 
 export const LaunchTemplateDataVolume = zod
   .strictObject({

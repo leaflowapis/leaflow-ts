@@ -24,6 +24,8 @@ import * as zod from "zod";
 
 export const listInstancesParamsLabelMax = 128;
 
+export const listInstancesParamsSubscriptionIdsMax = 200;
+
 export const listInstancesParamsPageDefault = 1;
 export const listInstancesParamsPageMax = 2147483647;
 
@@ -36,6 +38,11 @@ export const ListInstancesParams = zod.strictObject({
     .max(listInstancesParamsLabelMax)
     .optional()
     .describe("A label to filter by, written as `key:value`"),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listInstancesParamsSubscriptionIdsMax)
+    .optional(),
   page: zod.int().min(1).max(listInstancesParamsPageMax).default(listInstancesParamsPageDefault),
   page_size: zod
     .int()

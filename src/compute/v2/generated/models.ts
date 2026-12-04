@@ -202,69 +202,6 @@ export interface BillingComponent {
 }
 
 /**
- * Lifecycle state of a Cancellation Session (and each of its items):
- *
- * - `open`: deferred session waiting for confirmation; nothing is locked or refunded yet.
- * - `expired`: ended without confirmation.
- * - `requested`: confirmed `immediate` cancellation; release has not begun.
- * - `scheduled`: confirmed `period_end` cancellation; release has not begun.
- * - `releasing`: release has begun; irreversible and can no longer be withdrawn or refused.
- * - `completed`: all items have ended and any refunds or credit notes have been issued.
- * - `canceled`: withdrawn before release began; the items continue.
- * - `failed`: refused by the owning service before release; the items continue and can be canceled again.
- */
-export type CancellationSessionStatus =
-  (typeof CancellationSessionStatus)[keyof typeof CancellationSessionStatus];
-
-export const CancellationSessionStatus = {
-  open: "open",
-  expired: "expired",
-  requested: "requested",
-  scheduled: "scheduled",
-  releasing: "releasing",
-  completed: "completed",
-  canceled: "canceled",
-  failed: "failed",
-} as const;
-
-/**
- * When subscriptions end. `immediate` ends them now and refunds the unused value under their refund terms;
- * `period_end` ends them at the end of their paid period. The cancellation terms fixed when a subscription was
- * bought decide which modes it allows: a prepaid one whose terms allow only the end of its paid period ends only
- * then. Pay-as-you-go items have no paid period: they end only immediately on their own, and at the end of the
- * paid period when canceled together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
- * `BILLING_CANCELLATION_MODE_FIXED`.
- */
-export type CancellationMode = (typeof CancellationMode)[keyof typeof CancellationMode];
-
-export const CancellationMode = {
-  immediate: "immediate",
-  period_end: "period_end",
-} as const;
-
-/**
- * A Billing Cancellation Session that Compute created or opened to release a resource and the subscription items
- * in its release set. Billing owns it; read its preview, confirm, expire, or track its progress and any refund
- * there by `id`.
- */
-export interface BillingCancellationSession {
-  id: string;
-  status: CancellationSessionStatus;
-  /**
-   * Confirmed cancellation mode (`immediate` or `period_end`). Absent or null while `status` is `open` or
-   * `expired`.
-   */
-  mode?: CancellationMode | null;
-  /**
-   * When the items end and the resources are released; absent or null while Billing has not fixed it.
-   * @nullable
-   */
-  scheduled_at?: string | null;
-  /** When an `open` session expires if not confirmed. */
-  expires_at?: string;
-}
-
-/**
  * `on_sale` accepts new elastic IPs and IPv6 CIDR blocks; `off_sale` accepts none, while what is already on the line keeps working.
  */
 export type InternetLineSaleStatus =
@@ -735,7 +672,7 @@ export interface ElasticIp {
    * @nullable
    */
   internet_subscription_item_id: string | null;
-  /** The subscription items a cancellation through Billing has to cover to release this elastic IP, both the address's and the network's, each with the resource it pays for, so that each line of a cancellation can name what it releases. An item that has ended is not listed, and the set is empty when no item pays for the elastic IP. */
+  /** The subscription items canceled in Billing when releasing this elastic IP (pass them to Billing's `preview-cancellation` to preview refunds), both the address's and the network's, each with the resource it pays for. An item that has ended is not listed, and the set is empty when no item pays for the elastic IP. */
   release_set: ReleaseSetItem[];
   /** @nullable */
   access_state: ElasticIpAccessState;
@@ -752,12 +689,15 @@ export interface ElasticIp {
 }
 
 /**
- * The elastic IP as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.
+ * The elastic IP as it is when the release is accepted, and the Billing cancellation ID when subscription items pay for it.
  */
 export interface DeleteElasticIpResponseBody {
   elastic_ip: ElasticIp;
-  /** The Billing Cancellation Session for the elastic IP's subscription items; null when no subscription item pays for it. */
-  cancellation_session: null | BillingCancellationSession;
+  /**
+   * The Billing cancellation ID started for the elastic IP's subscription items; null when no subscription item pays for it.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface ElasticIpListResponseBody {
@@ -1408,12 +1348,15 @@ export interface Instance {
 }
 
 /**
- * The instance as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.
+ * The instance as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.
  */
 export interface DeleteInstanceResponseBody {
   instance: Instance;
-  /** The Billing Cancellation Session for the instance's subscription items; null when no subscription item pays for it. */
-  cancellation_session: null | BillingCancellationSession;
+  /**
+   * The Billing cancellation ID started for the instance's subscription items; null when no subscription item pays for it.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface InstanceListResponseBody {
@@ -1484,6 +1427,11 @@ export const ExistingBootVolumeType = {
   volume: "volume",
 } as const;
 
+/**
+ * An existing boot volume supplied at launch. It retains its own Billing subscription and always uses
+ * `on_instance_release: detach`. Separately billed prepaid volumes (whose `subscription_id` differs from the
+ * instance's) only allow `on_instance_release: detach` (422 if `delete` is requested).
+ */
 export interface ExistingBootVolume {
   type: ExistingBootVolumeType;
   volume_id: VolumeId;
@@ -1501,7 +1449,7 @@ export interface ExistingBootVolume {
 export type BootVolume = NewBootVolume | ExistingBootVolume;
 
 /**
- * What releasing the instance does to this volume. `delete` deletes it with the instance; `detach` keeps it, still billed on its own terms, for you to attach elsewhere or delete.
+ * What releasing the instance does to this volume. `detach` (the default) keeps it, still billed on its own terms, for you to attach elsewhere or delete; `delete` deletes it together with the instance.
  */
 export type NewDataVolumeOnInstanceRelease =
   (typeof NewDataVolumeOnInstanceRelease)[keyof typeof NewDataVolumeOnInstanceRelease];
@@ -1521,7 +1469,7 @@ export interface NewDataVolume {
    * @minimum 1
    */
   size_gib: number;
-  /** What releasing the instance does to this volume. `delete` deletes it with the instance; `detach` keeps it, still billed on its own terms, for you to attach elsewhere or delete. */
+  /** What releasing the instance does to this volume. `detach` (the default) keeps it, still billed on its own terms, for you to attach elsewhere or delete; `delete` deletes it together with the instance. */
   on_instance_release?: NewDataVolumeOnInstanceRelease;
   billing: BillingChoice;
 }
@@ -2284,19 +2232,22 @@ export interface PrivateImageResource {
    * @nullable
    */
   readonly subscription_item_id: string | null;
-  /** The subscription item that pays for this private image, with the resource it pays for, so that a cancellation through Billing can name what it releases. Empty when no subscription item pays for it, and once it is released. */
+  /** The subscription item canceled in Billing when deleting this private image (pass it to Billing's `preview-cancellation` to preview refunds), with the resource it pays for. Empty when no subscription item pays for it, and once it is released. */
   release_set: ReleaseSetItem[];
   /** The most recent operation started on the image; null when none has been recorded. */
   latest_operation: LatestOperation | null;
 }
 
 /**
- * The private image as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.
+ * The private image as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.
  */
 export interface DeletePrivateImageResponseBody {
   private_image: PrivateImageResource;
-  /** The Billing Cancellation Session for the private image's subscription items; null when no subscription item pays for it. */
-  cancellation_session: null | BillingCancellationSession;
+  /**
+   * The Billing cancellation ID started for the private image's subscription items; null when no subscription item pays for it.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface PrivateImageListResponseBody {
@@ -3027,19 +2978,22 @@ export interface VolumeBackupResource {
    * @nullable
    */
   readonly subscription_item_id: string | null;
-  /** The subscription item that pays for this volume backup, with the resource it pays for, so that a cancellation through Billing can name what it releases. Empty when no subscription item pays for it, and once it is released. */
+  /** The subscription item canceled in Billing when deleting this volume backup (pass it to Billing's `preview-cancellation` to preview refunds), with the resource it pays for. Empty when no subscription item pays for it, and once it is released. */
   release_set: ReleaseSetItem[];
   /** The most recent operation started on the backup; null when none has been recorded. */
   latest_operation: LatestOperation | null;
 }
 
 /**
- * The volume backup as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.
+ * The volume backup as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.
  */
 export interface DeleteVolumeBackupResponseBody {
   volume_backup: VolumeBackupResource;
-  /** The Billing Cancellation Session for the volume backup's subscription items; null when no subscription item pays for it. */
-  cancellation_session: null | BillingCancellationSession;
+  /**
+   * The Billing cancellation ID started for the volume backup's subscription items; null when no subscription item pays for it.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface VolumeBackupListResponseBody {
@@ -3158,19 +3112,22 @@ export interface VolumeSnapshotResource {
    * @nullable
    */
   readonly subscription_item_id: string | null;
-  /** The subscription item that pays for this snapshot, with the resource it pays for, so that a cancellation through Billing can name what it releases. Empty when no subscription item pays for it, and once it is released. */
+  /** The subscription item canceled in Billing when deleting this snapshot (pass it to Billing's `preview-cancellation` to preview refunds), with the resource it pays for. Empty when no subscription item pays for it, and once it is released. */
   release_set: ReleaseSetItem[];
   /** The most recent operation started on the snapshot; null when none has been recorded. */
   latest_operation: LatestOperation | null;
 }
 
 /**
- * The snapshot as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.
+ * The snapshot as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.
  */
 export interface DeleteVolumeSnapshotResponseBody {
   volume_snapshot: VolumeSnapshotResource;
-  /** The Billing Cancellation Session for the snapshot's subscription items; null when no subscription item pays for it. */
-  cancellation_session: null | BillingCancellationSession;
+  /**
+   * The Billing cancellation ID started for the snapshot's subscription items; null when no subscription item pays for it.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface VolumeSnapshotListResponseBody {
@@ -3420,7 +3377,7 @@ export interface VolumeResource {
    * @nullable
    */
   subscription_item_id: string | null;
-  /** The subscription items a cancellation through Billing has to cover to release this volume: its own, each with the resource it pays for, so that each line of a cancellation can name what it releases. Snapshots have no individual items. A boot volume is released only with its instance, so for a boot volume the set is that of the instance. Items that have ended are not listed, and the set is empty when no item pays for any of them. */
+  /** The subscription items canceled in Billing when deleting this volume (pass them to Billing's `preview-cancellation` to preview refunds): its own, each with the resource it pays for. Snapshots have their own subscription items when metered separately. A boot volume with `on_instance_release: delete` is released only with its instance, so for a boot volume the set is that of the instance. Items that have ended are not listed, and the set is empty when no item pays for any of them. */
   release_set: ReleaseSetItem[];
   /** @nullable */
   access_state: VolumeResourceAccessState;
@@ -3435,12 +3392,15 @@ export interface VolumeResource {
 }
 
 /**
- * The volume as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.
+ * The volume as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.
  */
 export interface DeleteVolumeResponseBody {
   volume: VolumeResource;
-  /** The Billing Cancellation Session for the volume's subscription items; null when no subscription item pays for it. */
-  cancellation_session: null | BillingCancellationSession;
+  /**
+   * The Billing cancellation ID started for the volume's subscription items; null when no subscription item pays for it.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface VolumeListResponseBody {
@@ -3482,6 +3442,11 @@ export interface RevertVolumeRequestBody {
   volume_snapshot_id: VolumeSnapshotId;
 }
 
+/**
+ * Attaches an existing volume to the instance. Attached volumes default to `on_instance_release: detach`;
+ * separately billed prepaid volumes (whose `subscription_id` differs from the instance's) only allow
+ * `on_instance_release: detach` (422 if `delete` is requested).
+ */
 export interface AttachVolumeRequestBody {
   volume_id: VolumeId;
 }
@@ -3610,95 +3575,6 @@ export interface Error {
 }
 
 /**
- * The refund policy applied to the cancellation session in place of each item's own. `full` returns the full paid
- * amount including tax and setup charges regardless of used time; `none` returns nothing of the unused value.
- * Null or absent when every item is refunded under its own refund policy.
- */
-export type CancellationRefundPolicy =
-  (typeof CancellationRefundPolicy)[keyof typeof CancellationRefundPolicy];
-
-export const CancellationRefundPolicy = {
-  full: "full",
-  none: "none",
-} as const;
-
-/**
- * The refund policy that actually applied to a cancellation session item (`none`, `prorated`, `short_rate`, or `full`).
- */
-export type AppliedRefundPolicy = (typeof AppliedRefundPolicy)[keyof typeof AppliedRefundPolicy];
-
-export const AppliedRefundPolicy = {
-  none: "none",
-  prorated: "prorated",
-  short_rate: "short_rate",
-  full: "full",
-} as const;
-
-/**
- * Cooling-off eligibility of a subscription item when previewing cancellation. `eligible`: currently inside an
- * active cooling-off window and quota permits; `expired`: cooling-off window has ended; `revoked`: cooling-off
- * was revoked for this period; `quota_exceeded`: inside a cooling-off window, but the annual cooling-off quota is
- * exhausted; `not_applicable`: item has no cooling-off window for this period.
- */
-export type CoolingOffStatus = (typeof CoolingOffStatus)[keyof typeof CoolingOffStatus];
-
-export const CoolingOffStatus = {
-  eligible: "eligible",
-  expired: "expired",
-  revoked: "revoked",
-  quota_exceeded: "quota_exceeded",
-  not_applicable: "not_applicable",
-} as const;
-
-/**
- * Structured reason why a subscription item's cooling-off eligibility was revoked for a service period.
- * `usage_threshold_exceeded`: observed usage exceeded the cooling-off limit. `benefit_consumed`: an included
- * non-recoverable benefit was consumed. `policy_violation`: account or resource violated acceptable-use or abuse
- * policy. `customer_requested`: the customer asked to forfeit the cooling-off right. `operator_action`: revoked
- * manually by an operator.
- */
-export type CoolingOffRevocationReason =
-  (typeof CoolingOffRevocationReason)[keyof typeof CoolingOffRevocationReason];
-
-export const CoolingOffRevocationReason = {
-  usage_threshold_exceeded: "usage_threshold_exceeded",
-  benefit_consumed: "benefit_consumed",
-  policy_violation: "policy_violation",
-  customer_requested: "customer_requested",
-  operator_action: "operator_action",
-} as const;
-
-/**
- * How a service executes a Billing Cancellation Session. `automatic` creates and confirms the session immediately
- * under Billing's rules (`immediate` when allowed, `period_end` when terms allow only the end of the paid period,
- * or refused when the cooling-off quota is exceeded). `deferred` opens a Cancellation Session in `open` status
- * without locking or refunding yet so the customer can preview options and confirm in Billing; a session not
- * confirmed by its deadline expires.
- */
-export type CancellationSessionMode =
-  (typeof CancellationSessionMode)[keyof typeof CancellationSessionMode];
-
-export const CancellationSessionMode = {
-  automatic: "automatic",
-  deferred: "deferred",
-} as const;
-
-/**
- * Shared cancellation session choices for services that end subscriptions through Billing. Omitting this object or
- * `mode` selects `automatic` execution.
- */
-export interface CancellationOptions {
-  mode?: CancellationSessionMode;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the
-   * target; each client validates its own.
-   * @maxLength 2048
-   */
-  return_url?: string;
-}
-
-/**
  * The request conflicts with the current state of a resource or offering it involves. `COMPUTE_RESOURCE_BUSY`
  * means a resource has an operation in progress: `meta.resource_type`, such as `instance` or `elastic_ip`, and
  * `meta.resource_id` name it, and `meta.operation` is the type of that operation, which the resource's `status` also names while it runs.
@@ -3708,21 +3584,9 @@ export interface CancellationOptions {
 export type ConflictResponse = Error;
 
 /**
- * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
- * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
- * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
- * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
- * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
- * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
+ * Only resources belonging to these Billing subscriptions. Comma-separated.
  */
-export type CancellationExecutionParameter = CancellationSessionMode;
-
-/**
- * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
- * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
- * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
- */
-export type ReturnUrlParameter = string;
+export type SubscriptionIdsParameter = string[];
 
 export type ListAttackIncidentsParams = {
   region_id?: RegionId;
@@ -3794,6 +3658,12 @@ export type ListInternetLinesParams = {
 
 export type ListElasticIpsParams = {
   /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
    * @maximum 2147483647
@@ -3805,25 +3675,6 @@ export type ListElasticIpsParams = {
    * @maximum 200
    */
   page_size?: number;
-};
-
-export type DeleteElasticIpParams = {
-  /**
-   * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
-   * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
-   * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
-   * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
-   * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
-   * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
-   */
-  cancellation_execution?: CancellationExecutionParameter;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
-   * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
-   * @maxLength 2048
-   */
-  return_url?: ReturnUrlParameter;
 };
 
 export type ListElasticIpAttackIncidentsParams = {
@@ -3918,6 +3769,12 @@ export type ListInstancesParams = {
    */
   label?: string;
   /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
    * @maximum 2147483647
@@ -3929,25 +3786,6 @@ export type ListInstancesParams = {
    * @maximum 200
    */
   page_size?: number;
-};
-
-export type DeleteInstanceParams = {
-  /**
-   * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
-   * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
-   * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
-   * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
-   * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
-   * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
-   */
-  cancellation_execution?: CancellationExecutionParameter;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
-   * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
-   * @maxLength 2048
-   */
-  return_url?: ReturnUrlParameter;
 };
 
 export type ListInstanceVolumesParams = {
@@ -4035,6 +3873,12 @@ export type ListPrivateImagesParams = {
    */
   region_id?: RegionId;
   /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
    * @maximum 2147483647
@@ -4046,25 +3890,6 @@ export type ListPrivateImagesParams = {
    * @maximum 200
    */
   page_size?: number;
-};
-
-export type DeletePrivateImageParams = {
-  /**
-   * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
-   * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
-   * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
-   * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
-   * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
-   * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
-   */
-  cancellation_execution?: CancellationExecutionParameter;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
-   * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
-   * @maxLength 2048
-   */
-  return_url?: ReturnUrlParameter;
 };
 
 export type ListPublicImagesParams = {
@@ -4258,6 +4083,12 @@ export type ListVolumeBackupsParams = {
    */
   volume_id?: VolumeId;
   /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
    * @maximum 2147483647
@@ -4269,25 +4100,6 @@ export type ListVolumeBackupsParams = {
    * @maximum 200
    */
   page_size?: number;
-};
-
-export type DeleteVolumeBackupParams = {
-  /**
-   * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
-   * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
-   * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
-   * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
-   * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
-   * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
-   */
-  cancellation_execution?: CancellationExecutionParameter;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
-   * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
-   * @maxLength 2048
-   */
-  return_url?: ReturnUrlParameter;
 };
 
 export type ListVolumeSnapshotsParams = {
@@ -4296,6 +4108,12 @@ export type ListVolumeSnapshotsParams = {
    */
   volume_id?: VolumeId;
   /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
    * @maximum 2147483647
@@ -4307,25 +4125,6 @@ export type ListVolumeSnapshotsParams = {
    * @maximum 200
    */
   page_size?: number;
-};
-
-export type DeleteVolumeSnapshotParams = {
-  /**
-   * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
-   * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
-   * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
-   * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
-   * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
-   * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
-   */
-  cancellation_execution?: CancellationExecutionParameter;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
-   * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
-   * @maxLength 2048
-   */
-  return_url?: ReturnUrlParameter;
 };
 
 export type ListVolumeTypesParams = {
@@ -4355,6 +4154,12 @@ export type ListVolumesParams = {
    */
   availability_zone_id?: AvailabilityZoneId;
   /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
    * @maximum 2147483647
@@ -4366,23 +4171,4 @@ export type ListVolumesParams = {
    * @maximum 200
    */
   page_size?: number;
-};
-
-export type DeleteVolumeParams = {
-  /**
-   * How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)
-   * creates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms
-   * allow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns
-   * it in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation
-   * Session in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,
-   * and returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.
-   */
-  cancellation_execution?: CancellationExecutionParameter;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the target; each
-   * client validates its own. Accepted only when `cancellation_execution` is `deferred`.
-   * @maxLength 2048
-   */
-  return_url?: ReturnUrlParameter;
 };

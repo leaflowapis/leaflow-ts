@@ -83,7 +83,7 @@ export const VolumeSnapshotResource = zod
     release_set: zod
       .array(ReleaseSetItem)
       .describe(
-        "The subscription item that pays for this snapshot, with the resource it pays for, so that a cancellation through Billing can name what it releases. Empty when no subscription item pays for it, and once it is released.",
+        "The subscription item canceled in Billing when deleting this snapshot (pass it to Billing's `preview-cancellation` to preview refunds), with the resource it pays for. Empty when no subscription item pays for it, and once it is released.",
       ),
     latest_operation: zod
       .union([LatestOperation, zod.null()])

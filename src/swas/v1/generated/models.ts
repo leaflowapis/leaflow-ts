@@ -122,7 +122,7 @@ export const PriceOptionPeriodMonths = {
 } as const;
 
 /**
- * A verified price option for one billing period. Its Billing price must currently be available, use period-end cancellation without an automatic refund, and match this provider plan and region. Archived snapshots, unknown periods and unverified prices are excluded. Selection does not bypass current permissions, Price validation or disabled purchase controls. Billing owns prices and checkout amounts.
+ * A verified price option for one billing period. Its Billing price must currently be available, have `early_cancellation_policy: disallowed` without an automatic refund, and match this provider plan and region. Archived snapshots, unknown periods and unverified prices are excluded. Selection does not bypass current permissions, Price validation or disabled purchase controls. Billing owns prices and checkout amounts.
  */
 export interface PriceOption {
   /** @pattern ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ */
@@ -424,29 +424,18 @@ export const SupplierRefundProgressValue = {
 export type SupplierRefundProgress = typeof SupplierRefundProgressValue;
 
 /**
- * Lifecycle state of a Cancellation Session (and each of its items):
+ * Lifecycle state of a cancellation (and each of its items):
  *
- * - `open`: deferred session waiting for confirmation; nothing is locked or refunded yet.
- * - `expired`: ended without confirmation.
- * - `requested`: confirmed `immediate` cancellation; release has not begun.
- * - `scheduled`: confirmed `period_end` cancellation; release has not begun.
- * - `releasing`: release has begun; irreversible and can no longer be withdrawn or refused.
- * - `completed`: all items have ended and any refunds or credit notes have been issued.
- * - `canceled`: withdrawn before release began; the items continue.
- * - `failed`: refused by the owning service before release; the items continue and can be canceled again.
+ * - `releasing`: Cancellation is confirmed and locked; the owning service is releasing the resources.
+ * - `completed`: All items have ended and any applicable credit notes and refunds have been issued.
+ * - `canceled`: Aborted by the owning service before any destructive release began; items continue.
  */
-export type CancellationSessionStatus =
-  (typeof CancellationSessionStatus)[keyof typeof CancellationSessionStatus];
+export type CancellationStatus = (typeof CancellationStatus)[keyof typeof CancellationStatus];
 
-export const CancellationSessionStatus = {
-  open: "open",
-  expired: "expired",
-  requested: "requested",
-  scheduled: "scheduled",
+export const CancellationStatus = {
   releasing: "releasing",
   completed: "completed",
   canceled: "canceled",
-  failed: "failed",
 } as const;
 
 /**
@@ -454,8 +443,8 @@ export const CancellationSessionStatus = {
  */
 export interface RefundProgress {
   purchase_id: string;
-  cancellation_session_id: string;
-  cancellation_session_status: CancellationSessionStatus;
+  cancellation_id: string;
+  cancellation_status: CancellationStatus;
   customer_refund: CustomerRefundProgress;
   supplier_refund: SupplierRefundProgress;
   /** UTC RFC 3339 timestamp. */
@@ -477,24 +466,10 @@ export interface CursorPagination {
 }
 
 /**
- * When subscriptions end. `immediate` ends them now and refunds the unused value under their refund terms;
- * `period_end` ends them at the end of their paid period. The cancellation terms fixed when a subscription was
- * bought decide which modes it allows: a prepaid one whose terms allow only the end of its paid period ends only
- * then. Pay-as-you-go items have no paid period: they end only immediately on their own, and at the end of the
- * paid period when canceled together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
- * `BILLING_CANCELLATION_MODE_FIXED`.
- */
-export type CancellationMode = (typeof CancellationMode)[keyof typeof CancellationMode];
-
-export const CancellationMode = {
-  immediate: "immediate",
-  period_end: "period_end",
-} as const;
-
-/**
- * The refund policy applied to the cancellation session in place of each item's own. `full` returns the full paid
- * amount including tax and setup charges regardless of used time; `none` returns nothing of the unused value.
- * Null or absent when every item is refunded under its own refund policy.
+ * Operator override refund policy applied to the cancellation in place of each item's own (read-only on tenant
+ * cancellation responses). `full` returns the full paid amount including tax and setup charges regardless of used
+ * time; `none` returns nothing of the unused value. Null or absent when every item is refunded under its own
+ * refund policy.
  */
 export type CancellationRefundPolicy =
   (typeof CancellationRefundPolicy)[keyof typeof CancellationRefundPolicy];
@@ -505,7 +480,7 @@ export const CancellationRefundPolicy = {
 } as const;
 
 /**
- * The refund policy that actually applied to a cancellation session item (`none`, `prorated`, `short_rate`, or `full`).
+ * The refund policy that actually applied to a cancellation item (`none`, `prorated`, `short_rate`, or `full`).
  */
 export type AppliedRefundPolicy = (typeof AppliedRefundPolicy)[keyof typeof AppliedRefundPolicy];
 
@@ -514,6 +489,21 @@ export const AppliedRefundPolicy = {
   prorated: "prorated",
   short_rate: "short_rate",
   full: "full",
+} as const;
+
+/**
+ * Whether early (immediate) cancellation of a delivered prepaid purchase is permitted while its paid term
+ * remains: `allowed` permits immediate cancellation with refunds following the refund policy; `disallowed`
+ * refuses early cancellation during the paid term (unless an active cooling-off window applies) — turn off
+ * `auto_renew` on the subscription to prevent renewal at term end. When absent, no early cancellation policy was
+ * agreed.
+ */
+export type EarlyCancellationPolicy =
+  (typeof EarlyCancellationPolicy)[keyof typeof EarlyCancellationPolicy];
+
+export const EarlyCancellationPolicy = {
+  allowed: "allowed",
+  disallowed: "disallowed",
 } as const;
 
 /**
@@ -549,36 +539,6 @@ export const CoolingOffRevocationReason = {
   customer_requested: "customer_requested",
   operator_action: "operator_action",
 } as const;
-
-/**
- * How a service executes a Billing Cancellation Session. `automatic` creates and confirms the session immediately
- * under Billing's rules (`immediate` when allowed, `period_end` when terms allow only the end of the paid period,
- * or refused when the cooling-off quota is exceeded). `deferred` opens a Cancellation Session in `open` status
- * without locking or refunding yet so the customer can preview options and confirm in Billing; a session not
- * confirmed by its deadline expires.
- */
-export type CancellationSessionMode =
-  (typeof CancellationSessionMode)[keyof typeof CancellationSessionMode];
-
-export const CancellationSessionMode = {
-  automatic: "automatic",
-  deferred: "deferred",
-} as const;
-
-/**
- * Shared cancellation session choices for services that end subscriptions through Billing. Omitting this object or
- * `mode` selects `automatic` execution.
- */
-export interface CancellationOptions {
-  mode?: CancellationSessionMode;
-  /**
-   * Where the client goes after the customer finishes a deferred cancellation. Any absolute URI with a
-   * scheme, including mobile and desktop application schemes. Billing stores it without checking the
-   * target; each client validates its own.
-   * @maxLength 2048
-   */
-  return_url?: string;
-}
 
 export type ListPlansParams = {
   /**

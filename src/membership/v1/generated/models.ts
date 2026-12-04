@@ -391,6 +391,18 @@ export interface MembershipPurchase {
 }
 
 /**
+ * The canceled membership and its Billing cancellation ID.
+ */
+export interface MembershipCancellation {
+  membership: Membership;
+  /**
+   * The Billing cancellation ID started for the membership's subscription; null when no subscription item was canceled.
+   * @nullable
+   */
+  cancellation_id: string | null;
+}
+
+/**
  * automatic completes checkout with the purchase: the best applicable account discount is applied, and the
  * order is created with its invoice issued and paid from eligible credit grants and available balance.
  * Insufficient funds fail the purchase with HTTP 422 BILLING_INSUFFICIENT_FUNDS; no Billing order, charge or

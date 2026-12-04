@@ -294,6 +294,7 @@ import type {
   DashboardDetailResource,
   DashboardList,
   DeleteMcpServerParams,
+  DeleteSubscriptionResponse,
   DenyPrivilegeRequestRequest,
   DirectoryAccountList,
   DirectoryAccountResource,
@@ -586,6 +587,62 @@ export const createSubscription = async (
     {},
   )) as createSubscriptionResponse["data"];
   return { data, status: res.status, headers: res.headers } as createSubscriptionResponse;
+};
+
+export type deleteSubscriptionResponse200 = {
+  data: DeleteSubscriptionResponse;
+  status: 200;
+};
+
+export type deleteSubscriptionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type deleteSubscriptionResponseSuccess = deleteSubscriptionResponse200 & {
+  headers: Headers;
+};
+export type deleteSubscriptionResponseError = deleteSubscriptionResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteSubscriptionResponse =
+  | deleteSubscriptionResponseSuccess
+  | deleteSubscriptionResponseError;
+
+export const getDeleteSubscriptionUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/subscription`;
+};
+
+/**
+ * Immediately cancels the current project's active or suspended paid plan subscription in Billing
+ * and falls back to the default free plan without deleting existing machines or data. Requires
+ * `fleet:subscription.manage`. Returns 200 with the updated subscription state and `cancellation_id`.
+ * To preview refundable amounts first, call Billing's `preview-cancellation`.
+ *
+ * Fails with:
+ * - 409 when no paid subscription can be canceled (for a pending purchase awaiting checkout or
+ *   payment, expire its Checkout Session or cancel its order in Billing instead);
+ * - 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or
+ *   `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's
+ *   refund quota is exceeded (turn off `auto_renew` on the subscription in Billing to stop future
+ *   renewals without canceling early).
+ * @summary Cancel the project's paid plan subscription
+ */
+export const deleteSubscription = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteSubscriptionResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteSubscriptionUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteSubscriptionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as deleteSubscriptionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteSubscriptionResponse;
 };
 
 export type changeSubscriptionResponse202 = {

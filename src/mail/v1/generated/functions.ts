@@ -19,14 +19,14 @@
  * - **Inbound is free; outbound is billed per accepted recipient**: Inbound delivery and optional
  *   forwarding to a member's verified email address are free. Outbound sends and replies from a
  *   project inbox are billed per accepted recipient (`to` + `cc` + `bcc`, up to 50).
- * - **AgentMail-style nested resource hierarchy**: Threads, messages, replies, and attachments
+ * - **Nested resource hierarchy**: Threads, messages, replies, and attachments
  *   live directly under `/api/v1/inboxes/{inboxId}/...`. A project-wide `GET /api/v1/threads`
  *   endpoint is also provided for cross-inbox overview and supervision.
  * - **Lightweight lists vs. full message detail**: List endpoints (`list-messages`,
  *   `list-thread-messages`) return `MessageSummaryResource` rows without body payloads. Retrieve
  *   full plain text, server-sanitized HTML, attachments, and per-recipient deliveries from
  *   `get-message`, raw RFC 5322 headers from `/headers`, and original `.eml` bytes from `/raw`.
- * - **Idempotency (Resend-style)**: Supply `Idempotency-Key` when sending or replying so retries
+ * - **Idempotency**: Supply `Idempotency-Key` when sending or replying so retries
  *   after transient 429 or 503 responses (carrying `retry_delay`) do not send or bill duplicates.
  *   Reusing a key with a different payload fails with 409 `MAIL_IDEMPOTENCY_KEY_REUSED`.
  * - **Service account isolation**: A service account token may only read, update, or send from
@@ -45,6 +45,7 @@ import type {
   CreateEnablementRequestBody,
   CreateEnablementResponseBody,
   CreateInboxRequestBody,
+  DeleteEnablementResponseBody,
   DownloadAttachmentParams,
   EnablementResource,
   ErrorResponse,
@@ -240,6 +241,65 @@ export const createEnablement = async (
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
+};
+
+export type deleteEnablementResponse200 = {
+  data: DeleteEnablementResponseBody;
+  status: 200;
+};
+
+export type deleteEnablementResponse409 = {
+  data: ConflictResponse;
+  status: 409;
+};
+
+export type deleteEnablementResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200 | 409>;
+};
+
+export type deleteEnablementResponseSuccess = deleteEnablementResponse200 & {
+  headers: Headers;
+};
+export type deleteEnablementResponseError = (
+  | deleteEnablementResponse409
+  | deleteEnablementResponseDefault
+) & {
+  headers: Headers;
+};
+
+export type deleteEnablementResponse =
+  | deleteEnablementResponseSuccess
+  | deleteEnablementResponseError;
+
+export const getDeleteEnablementUrl = () => {
+  return `https://mail.leaflow.cloud/api/v1/enablement`;
+};
+
+/**
+ * Immediately disables the mail service for the authenticated project and cancels its metered
+ * Billing subscription. Usage accrued before cancellation is billed as usual. The service can
+ * be enabled again later with `create-enablement`.
+ *
+ * Refused with 409 when no active enablement can be disabled (for a `pending` enablement
+ * awaiting checkout or payment, expire its Checkout Session or cancel its order in Billing
+ * instead).
+ * @summary Disable project mail service
+ */
+export const deleteEnablement = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteEnablementResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteEnablementUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteEnablementResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", "409": "json", default: "json" },
+    {},
+  )) as deleteEnablementResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteEnablementResponse;
 };
 
 export type listInboxesResponse200 = {

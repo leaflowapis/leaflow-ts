@@ -794,85 +794,82 @@ export const stopInstance = async (
   return { data, status: res.status, headers: res.headers } as stopInstanceResponse;
 };
 
-export type getCancellationSessionRefundProgressResponse200 = {
+export type getCancellationRefundProgressResponse200 = {
   data: RefundProgress;
   status: 200;
 };
 
-export type getCancellationSessionRefundProgressResponse400 = {
+export type getCancellationRefundProgressResponse400 = {
   data: Error;
   status: 400;
 };
 
-export type getCancellationSessionRefundProgressResponse401 = {
+export type getCancellationRefundProgressResponse401 = {
   data: Error;
   status: 401;
 };
 
-export type getCancellationSessionRefundProgressResponse403 = {
+export type getCancellationRefundProgressResponse403 = {
   data: Error;
   status: 403;
 };
 
-export type getCancellationSessionRefundProgressResponse404 = {
+export type getCancellationRefundProgressResponse404 = {
   data: Error;
   status: 404;
 };
 
-export type getCancellationSessionRefundProgressResponse409 = {
+export type getCancellationRefundProgressResponse409 = {
   data: Error;
   status: 409;
 };
 
-export type getCancellationSessionRefundProgressResponse503 = {
+export type getCancellationRefundProgressResponse503 = {
   data: Error;
   status: 503;
 };
 
-export type getCancellationSessionRefundProgressResponseSuccess =
-  getCancellationSessionRefundProgressResponse200 & {
+export type getCancellationRefundProgressResponseSuccess =
+  getCancellationRefundProgressResponse200 & {
     headers: Headers;
   };
-export type getCancellationSessionRefundProgressResponseError = (
-  | getCancellationSessionRefundProgressResponse400
-  | getCancellationSessionRefundProgressResponse401
-  | getCancellationSessionRefundProgressResponse403
-  | getCancellationSessionRefundProgressResponse404
-  | getCancellationSessionRefundProgressResponse409
-  | getCancellationSessionRefundProgressResponse503
+export type getCancellationRefundProgressResponseError = (
+  | getCancellationRefundProgressResponse400
+  | getCancellationRefundProgressResponse401
+  | getCancellationRefundProgressResponse403
+  | getCancellationRefundProgressResponse404
+  | getCancellationRefundProgressResponse409
+  | getCancellationRefundProgressResponse503
 ) & {
   headers: Headers;
 };
 
-export type getCancellationSessionRefundProgressResponse =
-  | getCancellationSessionRefundProgressResponseSuccess
-  | getCancellationSessionRefundProgressResponseError;
+export type getCancellationRefundProgressResponse =
+  | getCancellationRefundProgressResponseSuccess
+  | getCancellationRefundProgressResponseError;
 
-export const getGetCancellationSessionRefundProgressUrl = (
-  instanceId: string,
-  cancellationSessionId: string,
-) => {
-  return `https://swas.leaflow.cloud/api/v1/instances/${encodeURIComponent(String(instanceId))}/cancellation-sessions/${encodeURIComponent(String(cancellationSessionId))}/refund-progress`;
+export const getGetCancellationRefundProgressUrl = (instanceId: string, cancellationId: string) => {
+  return `https://swas.leaflow.cloud/api/v1/instances/${encodeURIComponent(String(instanceId))}/cancellations/${encodeURIComponent(String(cancellationId))}/refund-progress`;
 };
 
 /**
  * Returns cancellation and refund progress for the specified instance. Unknown refund amounts and currencies are null. A completed cancellation does not confirm that money has been returned.
  * @summary Get cancellation refund progress
  */
-export const getCancellationSessionRefundProgress = async (
+export const getCancellationRefundProgress = async (
   instanceId: string,
-  cancellationSessionId: string,
+  cancellationId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getCancellationSessionRefundProgressResponse> => {
+): Promise<getCancellationRefundProgressResponse> => {
   const res = await (fetchFn ?? fetch)(
-    getGetCancellationSessionRefundProgressUrl(instanceId, cancellationSessionId),
+    getGetCancellationRefundProgressUrl(instanceId, cancellationId),
     {
       ...options,
       method: "GET",
     },
   );
-  const data: getCancellationSessionRefundProgressResponse["data"] = (await decodeResponse(
+  const data: getCancellationRefundProgressResponse["data"] = (await decodeResponse(
     res,
     {
       "200": "json",
@@ -884,12 +881,12 @@ export const getCancellationSessionRefundProgress = async (
       "503": "json",
     },
     {},
-  )) as getCancellationSessionRefundProgressResponse["data"];
+  )) as getCancellationRefundProgressResponse["data"];
   return {
     data,
     status: res.status,
     headers: res.headers,
-  } as getCancellationSessionRefundProgressResponse;
+  } as getCancellationRefundProgressResponse;
 };
 
 export type rebootInstanceResponse202 = {

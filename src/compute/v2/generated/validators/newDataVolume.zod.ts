@@ -24,7 +24,7 @@ import * as zod from "zod";
 import { BillingChoice } from "./billingChoice.zod.js";
 import { VolumeTypeId } from "./volumeTypeId.zod.js";
 
-export const newDataVolumeOnInstanceReleaseDefault = `delete`;
+export const newDataVolumeOnInstanceReleaseDefault = `detach`;
 
 export const NewDataVolume = zod
   .strictObject({
@@ -39,7 +39,7 @@ export const NewDataVolume = zod
       .enum(["delete", "detach"])
       .default(newDataVolumeOnInstanceReleaseDefault)
       .describe(
-        "What releasing the instance does to this volume. `delete` deletes it with the instance; `detach` keeps it, still billed on its own terms, for you to attach elsewhere or delete.",
+        "What releasing the instance does to this volume. `detach` (the default) keeps it, still billed on its own terms, for you to attach elsewhere or delete; `delete` deletes it together with the instance.",
       ),
     billing: BillingChoice,
   })

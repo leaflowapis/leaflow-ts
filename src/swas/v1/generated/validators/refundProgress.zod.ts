@@ -6,15 +6,15 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CancellationSessionStatus } from "./cancellationSessionStatus.zod.js";
+import { CancellationStatus } from "./cancellationStatus.zod.js";
 import { CustomerRefundProgress } from "./customerRefundProgress.zod.js";
 import { SupplierRefundProgress } from "./supplierRefundProgress.zod.js";
 
 export const RefundProgress = zod
   .strictObject({
     purchase_id: zod.uuid(),
-    cancellation_session_id: zod.uuid(),
-    cancellation_session_status: CancellationSessionStatus,
+    cancellation_id: zod.uuid(),
+    cancellation_status: CancellationStatus,
     customer_refund: CustomerRefundProgress,
     supplier_refund: SupplierRefundProgress,
     observed_at: zod.iso.datetime({ offset: true }).describe("UTC RFC 3339 timestamp."),

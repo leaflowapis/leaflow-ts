@@ -24,6 +24,8 @@ import * as zod from "zod";
 import { AvailabilityZoneId } from "./availabilityZoneId.zod.js";
 import { RegionId } from "./regionId.zod.js";
 
+export const listVolumesParamsSubscriptionIdsMax = 200;
+
 export const listVolumesParamsPageDefault = 1;
 export const listVolumesParamsPageMax = 2147483647;
 
@@ -33,6 +35,11 @@ export const listVolumesParamsPageSizeMax = 200;
 export const ListVolumesParams = zod.strictObject({
   region_id: RegionId.optional(),
   availability_zone_id: AvailabilityZoneId.optional(),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listVolumesParamsSubscriptionIdsMax)
+    .optional(),
   page: zod.int().min(1).max(listVolumesParamsPageMax).default(listVolumesParamsPageDefault),
   page_size: zod
     .int()

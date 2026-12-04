@@ -30,8 +30,6 @@ import { AttachNetworkInterfaceRequestBody } from "./validators/attachNetworkInt
 
 import { AttachVolumeRequestBody } from "./validators/attachVolumeRequestBody.zod.js";
 
-import { CancellationSessionMode } from "./validators/cancellationSessionMode.zod.js";
-
 import { ChangeElasticIpBandwidthRequestBody } from "./validators/changeElasticIpBandwidthRequestBody.zod.js";
 
 import { ChangeElasticIpChargeTypeRequestBody } from "./validators/changeElasticIpChargeTypeRequestBody.zod.js";
@@ -321,6 +319,8 @@ export const GetInternetLineParams = zod.strictObject({
 /**
  * @summary List elastic IPs
  */
+export const listElasticIpsQuerySubscriptionIdsMax = 200;
+
 export const listElasticIpsQueryPageDefault = 1;
 export const listElasticIpsQueryPageMax = 2147483647;
 
@@ -328,6 +328,12 @@ export const listElasticIpsQueryPageSizeDefault = 50;
 export const listElasticIpsQueryPageSizeMax = 200;
 
 export const ListElasticIpsQueryParams = zod.strictObject({
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listElasticIpsQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
   page: zod
     .int()
     .min(1)
@@ -384,11 +390,11 @@ export const GetElasticIpParams = zod.strictObject({
 });
 
 /**
- * Releases the elastic IP after dissociating it. The elastic IP is `deleting` until the release is complete. Deleting the association or replacing it alone does not release the address.
+ * Immediately releases the elastic IP after disassociating it. The elastic IP is `deleting` until the release is complete. Deleting the association or replacing it alone does not release the address.
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the elastic IP (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the elastic IP (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the elastic IP to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while release is in progress returns the same `cancellation_id`.
  * @summary Release an elastic IP
  */
 export const deleteElasticIpPathElasticIpIdMin = 30;
@@ -406,24 +412,6 @@ export const DeleteElasticIpParams = zod.strictObject({
     .regex(deleteElasticIpPathElasticIpIdRegExp)
     .describe(
       "The public eip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
-    ),
-});
-
-export const deleteElasticIpQueryCancellationExecutionDefault = `automatic`;
-export const deleteElasticIpQueryReturnUrlMax = 2048;
-
-export const DeleteElasticIpQueryParams = zod.strictObject({
-  cancellation_execution: CancellationSessionMode.default(
-    deleteElasticIpQueryCancellationExecutionDefault,
-  ).describe(
-    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
-  ),
-  return_url: zod
-    .url()
-    .max(deleteElasticIpQueryReturnUrlMax)
-    .optional()
-    .describe(
-      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -802,6 +790,8 @@ export const GetInstanceTypeParams = zod.strictObject({
  */
 export const listInstancesQueryLabelMax = 128;
 
+export const listInstancesQuerySubscriptionIdsMax = 200;
+
 export const listInstancesQueryPageDefault = 1;
 export const listInstancesQueryPageMax = 2147483647;
 
@@ -816,6 +806,12 @@ export const ListInstancesQueryParams = zod.strictObject({
     .describe(
       "Only instances carrying this label, written as `key:value` — for example `env:prod`. Both halves are matched exactly",
     ),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listInstancesQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
   page: zod
     .int()
     .min(1)
@@ -899,13 +895,30 @@ export const UpdateInstanceParams = zod.strictObject({
 export const UpdateInstanceBody = UpdateInstanceRequestBody;
 
 /**
- * The boot volume is deleted with the instance, and **snapshots created from the boot volume are deleted with it**. Data volumes are detached and kept, and their snapshots and backups are unaffected. The primary network interface is released with the instance.
+ * Immediately releases the instance. The boot volume is deleted with the instance when its `on_instance_release`
+ * is `delete` (the default for new boot volumes), and **snapshots created from a deleted boot volume are deleted
+ * with it**; an existing boot volume supplied at launch is always detached and kept. Attached data volumes with
+ * `on_instance_release` set to `delete` are deleted with the instance (together with their snapshots); attached
+ * data volumes with `on_instance_release` set to `detach` (the default) are detached and kept, and their
+ * snapshots and backups are unaffected. The primary network interface is released with the instance when created
+ * with it, or detached and kept when an existing interface was supplied.
  *
- * An instance being captured as a private image cannot be released. Wait for the capture to finish, or delete that image first.
+ * An instance being captured as a private image cannot be released. Wait for the capture to finish, or delete
+ * that image first.
  *
- * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment;
+ * `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created
+ * one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the instance (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with them. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the instance and attached volumes deleted with it (those in its
+ * `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the
+ * instance to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable
+ * amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422
+ * `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or
+ * `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota
+ * is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in
+ * Billing. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with
+ * them. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Release an instance
  */
 export const deleteInstancePathInstanceIdMin = 30;
@@ -923,24 +936,6 @@ export const DeleteInstanceParams = zod.strictObject({
     .regex(deleteInstancePathInstanceIdRegExp)
     .describe(
       "The public ins resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
-    ),
-});
-
-export const deleteInstanceQueryCancellationExecutionDefault = `automatic`;
-export const deleteInstanceQueryReturnUrlMax = 2048;
-
-export const DeleteInstanceQueryParams = zod.strictObject({
-  cancellation_execution: CancellationSessionMode.default(
-    deleteInstanceQueryCancellationExecutionDefault,
-  ).describe(
-    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
-  ),
-  return_url: zod
-    .url()
-    .max(deleteInstanceQueryReturnUrlMax)
-    .optional()
-    .describe(
-      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -1861,6 +1856,8 @@ export const listPrivateImagesQueryRegionIdMax = 33;
 export const listPrivateImagesQueryRegionIdRegExp = new RegExp(
   "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
+export const listPrivateImagesQuerySubscriptionIdsMax = 200;
+
 export const listPrivateImagesQueryPageDefault = 1;
 export const listPrivateImagesQueryPageMax = 2147483647;
 
@@ -1875,6 +1872,12 @@ export const ListPrivateImagesQueryParams = zod.strictObject({
     .regex(listPrivateImagesQueryRegionIdRegExp)
     .optional()
     .describe("Return only the images of this region"),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listPrivateImagesQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
   page: zod
     .int()
     .min(1)
@@ -1942,7 +1945,7 @@ export const UpdatePrivateImageParams = zod.strictObject({
 export const UpdatePrivateImageBody = UpdatePrivateImageRequestBody;
 
 /**
- * Deletes a private image of this project; any other image, public images included, is reported as not found.
+ * Immediately deletes a private image of this project; any other image, public images included, is reported as not found.
  *
  * Deletion is rejected while instances created from the image still exist, as they need it in order to be rebuilt.
  *
@@ -1950,9 +1953,9 @@ export const UpdatePrivateImageBody = UpdatePrivateImageRequestBody;
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the private image (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the private image (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the image to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a private image
  */
 export const deletePrivateImagePathPrivateImageIdMin = 32;
@@ -1969,24 +1972,6 @@ export const DeletePrivateImageParams = zod.strictObject({
     .max(deletePrivateImagePathPrivateImageIdMax)
     .regex(deletePrivateImagePathPrivateImageIdRegExp)
     .describe("Compute Image TypeID. UUID text is not accepted."),
-});
-
-export const deletePrivateImageQueryCancellationExecutionDefault = `automatic`;
-export const deletePrivateImageQueryReturnUrlMax = 2048;
-
-export const DeletePrivateImageQueryParams = zod.strictObject({
-  cancellation_execution: CancellationSessionMode.default(
-    deletePrivateImageQueryCancellationExecutionDefault,
-  ).describe(
-    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
-  ),
-  return_url: zod
-    .url()
-    .max(deletePrivateImageQueryReturnUrlMax)
-    .optional()
-    .describe(
-      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
-    ),
 });
 
 /**
@@ -3081,6 +3066,8 @@ export const listVolumeBackupsQueryVolumeIdMax = 30;
 export const listVolumeBackupsQueryVolumeIdRegExp = new RegExp(
   "^vol_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
+export const listVolumeBackupsQuerySubscriptionIdsMax = 200;
+
 export const listVolumeBackupsQueryPageDefault = 1;
 export const listVolumeBackupsQueryPageMax = 2147483647;
 
@@ -3095,6 +3082,12 @@ export const ListVolumeBackupsQueryParams = zod.strictObject({
     .regex(listVolumeBackupsQueryVolumeIdRegExp)
     .optional()
     .describe("Return only the backups of this volume"),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listVolumeBackupsQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
   page: zod
     .int()
     .min(1)
@@ -3162,13 +3155,13 @@ export const UpdateVolumeBackupParams = zod.strictObject({
 export const UpdateVolumeBackupBody = UpdateVolumeBackupRequestBody;
 
 /**
- * Independent of the source volume: deletion succeeds whether or not that volume still exists. Metering of the backup ends once it is deleted.
+ * Immediately deletes this volume backup. Independent of the source volume: deletion succeeds whether or not that volume still exists. Metering of the backup ends once it is deleted.
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the volume backup (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the volume backup (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the backup to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume backup
  */
 export const deleteVolumeBackupPathVolumeBackupIdMin = 36;
@@ -3187,24 +3180,6 @@ export const DeleteVolumeBackupParams = zod.strictObject({
     .describe("Compute VolumeBackup TypeID. UUID text is not accepted."),
 });
 
-export const deleteVolumeBackupQueryCancellationExecutionDefault = `automatic`;
-export const deleteVolumeBackupQueryReturnUrlMax = 2048;
-
-export const DeleteVolumeBackupQueryParams = zod.strictObject({
-  cancellation_execution: CancellationSessionMode.default(
-    deleteVolumeBackupQueryCancellationExecutionDefault,
-  ).describe(
-    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
-  ),
-  return_url: zod
-    .url()
-    .max(deleteVolumeBackupQueryReturnUrlMax)
-    .optional()
-    .describe(
-      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
-    ),
-});
-
 /**
  * @summary List snapshots
  */
@@ -3214,6 +3189,8 @@ export const listVolumeSnapshotsQueryVolumeIdMax = 30;
 export const listVolumeSnapshotsQueryVolumeIdRegExp = new RegExp(
   "^vol_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
+export const listVolumeSnapshotsQuerySubscriptionIdsMax = 200;
+
 export const listVolumeSnapshotsQueryPageDefault = 1;
 export const listVolumeSnapshotsQueryPageMax = 2147483647;
 
@@ -3228,6 +3205,12 @@ export const ListVolumeSnapshotsQueryParams = zod.strictObject({
     .regex(listVolumeSnapshotsQueryVolumeIdRegExp)
     .optional()
     .describe("Return only the snapshots of this volume"),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listVolumeSnapshotsQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
   page: zod
     .int()
     .min(1)
@@ -3294,11 +3277,11 @@ export const UpdateVolumeSnapshotParams = zod.strictObject({
 export const UpdateVolumeSnapshotBody = UpdateVolumeSnapshotRequestBody;
 
 /**
- * Deletes this resource. Quota capacity and storage metering are released only after cleanup is confirmed.
+ * Immediately deletes this snapshot. Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the snapshot (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the snapshot (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the snapshot to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a snapshot
  */
 export const deleteVolumeSnapshotPathVolumeSnapshotIdMin = 38;
@@ -3315,24 +3298,6 @@ export const DeleteVolumeSnapshotParams = zod.strictObject({
     .max(deleteVolumeSnapshotPathVolumeSnapshotIdMax)
     .regex(deleteVolumeSnapshotPathVolumeSnapshotIdRegExp)
     .describe("Compute VolumeSnapshot TypeID. UUID text is not accepted."),
-});
-
-export const deleteVolumeSnapshotQueryCancellationExecutionDefault = `automatic`;
-export const deleteVolumeSnapshotQueryReturnUrlMax = 2048;
-
-export const DeleteVolumeSnapshotQueryParams = zod.strictObject({
-  cancellation_execution: CancellationSessionMode.default(
-    deleteVolumeSnapshotQueryCancellationExecutionDefault,
-  ).describe(
-    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
-  ),
-  return_url: zod
-    .url()
-    .max(deleteVolumeSnapshotQueryReturnUrlMax)
-    .optional()
-    .describe(
-      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
-    ),
 });
 
 /**
@@ -3422,6 +3387,8 @@ export const listVolumesQueryAvailabilityZoneIdMax = 31;
 export const listVolumesQueryAvailabilityZoneIdRegExp = new RegExp(
   "^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
+export const listVolumesQuerySubscriptionIdsMax = 200;
+
 export const listVolumesQueryPageDefault = 1;
 export const listVolumesQueryPageMax = 2147483647;
 
@@ -3443,6 +3410,12 @@ export const ListVolumesQueryParams = zod.strictObject({
     .regex(listVolumesQueryAvailabilityZoneIdRegExp)
     .optional()
     .describe("Supplied together with `region_id` to filter attachable volumes"),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listVolumesQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
   page: zod
     .int()
     .min(1)
@@ -3521,11 +3494,11 @@ export const UpdateVolumeParams = zod.strictObject({
 export const UpdateVolumeBody = UpdateVolumeRequestBody;
 
 /**
- * Deletion is rejected while the volume is attached, or while snapshots created from it still exist.
+ * Immediately deletes the volume. Deletion is rejected while the volume is attached, or while snapshots created from it still exist.
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the volume (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the volume (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the volume to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume
  */
 export const deleteVolumePathVolumeIdMin = 30;
@@ -3542,24 +3515,6 @@ export const DeleteVolumeParams = zod.strictObject({
     .max(deleteVolumePathVolumeIdMax)
     .regex(deleteVolumePathVolumeIdRegExp)
     .describe("Compute Volume TypeID. UUID text is not accepted."),
-});
-
-export const deleteVolumeQueryCancellationExecutionDefault = `automatic`;
-export const deleteVolumeQueryReturnUrlMax = 2048;
-
-export const DeleteVolumeQueryParams = zod.strictObject({
-  cancellation_execution: CancellationSessionMode.default(
-    deleteVolumeQueryCancellationExecutionDefault,
-  ).describe(
-    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
-  ),
-  return_url: zod
-    .url()
-    .max(deleteVolumeQueryReturnUrlMax)
-    .optional()
-    .describe(
-      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
-    ),
 });
 
 /**

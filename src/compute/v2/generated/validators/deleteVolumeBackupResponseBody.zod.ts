@@ -21,20 +21,20 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { BillingCancellationSession } from "./billingCancellationSession.zod.js";
 import { VolumeBackupResource } from "./volumeBackupResource.zod.js";
 
 export const DeleteVolumeBackupResponseBody = zod
   .strictObject({
     volume_backup: VolumeBackupResource,
-    cancellation_session: zod
-      .union([zod.null(), BillingCancellationSession])
+    cancellation_id: zod
+      .uuid()
+      .nullable()
       .describe(
-        "The Billing Cancellation Session for the volume backup's subscription items; null when no subscription item pays for it.",
+        "The Billing cancellation ID started for the volume backup's subscription items; null when no subscription item pays for it.",
       ),
   })
   .describe(
-    "The volume backup as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.",
+    "The volume backup as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.",
   );
 
 export type DeleteVolumeBackupResponseBody = zod.input<typeof DeleteVolumeBackupResponseBody>;

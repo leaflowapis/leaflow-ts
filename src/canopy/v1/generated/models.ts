@@ -918,6 +918,18 @@ export interface CreateEnablementResponseBody {
   order_id: string | null;
 }
 
+/**
+ * The disabled enablement and its Billing cancellation ID.
+ */
+export interface DeleteEnablementResponseBody {
+  enablement: EnablementResource;
+  /**
+   * The Billing cancellation ID started for the enablement's subscription; null when no subscription item was canceled.
+   * @nullable
+   */
+  cancellation_id: string | null;
+}
+
 export type ReasoningDiagnosticsRequested = { [key: string]: unknown };
 
 export interface ReasoningDiagnostics {

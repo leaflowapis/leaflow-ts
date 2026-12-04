@@ -25,15 +25,19 @@ import { VolumeId } from "./volumeId.zod.js";
 
 export const existingBootVolumeLoginUsernameMax = 32;
 
-export const ExistingBootVolume = zod.strictObject({
-  type: zod.enum(["volume"]),
-  volume_id: VolumeId,
-  login_username: zod
-    .string()
-    .min(1)
-    .max(existingBootVolumeLoginUsernameMax)
-    .describe("The existing account used to log in to this volume's operating system."),
-});
+export const ExistingBootVolume = zod
+  .strictObject({
+    type: zod.enum(["volume"]),
+    volume_id: VolumeId,
+    login_username: zod
+      .string()
+      .min(1)
+      .max(existingBootVolumeLoginUsernameMax)
+      .describe("The existing account used to log in to this volume's operating system."),
+  })
+  .describe(
+    "An existing boot volume supplied at launch. It retains its own Billing subscription and always uses\n`on_instance_release: detach`. Separately billed prepaid volumes (whose `subscription_id` differs from the\ninstance's) only allow `on_instance_release: detach` (422 if `delete` is requested).",
+  );
 
 export type ExistingBootVolume = zod.input<typeof ExistingBootVolume>;
 export type ExistingBootVolumeOutput = zod.output<typeof ExistingBootVolume>;

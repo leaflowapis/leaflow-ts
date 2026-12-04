@@ -60,17 +60,11 @@ import type {
   CreateVolumeResponseBody,
   CreateVolumeSnapshotRequestBody,
   CreateVolumeSnapshotResponseBody,
-  DeleteElasticIpParams,
   DeleteElasticIpResponseBody,
-  DeleteInstanceParams,
   DeleteInstanceResponseBody,
-  DeletePrivateImageParams,
   DeletePrivateImageResponseBody,
-  DeleteVolumeBackupParams,
   DeleteVolumeBackupResponseBody,
-  DeleteVolumeParams,
   DeleteVolumeResponseBody,
-  DeleteVolumeSnapshotParams,
   DeleteVolumeSnapshotResponseBody,
   DisassociateIpv6CidrBlockRequestBody,
   ElasticIp,
@@ -768,37 +762,24 @@ export type deleteElasticIpResponseError = (
 
 export type deleteElasticIpResponse = deleteElasticIpResponseSuccess | deleteElasticIpResponseError;
 
-export const getDeleteElasticIpUrl = (elasticIpId: ElasticIpId, params?: DeleteElasticIpParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}`;
+export const getDeleteElasticIpUrl = (elasticIpId: ElasticIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}`;
 };
 
 /**
- * Releases the elastic IP after dissociating it. The elastic IP is `deleting` until the release is complete. Deleting the association or replacing it alone does not release the address.
+ * Immediately releases the elastic IP after disassociating it. The elastic IP is `deleting` until the release is complete. Deleting the association or replacing it alone does not release the address.
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the elastic IP (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the elastic IP (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the elastic IP to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while release is in progress returns the same `cancellation_id`.
  * @summary Release an elastic IP
  */
 export const deleteElasticIp = async (
   elasticIpId: ElasticIpId,
-  params?: DeleteElasticIpParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteElasticIpResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteElasticIpUrl(elasticIpId, params), {
+  const res = await (fetchFn ?? fetch)(getDeleteElasticIpUrl(elasticIpId), {
     ...options,
     method: "DELETE",
   });
@@ -1769,39 +1750,43 @@ export type deleteInstanceResponseError = (
 
 export type deleteInstanceResponse = deleteInstanceResponseSuccess | deleteInstanceResponseError;
 
-export const getDeleteInstanceUrl = (instanceId: InstanceId, params?: DeleteInstanceParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/instances/${encodeURIComponent(String(instanceId))}?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/instances/${encodeURIComponent(String(instanceId))}`;
+export const getDeleteInstanceUrl = (instanceId: InstanceId) => {
+  return `https://compute.leaflow.cloud/api/v2/instances/${encodeURIComponent(String(instanceId))}`;
 };
 
 /**
- * The boot volume is deleted with the instance, and **snapshots created from the boot volume are deleted with it**. Data volumes are detached and kept, and their snapshots and backups are unaffected. The primary network interface is released with the instance.
+ * Immediately releases the instance. The boot volume is deleted with the instance when its `on_instance_release`
+ * is `delete` (the default for new boot volumes), and **snapshots created from a deleted boot volume are deleted
+ * with it**; an existing boot volume supplied at launch is always detached and kept. Attached data volumes with
+ * `on_instance_release` set to `delete` are deleted with the instance (together with their snapshots); attached
+ * data volumes with `on_instance_release` set to `detach` (the default) are detached and kept, and their
+ * snapshots and backups are unaffected. The primary network interface is released with the instance when created
+ * with it, or detached and kept when an existing interface was supplied.
  *
- * An instance being captured as a private image cannot be released. Wait for the capture to finish, or delete that image first.
+ * An instance being captured as a private image cannot be released. Wait for the capture to finish, or delete
+ * that image first.
  *
- * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment;
+ * `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created
+ * one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the instance (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with them. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the instance and attached volumes deleted with it (those in its
+ * `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the
+ * instance to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable
+ * amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422
+ * `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or
+ * `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota
+ * is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in
+ * Billing. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with
+ * them. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Release an instance
  */
 export const deleteInstance = async (
   instanceId: InstanceId,
-  params?: DeleteInstanceParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteInstanceResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteInstanceUrl(instanceId, params), {
+  const res = await (fetchFn ?? fetch)(getDeleteInstanceUrl(instanceId), {
     ...options,
     method: "DELETE",
   });
@@ -4219,27 +4204,12 @@ export type deletePrivateImageResponse =
   | deletePrivateImageResponseSuccess
   | deletePrivateImageResponseError;
 
-export const getDeletePrivateImageUrl = (
-  privateImageId: ImageId,
-  params?: DeletePrivateImageParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/private-images/${encodeURIComponent(String(privateImageId))}?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/private-images/${encodeURIComponent(String(privateImageId))}`;
+export const getDeletePrivateImageUrl = (privateImageId: ImageId) => {
+  return `https://compute.leaflow.cloud/api/v2/private-images/${encodeURIComponent(String(privateImageId))}`;
 };
 
 /**
- * Deletes a private image of this project; any other image, public images included, is reported as not found.
+ * Immediately deletes a private image of this project; any other image, public images included, is reported as not found.
  *
  * Deletion is rejected while instances created from the image still exist, as they need it in order to be rebuilt.
  *
@@ -4247,18 +4217,17 @@ export const getDeletePrivateImageUrl = (
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the private image (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the private image (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the image to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a private image
  */
 export const deletePrivateImage = async (
   privateImageId: ImageId,
-  params?: DeletePrivateImageParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deletePrivateImageResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeletePrivateImageUrl(privateImageId, params), {
+  const res = await (fetchFn ?? fetch)(getDeletePrivateImageUrl(privateImageId), {
     ...options,
     method: "DELETE",
   });
@@ -6981,42 +6950,26 @@ export type deleteVolumeBackupResponse =
   | deleteVolumeBackupResponseSuccess
   | deleteVolumeBackupResponseError;
 
-export const getDeleteVolumeBackupUrl = (
-  volumeBackupId: VolumeBackupId,
-  params?: DeleteVolumeBackupParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/volume-backups/${encodeURIComponent(String(volumeBackupId))}?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/volume-backups/${encodeURIComponent(String(volumeBackupId))}`;
+export const getDeleteVolumeBackupUrl = (volumeBackupId: VolumeBackupId) => {
+  return `https://compute.leaflow.cloud/api/v2/volume-backups/${encodeURIComponent(String(volumeBackupId))}`;
 };
 
 /**
- * Independent of the source volume: deletion succeeds whether or not that volume still exists. Metering of the backup ends once it is deleted.
+ * Immediately deletes this volume backup. Independent of the source volume: deletion succeeds whether or not that volume still exists. Metering of the backup ends once it is deleted.
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the volume backup (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the volume backup (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the backup to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume backup
  */
 export const deleteVolumeBackup = async (
   volumeBackupId: VolumeBackupId,
-  params?: DeleteVolumeBackupParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteVolumeBackupResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteVolumeBackupUrl(volumeBackupId, params), {
+  const res = await (fetchFn ?? fetch)(getDeleteVolumeBackupUrl(volumeBackupId), {
     ...options,
     method: "DELETE",
   });
@@ -7306,40 +7259,24 @@ export type deleteVolumeSnapshotResponse =
   | deleteVolumeSnapshotResponseSuccess
   | deleteVolumeSnapshotResponseError;
 
-export const getDeleteVolumeSnapshotUrl = (
-  volumeSnapshotId: VolumeSnapshotId,
-  params?: DeleteVolumeSnapshotParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/volume-snapshots/${encodeURIComponent(String(volumeSnapshotId))}?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/volume-snapshots/${encodeURIComponent(String(volumeSnapshotId))}`;
+export const getDeleteVolumeSnapshotUrl = (volumeSnapshotId: VolumeSnapshotId) => {
+  return `https://compute.leaflow.cloud/api/v2/volume-snapshots/${encodeURIComponent(String(volumeSnapshotId))}`;
 };
 
 /**
- * Deletes this resource. Quota capacity and storage metering are released only after cleanup is confirmed.
+ * Immediately deletes this snapshot. Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the snapshot (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the snapshot (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the snapshot to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a snapshot
  */
 export const deleteVolumeSnapshot = async (
   volumeSnapshotId: VolumeSnapshotId,
-  params?: DeleteVolumeSnapshotParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteVolumeSnapshotResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteVolumeSnapshotUrl(volumeSnapshotId, params), {
+  const res = await (fetchFn ?? fetch)(getDeleteVolumeSnapshotUrl(volumeSnapshotId), {
     ...options,
     method: "DELETE",
   });
@@ -7726,37 +7663,24 @@ export type deleteVolumeResponseError = (deleteVolumeResponse409 | deleteVolumeR
 
 export type deleteVolumeResponse = deleteVolumeResponseSuccess | deleteVolumeResponseError;
 
-export const getDeleteVolumeUrl = (volumeId: VolumeId, params?: DeleteVolumeParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://compute.leaflow.cloud/api/v2/volumes/${encodeURIComponent(String(volumeId))}?${stringifiedParams}`
-    : `https://compute.leaflow.cloud/api/v2/volumes/${encodeURIComponent(String(volumeId))}`;
+export const getDeleteVolumeUrl = (volumeId: VolumeId) => {
+  return `https://compute.leaflow.cloud/api/v2/volumes/${encodeURIComponent(String(volumeId))}`;
 };
 
 /**
- * Deletion is rejected while the volume is attached, or while snapshots created from it still exist.
+ * Immediately deletes the volume. Deletion is rejected while the volume is attached, or while snapshots created from it still exist.
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the volume (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
+ * While subscription items pay for the volume (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the volume to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume
  */
 export const deleteVolume = async (
   volumeId: VolumeId,
-  params?: DeleteVolumeParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteVolumeResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteVolumeUrl(volumeId, params), {
+  const res = await (fetchFn ?? fetch)(getDeleteVolumeUrl(volumeId), {
     ...options,
     method: "DELETE",
   });

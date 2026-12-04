@@ -21,20 +21,20 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { BillingCancellationSession } from "./billingCancellationSession.zod.js";
 import { Instance } from "./instance.zod.js";
 
 export const DeleteInstanceResponseBody = zod
   .strictObject({
     instance: Instance,
-    cancellation_session: zod
-      .union([zod.null(), BillingCancellationSession])
+    cancellation_id: zod
+      .uuid()
+      .nullable()
       .describe(
-        "The Billing Cancellation Session for the instance's subscription items; null when no subscription item pays for it.",
+        "The Billing cancellation ID started for the instance's subscription items; null when no subscription item pays for it.",
       ),
   })
   .describe(
-    "The instance as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.",
+    "The instance as it is when the deletion is accepted, and the Billing cancellation ID when subscription items pay for it.",
   );
 
 export type DeleteInstanceResponseBody = zod.input<typeof DeleteInstanceResponseBody>;
