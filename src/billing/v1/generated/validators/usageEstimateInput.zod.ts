@@ -29,7 +29,7 @@ export const UsageEstimateInput = zod
       .record(zod.string(), zod.string())
       .optional()
       .describe(
-        "The dimension values of the usage, such as region or token kind. Every key the meter declares must be given; a combination no rate covers is refused rather than priced at zero.",
+        "The dimension values of the usage, such as region or token type. Every key the meter declares must be given; a combination no rate covers is refused rather than priced at zero.",
       ),
     quantity: zod
       .string()

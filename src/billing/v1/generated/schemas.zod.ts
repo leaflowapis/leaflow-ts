@@ -17,11 +17,13 @@ import { BillingAccountStatus } from "./validators/billingAccountStatus.zod.js";
 
 import { BillingAccountUpdate } from "./validators/billingAccountUpdate.zod.js";
 
-import { CancelSubscriptionRequest } from "./validators/cancelSubscriptionRequest.zod.js";
+import { CancellationSessionConfirm } from "./validators/cancellationSessionConfirm.zod.js";
 
-import { CancellationCreate } from "./validators/cancellationCreate.zod.js";
+import { CancellationSessionCreate } from "./validators/cancellationSessionCreate.zod.js";
 
-import { CancellationPreviewRequest } from "./validators/cancellationPreviewRequest.zod.js";
+import { CancellationSessionPreviewRequest } from "./validators/cancellationSessionPreviewRequest.zod.js";
+
+import { CancellationSessionStatusFilter } from "./validators/cancellationSessionStatusFilter.zod.js";
 
 import { CheckoutSessionConfirm } from "./validators/checkoutSessionConfirm.zod.js";
 
@@ -1248,8 +1250,8 @@ export const GetSubscriptionParams = zod.strictObject({
  *
  * `auto_renew` is refused with 409 `BILLING_SUBSCRIPTION_AUTO_RENEW_INACTIVE` for a pending or provisioning
  * subscription, 409 `BILLING_SUBSCRIPTION_AUTO_RENEW_FIXED` for a subscription with only metered items, which
- * continues until it is canceled, and 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` with `meta.cancellation_id`
- * while a cancellation of the whole subscription is open: creating it turned renewal off, and withdrawing it does
+ * continues until it is canceled, and 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` with `meta.cancellation_session_id`
+ * while an active cancellation session of the whole subscription exists: confirming it turned renewal off, and withdrawing it does
  * not turn renewal back on. Open to the owner of the subscription's current billing account and to members of its
  * project with the project permission `billing:finance.manage`.
  * @summary Update subscription
@@ -1269,26 +1271,6 @@ export const DeleteSubscriptionParams = zod.strictObject({
 });
 
 /**
- * Requests cancellation of every continuing item of the subscription on their agreed terms, with the same rules
- * as creating a cancellation, the monthly refund quota and its 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED`
- * included. Give the selected option's `proration_date` and `refund.refundable_amount` from preview-cancellation for these items. Open to
- * the owner of the subscription's current billing account and to members of its project with the project
- * permission `billing:finance.manage`.
- *
- * Immediate cancellation asks the owning service to release the resources now; period-end cancellation keeps the
- * subscription in service until its current term ends. The subscription becomes canceled when the service
- * confirms the release; follow the returned cancellation. To cancel some items, or items released together across
- * subscriptions, use create-cancellation; pending or provisioning purchases are canceled through their order.
- * Repeating the request while the cancellation is open returns it.
- * @summary Cancel subscription
- */
-export const CancelSubscriptionParams = zod.strictObject({
-  subscriptionId: zod.uuid(),
-});
-
-export const CancelSubscriptionBody = CancelSubscriptionRequest;
-
-/**
  * Estimates what future usage of metered prices would cost in `currency` at current rates, for anyone, signed in
  * or not. Nothing is saved. Graduated and volume tiers apply to the estimated quantity alone, while actual charges
  * follow each month's whole usage, and the amounts are before discounts and tax. Estimates are not collected at
@@ -1298,69 +1280,83 @@ export const CancelSubscriptionBody = CancelSubscriptionRequest;
 export const EstimateUsageBody = UsageEstimateRequest;
 
 /**
- * Newest first; members of a project list its cancellations with `project_ids`. Filter by `subscription_item_id` and `status=open` to find an item's cancellation in progress, or by `subscription_id` for every item of a subscription.
- * @summary List cancellations
+ * Cancellation Sessions of your billing accounts, newest first; members of a project list its sessions with
+ * `project_ids`. Filter by `subscription_item_id` and `status=active` to find an item's active cancellation
+ * session (`requested`, `scheduled`, or `releasing`), or by `subscription_id` for every item of a subscription.
+ * `status=open` matches only deferred sessions still waiting for confirmation.
+ * @summary List Cancellation Sessions
  */
-export const listCancellationsQueryPageDefault = 1;
-export const listCancellationsQueryPageMax = 2147483647;
+export const listCancellationSessionsQueryPageDefault = 1;
+export const listCancellationSessionsQueryPageMax = 2147483647;
 
-export const listCancellationsQueryPageSizeDefault = 50;
-export const listCancellationsQueryPageSizeMax = 200;
+export const listCancellationSessionsQueryPageSizeDefault = 50;
+export const listCancellationSessionsQueryPageSizeMax = 200;
 
-export const listCancellationsQueryStatusMax = 7;
+export const listCancellationSessionsQueryProjectIdsMax = 100;
 
-export const listCancellationsQueryProjectIdsMax = 100;
+export const listCancellationSessionsQueryProductIdMax = 64;
 
-export const ListCancellationsQueryParams = zod.strictObject({
+export const listCancellationSessionsQueryProductIdRegExp = new RegExp(
+  "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+);
+export const listCancellationSessionsQueryStatusMax = 9;
+
+export const ListCancellationSessionsQueryParams = zod.strictObject({
   page: zod
     .int()
     .min(1)
-    .max(listCancellationsQueryPageMax)
-    .default(listCancellationsQueryPageDefault)
+    .max(listCancellationSessionsQueryPageMax)
+    .default(listCancellationSessionsQueryPageDefault)
     .describe("1-based page number. Defaults to 1."),
   page_size: zod
     .int()
     .min(1)
-    .max(listCancellationsQueryPageSizeMax)
-    .default(listCancellationsQueryPageSizeDefault)
+    .max(listCancellationSessionsQueryPageSizeMax)
+    .default(listCancellationSessionsQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
   billing_account_id: zod
     .int()
     .optional()
     .describe("Only this account; all of yours when omitted."),
-  subscription_id: zod
-    .uuid()
-    .optional()
-    .describe("Only cancellations that include an item of this subscription."),
-  subscription_item_id: zod
-    .uuid()
-    .optional()
-    .describe("Only cancellations that include this subscription item."),
-  status: zod
-    .array(
-      zod.enum(["open", "requested", "scheduled", "releasing", "completed", "canceled", "failed"]),
-    )
-    .min(1)
-    .max(listCancellationsQueryStatusMax)
-    .optional()
-    .describe(
-      "Only cancellations in these statuses; omit for every status. `open` means requested, scheduled or releasing. Comma-separated, for example `status=open,failed`.",
-    ),
   project_ids: zod
     .array(zod.uuid())
     .min(1)
-    .max(listCancellationsQueryProjectIdsMax)
+    .max(listCancellationSessionsQueryProjectIdsMax)
     .optional()
     .describe(
       "Only records of these projects. Omit for all projects and account-level records of your billing accounts. Where an operation is open to project members, each project must be assigned to a billing account you own or have you as a member, and a member sees the records of the project that the owner of its current billing account sees.",
     ),
+  product_id: zod
+    .string()
+    .min(1)
+    .max(listCancellationSessionsQueryProductIdMax)
+    .regex(listCancellationSessionsQueryProductIdRegExp)
+    .optional()
+    .describe("Only sessions belonging to this service."),
+  subscription_id: zod
+    .uuid()
+    .optional()
+    .describe("Only sessions that include an item of this subscription."),
+  subscription_item_id: zod
+    .uuid()
+    .optional()
+    .describe("Only sessions that include this subscription item."),
+  status: zod
+    .array(CancellationSessionStatusFilter)
+    .min(1)
+    .max(listCancellationSessionsQueryStatusMax)
+    .optional()
+    .describe(
+      "Only sessions in these statuses; omit for every status. `active` is an alias for `requested`, `scheduled`,\nor `releasing`. Comma-separated, for example `status=active,failed`.",
+    ),
 });
 
 /**
- * Ends subscription items of one service together, from one subscription or several. Deleting a resource is an
- * `immediate` cancellation of every item released with it, such as a server with its disks or an address with
- * its bandwidth. Open to the owner of the items' current billing account and to members of their project with
- * the project permission `billing:finance.manage`.
+ * Creates and immediately confirms an `automatic` Cancellation Session ending subscription items of one service
+ * together, from one subscription or several. Deleting a resource is an `immediate` cancellation of every item
+ * released with it, such as a server with its disks or an address with its bandwidth. Open to the owner of the
+ * items' current billing account and to members of their project with the project permission
+ * `billing:finance.manage`.
  *
  * The owning service releases the resources at once for `immediate`, or at `scheduled_at`, the end of the
  * subscription's current term, for `period_end`; until then the items are left out of renewals. When release is
@@ -1372,14 +1368,16 @@ export const ListCancellationsQueryParams = zod.strictObject({
  * lasts, and `immediate` unless its terms allow only the end of the paid term and that term has not ended.
  * During a free trial a licensed item ends either way whatever its terms, `period_end` meaning the end of the
  * trial, and nothing is refunded. For `period_end` the paid terms of all licensed items must end at the same
- * time. Creating the cancellation fixes that time in `scheduled_at`; later changes to subscription terms do
- * not move it. Metered and one-time items have no paid term: with `period_end` they end together with the licensed
- * items of the same cancellation, and a cancellation without a licensed item ends only `immediate`.
+ * time. Confirming the session fixes that time in `scheduled_at`; later changes to subscription terms do not move
+ * it. Metered and one-time items have no paid term: with `period_end` they end together with the licensed items
+ * of the same session, and a session without a licensed item ends only `immediate`.
  *
  * A billing account has a monthly refund quota: how many subscriptions it may end early with a refund in a UTC
  * calendar month. An `immediate` cancellation costs one for every subscription with a refund above zero, unless
  * it is withdrawn or fails. `period_end` cancellations, metered and one-time items, free trials and purchases
- * that cost nothing cost none. The preview shows the quota in `refund_quota`.
+ * that cost nothing cost none. The preview shows the quota in `refund_quota`. Items inside an active cooling-off
+ * window use the separate annual cooling-off quota (`cooling_off_quota` in the preview) rather than the monthly
+ * refund quota.
  *
  * Refused with:
  *
@@ -1389,53 +1387,94 @@ export const ListCancellationsQueryParams = zod.strictObject({
  * - 422 `BILLING_CANCELLATION_MODE_FIXED` when `mode` is not allowed, and `BILLING_CANCELLATION_TERMS_UNSET`
  *   when a licensed item has no cancellation terms, both with `meta.subscription_item_id`;
  * - 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when, for `period_end`, the paid terms end at different times;
- * - 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled
- *   (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`), or the
- *   item has a paid change waiting to switch (`meta.order_id`);
+ * - 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an active cancellation session
+ *   (`meta.cancellation_session_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`), or
+ *   the item has a paid change waiting to switch (`meta.order_id`);
  * - 409 `BILLING_ORDER_PAYMENT_IN_FLIGHT` while an online renewal payment for one of their subscriptions is in
  *   progress;
  * - 409 `BILLING_CANCELLATION_REFUND_CHANGED` when the refund no longer equals `expected_refundable_amount`;
- * - 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED` when the cancellation costs more of the monthly refund
- *   quota than remains, with `meta.limit`, `meta.used`, `meta.remaining`, `meta.cost` and `meta.reset_at` as in
- *   the preview's `refund_quota`; `period_end` stays available where the items allow it.
+ * - 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED` when the session costs more of the monthly refund quota than
+ *   remains, with `meta.limit`, `meta.used`, `meta.remaining`, `meta.cost` and `meta.reset_at` as in the
+ *   preview's `refund_quota`; `period_end` stays available where the items allow it;
+ * - 422 `BILLING_CANCELLATION_COOLING_OFF_QUOTA_EXCEEDED` when the session costs more of the annual cooling-off
+ *   quota than remains for items whose agreed terms allow only `period_end`, with `meta.limit`, `meta.used`,
+ *   `meta.remaining`, `meta.cost` and `meta.reset_at` as in the preview's `cooling_off_quota`; `period_end` stays
+ *   available where the items allow it.
  *
- * Repeating the request for the same items, mode and amount while the cancellation is open returns it with 200.
- * When it covers every continuing item of a subscription, unpaid renewal orders of that subscription are
- * canceled with it and its automatic renewal is turned off.
- * @summary Cancel subscription items
+ * Repeating the request for the same items, mode and amount while the session is active returns it with 200. When
+ * it covers every continuing item of a subscription, unpaid renewal orders of that subscription are canceled with
+ * it and its automatic renewal is turned off.
+ * @summary Create a Cancellation Session
  */
-export const CreateCancellationBody = CancellationCreate;
+export const CreateCancellationSessionBody = CancellationSessionCreate;
 
 /**
  * Evaluates both `immediate` and `period_end` cancellation modes for these items in one snapshot, per item and in
  * total. Nothing is canceled, ended or refunded. Open to the owner of the items' current billing account and to
  * members of their project.
  *
- * Mode-independent failures refuse the request as creating a cancellation does, including 400
+ * Mode-independent failures refuse the request as creating a Cancellation Session does, including 400
  * `BILLING_CANCELLATION_INVALID`, 409 `BILLING_CANCELLATION_CONFLICT` when an item is not serving or has ended,
  * 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING`, 409 `BILLING_ORDER_PAYMENT_IN_FLIGHT`, and 422
  * `BILLING_CANCELLATION_TERMS_UNSET`. Mode-specific restrictions are reported on each entry of `options` with
  * `available: false` and `unavailable_reason` instead of failing the request; when `immediate` hits the monthly
- * refund quota (`refund_quota_exceeded`), its `proration_date`, `refund_quota_cost` and `refund` amounts are still
- * returned.
- * @summary Preview a cancellation
+ * refund quota (`refund_quota_exceeded`) or the annual cooling-off quota (`cooling_off_quota_exceeded`), its
+ * `proration_date`, quota cost and `refund` amounts are still returned.
+ * @summary Preview a Cancellation Session
  */
-export const PreviewCancellationBody = CancellationPreviewRequest;
+export const PreviewCancellationSessionBody = CancellationSessionPreviewRequest;
 
 /**
- * A cancellation paid by your billing account or of a project you are a member of, with its schedule, expected refundable amount and the outcome for each item, including partial success.
- * @summary Get a cancellation
+ * Returns a Cancellation Session. When `status` is `open`, `preview` contains a fresh cancellation preview for
+ * the session's items. Once confirmed, schedule, expected refundable amount and per-item progress and refund
+ * splits are populated directly on the session. Open to the user who requested the session, the owner of its
+ * current billing account, and members of its project with the project permission `billing:finance.manage`.
+ * @summary Get a Cancellation Session
  */
-export const GetCancellationParams = zod.strictObject({
-  cancellationId: zod.uuid(),
+export const GetCancellationSessionParams = zod.strictObject({
+  cancellationSessionId: zod.uuid(),
 });
 
 /**
- * Withdraws the whole cancellation, which stays with status `canceled`, while no resource has begun to be released; afterwards it is refused with 409 `BILLING_CANCELLATION_CONFLICT`. The items continue and renew with their subscriptions again; a subscription's automatic renewal, turned off when the cancellation covered all of its continuing items, stays off until it is turned on again. Withdrawing a withdrawn cancellation returns it unchanged. Open to the owner of the items' current billing account and to members of their project with the project permission `billing:finance.manage`.
- * @summary Withdraw a cancellation
+ * Withdraws a confirmed Cancellation Session (`requested` or `scheduled`), transitioning it to `canceled`, while
+ * no resource has begun to be released. Afterwards, or for `open` / `expired` / `failed` sessions, refused with
+ * 409 `BILLING_CANCELLATION_CONFLICT` (use `expire-cancellation-session` for an `open` session). The items
+ * continue and renew with their subscriptions again; a subscription's automatic renewal, turned off when the
+ * session covered all of its continuing items, stays off until it is turned on again. Withdrawing a `canceled`
+ * session returns it unchanged. Open to the owner of the items' current billing account and to members of their
+ * project with the project permission `billing:finance.manage`.
+ * @summary Withdraw a Cancellation Session
  */
-export const DeleteCancellationParams = zod.strictObject({
-  cancellationId: zod.uuid(),
+export const DeleteCancellationSessionParams = zod.strictObject({
+  cancellationSessionId: zod.uuid(),
+});
+
+/**
+ * Confirms an `open` Cancellation Session with the chosen cancellation mode, `proration_date` (for `immediate`),
+ * and `expected_refundable_amount` from the preview, transitioning it to `requested` (for `immediate`) or
+ * `scheduled` (for `period_end`). Confirming an already-confirmed session again with the same parameters returns
+ * it unchanged; different parameters are refused with 409 `BILLING_CANCELLATION_SESSION_CONFIRMED`. An expired
+ * session is refused with 409 `BILLING_CANCELLATION_SESSION_EXPIRED`.
+ *
+ * Open to the user who requested the session, the owner of its current billing account, and members of its
+ * project with the project permission `billing:finance.manage`.
+ * @summary Confirm a Cancellation Session
+ */
+export const ConfirmCancellationSessionParams = zod.strictObject({
+  cancellationSessionId: zod.uuid(),
+});
+
+export const ConfirmCancellationSessionBody = CancellationSessionConfirm;
+
+/**
+ * Ends an `open` Cancellation Session without canceling any subscription. An `expired` session is returned
+ * unchanged. An already-confirmed session is refused with 409 `BILLING_CANCELLATION_SESSION_CONFIRMED`; withdraw
+ * it with `delete-cancellation-session` instead. Open to the user who requested the session, the owner of its
+ * current billing account, and members of its project with the project permission `billing:finance.manage`.
+ * @summary Expire a Cancellation Session
+ */
+export const ExpireCancellationSessionParams = zod.strictObject({
+  cancellationSessionId: zod.uuid(),
 });
 
 /**

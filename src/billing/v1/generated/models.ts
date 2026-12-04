@@ -20,7 +20,7 @@ export const CancellationPolicy = {
  *
  * `prorated` refunds the amount paid for the current period minus the value of the time used, never below zero or above what remains unrefunded. Time used runs from the period start to effective cancellation, by the second. The order item freezes `list_amount` for one `list_interval`: each complete interval uses that amount, and the remainder is proportional to the actual length of its interval. Calendar intervals are anchored at the service period start in UTC. Without a frozen reference, time used is valued at the amount paid in proportion to the period length. A renewal starts a new period; an immediate change starts one at the change. Discounts and setup fees are not refunded. Refunds return to the original payment sources, with tax refunded in proportion.
  *
- * `short_rate` applies the same calculation, but when cancellation takes effect less than `short_rate_threshold_seconds` after the period start, multiplies the used value by `short_rate_multiplier`, capped at `list_amount` for each reference interval begun, or at the amount paid when no reference was frozen.
+ * `short_rate` applies the same calculation, but when cancellation takes effect less than the threshold window (`short_rate_threshold_interval` and `short_rate_threshold_interval_count`) after the period start, multiplies the used value by `short_rate_multiplier`, capped at `list_amount` for each reference interval begun, or at the amount paid when no reference was frozen.
  */
 export type RefundPolicy = (typeof RefundPolicy)[keyof typeof RefundPolicy];
 
@@ -28,6 +28,30 @@ export const RefundPolicy = {
   none: "none",
   prorated: "prorated",
   short_rate: "short_rate",
+} as const;
+
+/**
+ * Calendar or hour unit used for refund and cooling-off policy windows.
+ */
+export type PolicyInterval = (typeof PolicyInterval)[keyof typeof PolicyInterval];
+
+export const PolicyInterval = {
+  hour: "hour",
+  day: "day",
+  month: "month",
+  year: "year",
+} as const;
+
+/**
+ * Which service periods receive a cooling-off window. `new` applies only to newly purchased periods (including
+ * items added to an existing subscription); `new_and_renew` also applies to paid renewals, excluding trial-to-paid
+ * conversion.
+ */
+export type CoolingOffScope = (typeof CoolingOffScope)[keyof typeof CoolingOffScope];
+
+export const CoolingOffScope = {
+  new: "new",
+  new_and_renew: "new_and_renew",
 } as const;
 
 export interface OrderCancel {
@@ -40,29 +64,60 @@ export interface OrderCancel {
 }
 
 /**
+ * Who requested the Cancellation Session; `project_deletion` means the project was deleted.
+ */
+export type CancellationOrigin = (typeof CancellationOrigin)[keyof typeof CancellationOrigin];
+
+export const CancellationOrigin = {
+  customer: "customer",
+  operator: "operator",
+  project_deletion: "project_deletion",
+} as const;
+
+/**
+ * Status filter value for listing Cancellation Sessions. Accepts any `CancellationSessionStatus` value or
+ * `active`, which matches `requested`, `scheduled`, and `releasing`.
+ */
+export type CancellationSessionStatusFilter =
+  (typeof CancellationSessionStatusFilter)[keyof typeof CancellationSessionStatusFilter];
+
+export const CancellationSessionStatusFilter = {
+  active: "active",
+  open: "open",
+  expired: "expired",
+  requested: "requested",
+  scheduled: "scheduled",
+  releasing: "releasing",
+  completed: "completed",
+  canceled: "canceled",
+  failed: "failed",
+} as const;
+
+/**
  * One subscription item to end, each at most once.
  */
-export interface CancellationItemInput {
+export interface CancellationSessionItemInput {
   subscription_item_id: string;
 }
 
 /**
- * Subscription items to preview ending together across both `immediate` and `period_end` modes. Refused with 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`) or the item has a paid change waiting to switch (`meta.order_id`).
+ * Subscription items to preview ending together across both `immediate` and `period_end` modes. Refused with 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an active cancellation session (`meta.cancellation_session_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`) or the item has a paid change waiting to switch (`meta.order_id`).
  */
-export interface CancellationPreviewRequest {
+export interface CancellationSessionPreviewRequest {
   /**
    * The items to end together, all of one service, including every item released with a resource.
    * @minItems 1
    * @maxItems 50
    */
-  items: CancellationItemInput[];
+  items: CancellationSessionItemInput[];
 }
 
 /**
- * Why a cancellation mode cannot be created for these items right now:
+ * Why a cancellation mode cannot be confirmed for these items right now:
  *
  * - `period_end_only`: (`immediate`) a licensed item's agreed cancellation terms allow only `period_end` while its paid period remains.
  * - `refund_quota_exceeded`: (`immediate`) `refund_quota_cost` exceeds `refund_quota.remaining`; `proration_date`, `refund_quota_cost` and `refund` are still returned.
+ * - `cooling_off_quota_exceeded`: (`immediate`) `cooling_off_quota_cost` exceeds `cooling_off_quota.remaining` for an item whose agreed cancellation policy is `period_end`; `proration_date`, `cooling_off_quota_cost`, and `refund` are still returned.
  * - `no_paid_term`: (`period_end`) none of the items is licensed, so there is no paid period to wait for.
  * - `term_ended`: (`period_end`) a licensed item's current paid period has already ended.
  * - `schedules_differ`: (`period_end`) the licensed items' current paid periods end at different times.
@@ -73,31 +128,32 @@ export type CancellationModeUnavailableReason =
 export const CancellationModeUnavailableReason = {
   period_end_only: "period_end_only",
   refund_quota_exceeded: "refund_quota_exceeded",
+  cooling_off_quota_exceeded: "cooling_off_quota_exceeded",
   no_paid_term: "no_paid_term",
   term_ended: "term_ended",
   schedules_differ: "schedules_differ",
 } as const;
 
 /**
- * How many subscriptions the billing account may end early with a refund in the current UTC calendar month, before the previewed cancellation. Absent when refunds are not limited; each option carries its own `refund_quota_cost`.
+ * How many subscriptions the billing account may end early with a refund in the current UTC calendar period, before the previewed cancellation. Absent when refunds are not limited; each option carries its own quota cost.
  */
 export interface RefundQuota {
   /**
-   * The quota for the month.
+   * The quota for the period.
    * @minimum 1
    */
   limit: number;
   /**
-   * Used so far this month, without the previewed cancellation.
+   * Used so far in the period, without the previewed cancellation.
    * @minimum 0
    */
   used: number;
   /**
-   * Left this month before the previewed cancellation; `limit` minus `used`, never below zero.
+   * Left in the period before the previewed cancellation; `limit` minus `used`, never below zero.
    * @minimum 0
    */
   remaining: number;
-  /** When the next month begins and `used` starts again from zero. */
+  /** When the next period begins and `used` starts again from zero. */
   reset_at: string;
 }
 
@@ -139,34 +195,81 @@ export const UsageType = {
 } as const;
 
 /**
- * Shared details of one subscription item in the previewed cancellation.
+ * Cooling-off eligibility of a subscription item when previewing cancellation. `eligible`: currently inside an
+ * active cooling-off window and quota permits; `expired`: cooling-off window has ended; `revoked`: cooling-off
+ * was revoked for this period; `quota_exceeded`: inside a cooling-off window, but the annual cooling-off quota is
+ * exhausted; `not_applicable`: item has no cooling-off window for this period.
  */
-export interface CancellationPreviewItem {
+export type CoolingOffStatus = (typeof CoolingOffStatus)[keyof typeof CoolingOffStatus];
+
+export const CoolingOffStatus = {
+  eligible: "eligible",
+  expired: "expired",
+  revoked: "revoked",
+  quota_exceeded: "quota_exceeded",
+  not_applicable: "not_applicable",
+} as const;
+
+/**
+ * Structured reason why a subscription item's cooling-off eligibility was revoked for a service period.
+ * `usage_threshold_exceeded`: observed usage exceeded the cooling-off limit. `benefit_consumed`: an included
+ * non-recoverable benefit was consumed. `policy_violation`: account or resource violated acceptable-use or abuse
+ * policy. `customer_requested`: the customer asked to forfeit the cooling-off right. `operator_action`: revoked
+ * manually by an operator.
+ */
+export type CoolingOffRevocationReason =
+  (typeof CoolingOffRevocationReason)[keyof typeof CoolingOffRevocationReason];
+
+export const CoolingOffRevocationReason = {
+  usage_threshold_exceeded: "usage_threshold_exceeded",
+  benefit_consumed: "benefit_consumed",
+  policy_violation: "policy_violation",
+  customer_requested: "customer_requested",
+  operator_action: "operator_action",
+} as const;
+
+/**
+ * Shared details of one subscription item in the previewed Cancellation Session.
+ */
+export interface CancellationSessionPreviewItem {
   subscription_item_id: string;
   /** The subscription the item belongs to. */
   subscription_id: string;
   plan_id: string;
   plan_name: string;
-  /** The project and its current name. Absent for an account-level purchase or when the project cannot be read. */
+  /** The project and its current name. Absent or null for an account-level purchase or when the project cannot be read. */
   project?: NamedIdentity | null;
   type: PriceType;
   usage_type: UsageType;
-  /** Whether the item's subscription renews automatically now. Creating a cancellation of every continuing item of the subscription turns it off; withdrawing it turns it back on for a subscription with only metered items but not for one with licensed items. */
+  /** Whether the item's subscription renews automatically now. Confirming a session covering every continuing item of the subscription turns it off; withdrawing it turns it back on for a subscription with only metered items but not for one with licensed items. */
   auto_renew: boolean;
   cancellation_policy?: CancellationPolicy;
   /** End of the item's subscription's current paid or trial period. Absent for items without a paid term. */
   current_term_end?: string;
   /** End of the active free trial while the item's subscription is trialing; absent otherwise. */
   trial_end?: string;
+  /**
+   * End of the item's cooling-off window for the current service period; null or absent when none applies.
+   * @nullable
+   */
+  cooling_off_until?: string | null;
+  cooling_off_status: CoolingOffStatus;
+  /**
+   * When the cooling-off window for the current service period was revoked; null or absent otherwise.
+   * @nullable
+   */
+  cooling_off_revoked_at?: string | null;
+  /** Why the cooling-off window for the current service period was revoked; null or absent otherwise. */
+  cooling_off_revocation_reason?: CoolingOffRevocationReason | null;
 }
 
 /**
- * When subscriptions end. immediate ends them now and refunds the unused value under their refund terms; period_end
- * ends them at the end of their paid period. The cancellation terms fixed when a subscription was bought decide which
- * modes it allows: a prepaid one whose terms allow only the end of its paid period ends only then. Pay-as-you-go
- * items have no paid period: they end only immediately on their own, and at the end of the paid period when canceled
- * together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
- * BILLING_CANCELLATION_MODE_FIXED.
+ * When subscriptions end. `immediate` ends them now and refunds the unused value under their refund terms;
+ * `period_end` ends them at the end of their paid period. The cancellation terms fixed when a subscription was
+ * bought decide which modes it allows: a prepaid one whose terms allow only the end of its paid period ends only
+ * then. Pay-as-you-go items have no paid period: they end only immediately on their own, and at the end of the
+ * paid period when canceled together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
+ * `BILLING_CANCELLATION_MODE_FIXED`.
  */
 export type CancellationMode = (typeof CancellationMode)[keyof typeof CancellationMode];
 
@@ -189,9 +292,21 @@ export const CancellationMode = {
 export type Money = string;
 
 /**
+ * The refund policy that actually applied to a cancellation session item (`none`, `prorated`, `short_rate`, or `full`).
+ */
+export type AppliedRefundPolicy = (typeof AppliedRefundPolicy)[keyof typeof AppliedRefundPolicy];
+
+export const AppliedRefundPolicy = {
+  none: "none",
+  prorated: "prorated",
+  short_rate: "short_rate",
+  full: "full",
+} as const;
+
+/**
  * Refund amounts for one subscription item under a cancellation option.
  */
-export interface CancellationPreviewRefundItem {
+export interface CancellationSessionPreviewRefundItem {
   subscription_item_id: string;
   unused_amount: Money;
   short_rate_surcharge_amount: Money;
@@ -200,6 +315,12 @@ export interface CancellationPreviewRefundItem {
   credit_amount: Money;
   tax_amount: Money;
   forfeited_amount: Money;
+  /** Before tax, the setup charge refunded for this item under cooling-off or full refund terms. */
+  setup_refund_amount: Money;
+  /** Whether a cooling-off window applied to this item under this option. */
+  cooling_off_applied: boolean;
+  /** The refund policy that applies to this item under this option. */
+  applied_refund_policy: AppliedRefundPolicy;
 }
 
 /**
@@ -214,10 +335,11 @@ export interface CancellationPreviewRefundItem {
  * - `credit_amount`: the part restored to the credit grants that paid.
  * - `tax_amount`: the tax included in `refundable_amount`.
  * - `forfeited_amount`: before tax, the part of `unused_amount` the refund terms do not return.
+ * - `setup_refund_amount`: before tax, the setup charge refunded under cooling-off or full refund terms.
  *
  * Metered and one-time items show zero; their usage until release is charged as usual.
  */
-export interface CancellationPreviewRefund {
+export interface CancellationSessionPreviewRefund {
   unused_amount: Money;
   short_rate_surcharge_amount: Money;
   refundable_amount: Money;
@@ -225,70 +347,94 @@ export interface CancellationPreviewRefund {
   credit_amount: Money;
   tax_amount: Money;
   forfeited_amount: Money;
-  /** Per-item refund amounts, in the same order as `CancellationPreview.items`. */
-  items: CancellationPreviewRefundItem[];
+  /** Before tax, the setup charge refunded under cooling-off or full refund terms. */
+  setup_refund_amount: Money;
+  /** Per-item refund amounts, in the same order as `CancellationSessionPreview.items`. */
+  items: CancellationSessionPreviewRefundItem[];
 }
 
 /**
  * Evaluation of one cancellation mode for the previewed items. When `available` is true, `unavailable_reason` is
  * absent and `refund` is present. When `available` is false, `unavailable_reason` explains why; `refund` is
- * present only when `unavailable_reason` is `refund_quota_exceeded`.
+ * present only when `unavailable_reason` is `refund_quota_exceeded` or `cooling_off_quota_exceeded`.
  */
-export interface CancellationPreviewOption {
+export interface CancellationSessionPreviewOption {
   mode: CancellationMode;
-  /** Whether creating a cancellation with this mode is currently allowed. */
+  /** Whether confirming a Cancellation Session with this mode is currently allowed. */
   available: boolean;
   unavailable_reason?: CancellationModeUnavailableReason;
-  /** For `period_end`, the release time if created now, resolved from the current terms. Present when `refund` is returned. Creating the cancellation fixes its release time; later term changes do not move it. */
+  /** For `period_end`, the release time if confirmed now, resolved from the current terms. Present when `refund` is returned. Confirming the session fixes its release time; later term changes do not move it. */
   scheduled_at?: string;
-  /** For `immediate`, the second the refund is computed as of. Present when `refund` is returned; pass it when creating an available `immediate` cancellation. */
+  /** For `immediate`, the second the refund is computed as of. Present when `refund` is returned; pass it when creating or confirming an available `immediate` session. */
   proration_date?: string;
   /**
-   * How much of the monthly refund quota creating this option would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded. Present when `refund_quota` is present and `refund` is returned.
+   * How much of the monthly refund quota confirming this option would use, one for every subscription with a refund above zero. Zero for `period_end` and when nothing is refunded. Present when `refund_quota` is present and `refund` is returned.
    * @minimum 0
    */
   refund_quota_cost?: number;
-  refund?: CancellationPreviewRefund;
+  /**
+   * How much of the annual cooling-off quota confirming this option would use. Present when `cooling_off_quota` is present and `refund` is returned.
+   * @minimum 0
+   */
+  cooling_off_quota_cost?: number;
+  refund?: CancellationSessionPreviewRefund;
 }
 
 /**
  * Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating
- * the cancellation with an available option, pass its `mode`, its `refund.refundable_amount` as
- * `expected_refundable_amount`, and for `immediate` its `proration_date`.
+ * or confirming a Cancellation Session with an available option, pass its `mode`, its `refund.refundable_amount`
+ * as `expected_refundable_amount`, and for `immediate` its `proration_date`.
  */
-export interface CancellationPreview {
+export interface CancellationSessionPreview {
   /** The billing account that currently pays for these items and whose monthly refund quota applies. */
   billing_account_id: number;
   currency: string;
   refund_quota?: RefundQuota;
+  /** How many subscriptions the billing account may cancel under cooling-off in the current UTC calendar year, before the previewed cancellation. Absent when cooling-off refunds are not limited. */
+  cooling_off_quota?: RefundQuota;
   /** Shared details of each subscription item in the previewed set, in request order. */
-  items: CancellationPreviewItem[];
+  items: CancellationSessionPreviewItem[];
   /** Both cancellation modes evaluated against the same snapshot, always ordered `immediate` then `period_end`. */
-  options: CancellationPreviewOption[];
+  options: CancellationSessionPreviewOption[];
 }
 
-export interface CancellationCreate {
+export interface CancellationSessionCreate {
   /**
    * As in the preview.
    * @minItems 1
    * @maxItems 50
    */
-  items: CancellationItemInput[];
+  items: CancellationSessionItemInput[];
   mode: CancellationMode;
   /** For `immediate`, the `immediate` option's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted. */
   proration_date?: string;
-  /** The selected option's `refund.refundable_amount`; the cancellation is refused when the refund differs. */
+  /** The selected option's `refund.refundable_amount`; the session is refused when the refund differs. */
   expected_refundable_amount: Money & string;
   /**
-   * A note from the account holder, kept with the cancellation.
+   * A note from the caller, kept with the session.
    * @maxLength 1024
    */
   reason?: string;
 }
 
-export type CancellationStatus = (typeof CancellationStatus)[keyof typeof CancellationStatus];
+/**
+ * Lifecycle state of a Cancellation Session (and each of its items):
+ *
+ * - `open`: deferred session waiting for confirmation; nothing is locked or refunded yet.
+ * - `expired`: ended without confirmation.
+ * - `requested`: confirmed `immediate` cancellation; release has not begun.
+ * - `scheduled`: confirmed `period_end` cancellation; release has not begun.
+ * - `releasing`: release has begun; irreversible and can no longer be withdrawn or refused.
+ * - `completed`: all items have ended and any refunds or credit notes have been issued.
+ * - `canceled`: withdrawn before release began; the items continue.
+ * - `failed`: refused by the owning service before release; the items continue and can be canceled again.
+ */
+export type CancellationSessionStatus =
+  (typeof CancellationSessionStatus)[keyof typeof CancellationSessionStatus];
 
-export const CancellationStatus = {
+export const CancellationSessionStatus = {
+  open: "open",
+  expired: "expired",
   requested: "requested",
   scheduled: "scheduled",
   releasing: "releasing",
@@ -298,45 +444,96 @@ export const CancellationStatus = {
 } as const;
 
 /**
- * Who requested it; `project_deletion` means the project was deleted.
- */
-export type CancellationOrigin = (typeof CancellationOrigin)[keyof typeof CancellationOrigin];
-
-export const CancellationOrigin = {
-  customer: "customer",
-  operator: "operator",
-  project_deletion: "project_deletion",
-} as const;
-
-/**
- * The refund policy applied to the cancellation in place of each item's own. none returns nothing of the unused
- * value. Absent when every item is refunded under its own refund policy.
+ * The refund policy applied to the cancellation session in place of each item's own. `full` returns the full paid
+ * amount including tax and setup charges regardless of used time; `none` returns nothing of the unused value.
+ * Null or absent when every item is refunded under its own refund policy.
  */
 export type CancellationRefundPolicy =
   (typeof CancellationRefundPolicy)[keyof typeof CancellationRefundPolicy];
 
 export const CancellationRefundPolicy = {
+  full: "full",
   none: "none",
 } as const;
 
-export type CancellationItemStatus =
-  (typeof CancellationItemStatus)[keyof typeof CancellationItemStatus];
+/**
+ * The latest Cancellation Session including the subscription item, with this item's entry: `id` is the session
+ * item entry and `cancellation_session_id` is the session. `scheduled_at` is the intended release time and
+ * `effective_at` is the confirmed end of service.
+ */
+export interface SubscriptionItemCancellationSession {
+  /** The session item entry ID (`CancellationSessionItem.id`). */
+  id: string;
+  /** The Cancellation Session this entry belongs to, with the other items released together. */
+  cancellation_session_id: string;
+  subscription_item_id: string;
+  status: CancellationSessionStatus;
+  mode: CancellationMode | null;
+  /** @nullable */
+  reason: string | null;
+  /** @nullable */
+  confirmed_at: string | null;
+  /**
+   * The release time fixed when this session was confirmed. Later changes to subscription terms do not move it.
+   * @nullable
+   */
+  scheduled_at: string | null;
+  /** @nullable */
+  release_started_at: string | null;
+  /** @nullable */
+  effective_at: string | null;
+  /** @nullable */
+  completed_at: string | null;
+  /** @nullable */
+  canceled_at: string | null;
+  /** @nullable */
+  failed_at: string | null;
+  refund_policy: CancellationRefundPolicy | null;
+  /** Whether a cooling-off window applied to this item. */
+  cooling_off_applied: boolean;
+  /** The refund policy that actually applied to this item, or null before confirmation. */
+  applied_refund_policy: AppliedRefundPolicy | null;
+  /** @nullable */
+  failure_code: string | null;
+}
 
-export const CancellationItemStatus = {
-  requested: "requested",
-  scheduled: "scheduled",
-  releasing: "releasing",
-  completed: "completed",
-  canceled: "canceled",
-  failed: "failed",
+/**
+ * The platform service's fixed identifier, such as compute, canopy or assistant.
+ * @minLength 1
+ * @maxLength 64
+ * @pattern ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+ */
+export type ProductId = string;
+
+export interface AccountIdentity {
+  id: number;
+  name: string;
+  currency: string;
+}
+
+/**
+ * How a service executes a Billing Cancellation Session. `automatic` creates and confirms the session immediately
+ * under Billing's rules (`immediate` when allowed, `period_end` when terms allow only the end of the paid period,
+ * or refused when the cooling-off quota is exceeded). `deferred` opens a Cancellation Session in `open` status
+ * without locking or refunding yet so the customer can preview options and confirm in Billing; a session not
+ * confirmed by its deadline expires.
+ */
+export type CancellationSessionMode =
+  (typeof CancellationSessionMode)[keyof typeof CancellationSessionMode];
+
+export const CancellationSessionMode = {
+  automatic: "automatic",
+  deferred: "deferred",
 } as const;
 
 /**
- * One subscription item of the cancellation.
+ * One subscription item included in a Cancellation Session.
  */
-export interface CancellationItem {
-  /** The item's entry in the cancellation, the same as `SubscriptionItem.cancellation.id`. */
+export interface CancellationSessionItem {
+  /** The item's entry in the Cancellation Session, matching `SubscriptionItem.cancellation_session.id`. */
   id: string;
+  /** @minimum 0 */
+  position: number;
   subscription_item_id: string;
   /** The subscription the item belongs to. */
   subscription_id: string;
@@ -344,58 +541,120 @@ export interface CancellationItem {
   plan_name: string;
   type: PriceType;
   /**
-   * When the cancellation covers every continuing item of a subscription, creating it turned the
-   * subscription's automatic renewal off; withdrawing it turns renewal back on for a subscription with
-   * only `metered` items and leaves it off for one with `licensed` items.
+   * When the session covers every continuing item of a subscription, confirming it turned the subscription's
+   * automatic renewal off; withdrawing it turns renewal back on for a subscription with only `metered` items
+   * and leaves it off for one with `licensed` items.
    */
   usage_type: UsageType;
-  status: CancellationItemStatus;
-  /** The release stopped or its result is unknown; present while the release needs resolution. */
-  failure_code?: string;
-  release_started_at?: string;
-  /** When the service ended, as confirmed by the service that provides it. */
-  effective_at?: string;
-  /** Present with `completed`. The part of the refund returned to the account balance. */
-  balance_amount?: Money;
-  /** Present with `completed`. The part restored to the credit grants that paid. */
-  credit_amount?: Money;
-  /** Present with `completed`. The part returned to the payment method it was paid with. */
-  gateway_amount?: Money;
+  status: CancellationSessionStatus;
+  /** Whether a cooling-off window applied to this item, granting an immediate full refund. */
+  cooling_off_applied: boolean;
+  /** The refund policy that actually applied to this item, or null before confirmation. */
+  applied_refund_policy: AppliedRefundPolicy | null;
+  /** @nullable */
+  release_started_at: string | null;
+  /**
+   * When the service ended, as confirmed by the service that provides it; null until completed.
+   * @nullable
+   */
+  effective_at: string | null;
+  /** @nullable */
+  completed_at: string | null;
+  /** @nullable */
+  canceled_at: string | null;
+  /**
+   * The release stopped or its result is unknown; present while the release needs resolution or after failure. Null otherwise.
+   * @nullable
+   */
+  failure_code: string | null;
+  /** Present with `completed`. The part of the refund returned to the account balance; null otherwise. */
+  balance_amount: Money | null;
+  /** Present with `completed`. The part restored to the credit grants that paid; null otherwise. */
+  credit_amount: Money | null;
+  /** Present with `completed`. The part returned to the payment method it was paid with; null otherwise. */
+  gateway_amount: Money | null;
 }
 
 /**
- * One cancellation of a set of subscription items of one service, released together at one time.
- *
- * - `requested`: `immediate`, release has not begun.
- * - `scheduled`: `period_end`, waiting for `scheduled_at`.
- * - `releasing`: release has begun; it can no longer be withdrawn.
- * - `completed`: every item has ended and its refund has been made.
- * - `canceled`: withdrawn before release began; the items continue.
- * - `failed`: the service could not carry it out, for the reason in `failure_code`; the
- *   items continue and can be canceled again.
+ * Unified cancellation session for a set of subscription items of one service, released together at one time.
+ * Deferred sessions start in `open` status with a live `preview` until confirmed or expired; automatic sessions
+ * start confirmed (`requested` or `scheduled`).
  */
-export interface Cancellation {
+export interface CancellationSession {
   id: string;
-  status: CancellationStatus;
-  mode: CancellationMode;
-  /** The release time fixed when this cancellation was created. Later changes to subscription terms do not move it. */
-  scheduled_at?: string;
-  /** For `immediate`, the second the refund is computed as of. */
-  proration_date?: string;
-  /** Who requested it; `project_deletion` means the project was deleted. */
-  origin: CancellationOrigin;
-  /** The billing account paying for these items when the cancellation was created: the purchasing account of an account-level purchase, or the project's linked account. */
+  product_id: ProductId;
+  /** The billing account paying for these items: the purchasing account of an account-level purchase, or the project's linked account. */
   billing_account_id: number;
+  account: AccountIdentity;
+  /**
+   * The project the items belong to, or null for an account-level subscription.
+   * @nullable
+   */
+  project_id: string | null;
+  /** The project and its current name. Null when `project_id` is, or when the project cannot be read. */
+  project: NamedIdentity | null;
   currency: string;
-  /** The refund confirmed when the cancellation was created. Absent when the platform created it. */
-  expected_refundable_amount?: Money;
-  refund_policy?: CancellationRefundPolicy;
-  /** Present with `failed`: the owning service's code, such as for a disk that can only be released with its server. */
-  failure_code?: string;
-  requested_at: string;
-  completed_at?: string;
-  canceled_at?: string;
-  items: CancellationItem[];
+  session_mode: CancellationSessionMode;
+  origin: CancellationOrigin;
+  requested_by: string;
+  /** @nullable */
+  reason: string | null;
+  /**
+   * Client return URI after completing a deferred cancellation, or null when omitted.
+   * @maxLength 2048
+   * @nullable
+   */
+  return_url: string | null;
+  status: CancellationSessionStatus;
+  /** Confirmed cancellation mode; null while `open` or when `expired` without confirmation. */
+  mode: CancellationMode | null;
+  /**
+   * The release time fixed when this session was confirmed for `period_end`; later changes to subscription terms do not move it. Null otherwise.
+   * @nullable
+   */
+  scheduled_at: string | null;
+  /**
+   * For confirmed `immediate` sessions, the second the refund is computed as of; null otherwise.
+   * @nullable
+   */
+  proration_date: string | null;
+  /** The refund confirmed when the session was confirmed; null while `open`, `expired`, or when created by the platform. */
+  expected_refundable_amount: Money | null;
+  /** Override refund policy applied to this session in place of each item's own, or null when each item uses its own policy. */
+  refund_policy: CancellationRefundPolicy | null;
+  /**
+   * Monthly refund quota units charged for this session; 0 while `open`, `expired`, `canceled`, `failed`, or when not applicable.
+   * @minimum 0
+   */
+  refund_quota_cost: number;
+  /**
+   * Annual cooling-off quota units charged for this session; 0 while `open`, `expired`, `canceled`, `failed`, or when not applicable.
+   * @minimum 0
+   */
+  cooling_off_quota_cost: number;
+  /**
+   * Present with `failed`: the owning service's error code, such as for a disk that can only be released with its server. Null otherwise.
+   * @nullable
+   */
+  failure_code: string | null;
+  expires_at: string;
+  created_at: string;
+  /** @nullable */
+  expired_at: string | null;
+  /**
+   * When the session was confirmed (`requested` or `scheduled`); null while `open` or `expired`.
+   * @nullable
+   */
+  confirmed_at: string | null;
+  /** @nullable */
+  completed_at: string | null;
+  /** @nullable */
+  canceled_at: string | null;
+  /** @nullable */
+  failed_at: string | null;
+  /** Live cancellation preview when `status` is `open`; null otherwise. */
+  preview: CancellationSessionPreview | null;
+  items: CancellationSessionItem[];
 }
 
 /**
@@ -410,44 +669,22 @@ export interface OffsetPagination {
   total_count?: number;
 }
 
-export interface CancellationList {
-  items: Cancellation[];
+export interface CancellationSessionList {
+  items: CancellationSession[];
   pagination: OffsetPagination;
 }
 
-export type SubscriptionItemCancellationStatus =
-  (typeof SubscriptionItemCancellationStatus)[keyof typeof SubscriptionItemCancellationStatus];
-
-export const SubscriptionItemCancellationStatus = {
-  requested: "requested",
-  scheduled: "scheduled",
-  releasing: "releasing",
-  failed: "failed",
-  completed: "completed",
-  canceled: "canceled",
-} as const;
-
-/**
- * The latest cancellation including the subscription item, with this item's entry: `id` is the entry and `cancellation_id` the cancellation. scheduled_at is the intended time and effective_at the confirmed end of service.
- */
-export interface SubscriptionItemCancellation {
-  reason?: string;
-  /** The cancellation this entry belongs to, with the other items released together. */
-  cancellation_id?: string;
-  id: string;
-  subscription_item_id: string;
-  status: SubscriptionItemCancellationStatus;
+export interface CancellationSessionConfirm {
   mode: CancellationMode;
-  requested_at: string;
-  /** The release time fixed when this cancellation was created. Later changes to subscription terms do not move it. */
-  scheduled_at?: string;
-  effective_at?: string;
-  completed_at?: string;
-  release_started_at?: string;
-  canceled_at?: string;
-  refund_policy?: CancellationRefundPolicy;
-  failure_code?: string;
-  failure_reason?: string;
+  /** For `immediate`, the `immediate` option's `proration_date` from the session's preview; a whole second, not in the future and at most ten minutes old. */
+  proration_date?: string;
+  /** The selected option's `refund.refundable_amount` from the session's preview; confirmation is refused when the refund differs. */
+  expected_refundable_amount: Money & string;
+  /**
+   * A note from the caller, kept with the session.
+   * @maxLength 1024
+   */
+  reason?: string;
 }
 
 export interface FieldViolation {
@@ -510,14 +747,6 @@ export interface ErrorStatus {
 export interface Error {
   error: ErrorStatus;
 }
-
-/**
- * The platform service's fixed identifier, such as compute, canopy or assistant.
- * @minLength 1
- * @maxLength 64
- * @pattern ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
- */
-export type ProductId = string;
 
 export interface Product {
   id: ProductId;
@@ -807,12 +1036,6 @@ export interface ProjectAssignmentList {
 
 export interface SetProjectAssignmentRequest {
   billing_account_id: number;
-}
-
-export interface AccountIdentity {
-  id: number;
-  name: string;
-  currency: string;
 }
 
 /**
@@ -1575,7 +1798,7 @@ export const RefundReason = {
 
 export interface Refund {
   transaction_id?: string;
-  cancellation_item_id?: string;
+  cancellation_session_item_id?: string;
   /** The refund split by original payment source, with each result. Unknown gateway results stay pending. */
   transactions: Transaction[];
   id: string;
@@ -1821,7 +2044,21 @@ export interface SubscriptionItem {
   /** Refund policy `short_rate` only, as on the price bought. */
   short_rate_multiplier?: string;
   /** Refund policy `short_rate` only, as on the price bought. */
-  short_rate_threshold_seconds?: number;
+  short_rate_threshold_interval?: PolicyInterval;
+  /**
+   * Refund policy `short_rate` only, as on the price bought.
+   * @minimum 1
+   */
+  short_rate_threshold_interval_count?: number;
+  /** Cooling-off window unit on the subscription item. */
+  cooling_off_interval?: PolicyInterval;
+  /**
+   * Cooling-off window length on the subscription item.
+   * @minimum 1
+   */
+  cooling_off_interval_count?: number;
+  /** Which service periods receive a cooling-off window. */
+  cooling_off_scope?: CoolingOffScope;
   /** Licensed recurring only, the frozen reference amount preserved by renewal at the agreed amount; see the order item. */
   list_amount?: string;
   /** Unit of the frozen list_amount. Present exactly when list_amount has a value; uses Billing's interval vocabulary. It is the reference price unit, not necessarily the purchased period unit. */
@@ -1832,7 +2069,7 @@ export interface SubscriptionItem {
   discounted_renewals_remaining?: number;
   /** The order item that created it. */
   order_item_id?: string;
-  cancellation?: SubscriptionItemCancellation;
+  cancellation_session?: SubscriptionItemCancellationSession;
   /** The accepted period-end change scheduled for this item; null when there is none. */
   scheduled_change?: ScheduledChange | null;
   created_at?: string;
@@ -1846,6 +2083,18 @@ export interface SubscriptionItem {
    * @nullable
    */
   ended_at?: string | null;
+  /**
+   * End of the cooling-off window for the current or latest service period; null when none applies.
+   * @nullable
+   */
+  cooling_off_until?: string | null;
+  /**
+   * When the cooling-off window for the current or latest service period was revoked; null otherwise.
+   * @nullable
+   */
+  cooling_off_revoked_at?: string | null;
+  /** Why the cooling-off window for the current or latest service period was revoked; null otherwise. */
+  cooling_off_revocation_reason?: CoolingOffRevocationReason | null;
 }
 
 /**
@@ -1960,7 +2209,21 @@ export interface RenewalOptionItem {
   /** Refund policy `short_rate` only. */
   short_rate_multiplier?: string;
   /** Refund policy `short_rate` only. */
-  short_rate_threshold_seconds?: number;
+  short_rate_threshold_interval?: PolicyInterval;
+  /**
+   * Refund policy `short_rate` only.
+   * @minimum 1
+   */
+  short_rate_threshold_interval_count?: number;
+  /** Cooling-off window unit for this renewal option. */
+  cooling_off_interval?: PolicyInterval;
+  /**
+   * Cooling-off window length for this renewal option.
+   * @minimum 1
+   */
+  cooling_off_interval_count?: number;
+  /** Cooling-off scope for this renewal option. */
+  cooling_off_scope?: CoolingOffScope;
 }
 
 /**
@@ -3031,11 +3294,24 @@ export interface OrderItem {
    * @nullable
    */
   short_rate_multiplier?: string | null;
+  /** Refund policy `short_rate` only, as on the price when bought. */
+  short_rate_threshold_interval?: PolicyInterval;
   /**
    * Refund policy `short_rate` only, as on the price when bought.
+   * @minimum 1
    * @nullable
    */
-  short_rate_threshold_seconds?: number | null;
+  short_rate_threshold_interval_count?: number | null;
+  /** Cooling-off window unit frozen on the order item when bought. */
+  cooling_off_interval?: PolicyInterval;
+  /**
+   * Cooling-off window length frozen on the order item when bought.
+   * @minimum 1
+   * @nullable
+   */
+  cooling_off_interval_count?: number | null;
+  /** Cooling-off scope frozen on the order item when bought. */
+  cooling_off_scope?: CoolingOffScope;
   recurring_amount?: string;
   setup_amount?: string;
   type: PriceType;
@@ -3477,10 +3753,24 @@ export interface Price {
   active: boolean;
   cancellation_policy?: CancellationPolicy;
   refund_policy?: RefundPolicy;
-  /** Refund policy `short_rate` only, the factor applied to the value of the time used when a cancellation takes effect less than `short_rate_threshold_seconds` after the period start. */
+  /** Refund policy `short_rate` only, the factor applied to the value of the time used when a cancellation takes effect less than the threshold window (`short_rate_threshold_interval` and `short_rate_threshold_interval_count`) after the period start. */
   short_rate_multiplier?: string;
-  /** Refund policy `short_rate` only, how long after the period start `short_rate_multiplier` applies. */
-  short_rate_threshold_seconds?: number;
+  /** Refund policy `short_rate` only, the unit of the threshold window after period start during which `short_rate_multiplier` applies. */
+  short_rate_threshold_interval?: PolicyInterval;
+  /**
+   * Refund policy `short_rate` only, how many `short_rate_threshold_interval` units after period start `short_rate_multiplier` applies.
+   * @minimum 1
+   */
+  short_rate_threshold_interval_count?: number;
+  /** Recurring licensed prices with cancellation terms only. The unit of the cooling-off window during which immediate cancellation refunds in full. */
+  cooling_off_interval?: PolicyInterval;
+  /**
+   * Recurring licensed prices with cancellation terms only. How many `cooling_off_interval` units the cooling-off window lasts.
+   * @minimum 1
+   */
+  cooling_off_interval_count?: number;
+  /** Recurring licensed prices with cancellation terms only. Which periods receive the cooling-off window. */
+  cooling_off_scope?: CoolingOffScope;
   product_id?: ProductId;
   id: string;
   plan_id: string;
@@ -3605,7 +3895,7 @@ export interface OrderRefundPreview {
 }
 
 /**
- * The dimension values of the usage, such as region or token kind. Every key the meter declares must be given; a combination no rate covers is refused rather than priced at zero.
+ * The dimension values of the usage, such as region or token type. Every key the meter declares must be given; a combination no rate covers is refused rather than priced at zero.
  */
 export type UsageEstimateInputDimensions = { [key: string]: string };
 
@@ -3632,7 +3922,7 @@ export interface UsageEstimateInput {
    * @maxLength 128
    */
   meter_lookup_key?: string;
-  /** The dimension values of the usage, such as region or token kind. Every key the meter declares must be given; a combination no rate covers is refused rather than priced at zero. */
+  /** The dimension values of the usage, such as region or token type. Every key the meter declares must be given; a combination no rate covers is refused rather than priced at zero. */
   dimensions?: UsageEstimateInputDimensions;
   /**
    * Decimal string. Positive.
@@ -4113,14 +4403,19 @@ export interface InvoiceCollection {
   payment_method_id?: string;
 }
 
-export interface CancelSubscriptionRequest {
-  mode: CancellationMode;
-  /** For immediate cancellation, the `immediate` option's `proration_date`, the whole second the refund is computed as of. Now when omitted. */
-  proration_date?: string;
-  /** The selected option's `refund.refundable_amount`, including an explicit zero. */
-  expected_refundable_amount: Money & string;
-  /** @maxLength 1024 */
-  reason?: string;
+/**
+ * Shared cancellation session choices for services that end subscriptions through Billing. Omitting this object or
+ * `mode` selects `automatic` execution.
+ */
+export interface CancellationOptions {
+  mode?: CancellationSessionMode;
+  /**
+   * Where the client goes after the customer finishes a deferred cancellation. Any absolute URI with a
+   * scheme, including mobile and desktop application schemes. Billing stores it without checking the
+   * target; each client validates its own.
+   * @maxLength 2048
+   */
+  return_url?: string;
 }
 
 export interface StatementAmounts {
@@ -4830,7 +5125,7 @@ export type ListSubscriptionsParams = {
   status?: SubscriptionStatus[];
 };
 
-export type ListCancellationsParams = {
+export type ListCancellationSessionsParams = {
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
@@ -4848,39 +5143,31 @@ export type ListCancellationsParams = {
    */
   billing_account_id?: AccountIdQueryParameter;
   /**
-   * Only cancellations that include an item of this subscription.
-   */
-  subscription_id?: string;
-  /**
-   * Only cancellations that include this subscription item.
-   */
-  subscription_item_id?: string;
-  /**
-   * Only cancellations in these statuses; omit for every status. `open` means requested, scheduled or releasing. Comma-separated, for example `status=open,failed`.
-   * @minItems 1
-   * @maxItems 7
-   */
-  status?: ListCancellationsStatusItem[];
-  /**
    * Only records of these projects. Omit for all projects and account-level records of your billing accounts. Where an operation is open to project members, each project must be assigned to a billing account you own or have you as a member, and a member sees the records of the project that the owner of its current billing account sees.
    * @minItems 1
    * @maxItems 100
    */
   project_ids?: ProjectIdsQueryParameter;
+  /**
+   * Only sessions belonging to this service.
+   */
+  product_id?: ProductId;
+  /**
+   * Only sessions that include an item of this subscription.
+   */
+  subscription_id?: string;
+  /**
+   * Only sessions that include this subscription item.
+   */
+  subscription_item_id?: string;
+  /**
+   * Only sessions in these statuses; omit for every status. `active` is an alias for `requested`, `scheduled`,
+   * or `releasing`. Comma-separated, for example `status=active,failed`.
+   * @minItems 1
+   * @maxItems 9
+   */
+  status?: CancellationSessionStatusFilter[];
 };
-
-export type ListCancellationsStatusItem =
-  (typeof ListCancellationsStatusItem)[keyof typeof ListCancellationsStatusItem];
-
-export const ListCancellationsStatusItem = {
-  open: "open",
-  requested: "requested",
-  scheduled: "scheduled",
-  releasing: "releasing",
-  completed: "completed",
-  canceled: "canceled",
-  failed: "failed",
-} as const;
 
 export type ListRenewalOptionsParams = {
   /**

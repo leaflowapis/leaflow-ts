@@ -21,14 +21,16 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
+import { CancellationSessionMode } from "./cancellationSessionMode.zod.js";
+
+export const deleteVolumeBackupParamsCancellationExecutionDefault = `automatic`;
+export const deleteVolumeBackupParamsReturnUrlMax = 2048;
 
 export const DeleteVolumeBackupParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
-    .optional()
-    .describe(
-      "When subscriptions end. immediate ends them now and refunds the unused value under their refund terms; period_end\nends them at the end of their paid period. The cancellation terms fixed when a subscription was bought decide which\nmodes it allows: a prepaid one whose terms allow only the end of its paid period ends only then. Pay-as-you-go\nitems have no paid period: they end only immediately on their own, and at the end of the paid period when canceled\ntogether with prepaid items. Billing refuses a mode that is not allowed with HTTP 422\nBILLING_CANCELLATION_MODE_FIXED.",
-    ),
+  cancellation_execution: CancellationSessionMode.default(
+    deleteVolumeBackupParamsCancellationExecutionDefault,
+  ),
+  return_url: zod.url().max(deleteVolumeBackupParamsReturnUrlMax).optional(),
 });
 
 export type DeleteVolumeBackupParams = zod.input<typeof DeleteVolumeBackupParams>;

@@ -423,10 +423,24 @@ export const SupplierRefundProgressValue = {
 } as const;
 export type SupplierRefundProgress = typeof SupplierRefundProgressValue;
 
-export type RefundProgressCancellationState =
-  (typeof RefundProgressCancellationState)[keyof typeof RefundProgressCancellationState];
+/**
+ * Lifecycle state of a Cancellation Session (and each of its items):
+ *
+ * - `open`: deferred session waiting for confirmation; nothing is locked or refunded yet.
+ * - `expired`: ended without confirmation.
+ * - `requested`: confirmed `immediate` cancellation; release has not begun.
+ * - `scheduled`: confirmed `period_end` cancellation; release has not begun.
+ * - `releasing`: release has begun; irreversible and can no longer be withdrawn or refused.
+ * - `completed`: all items have ended and any refunds or credit notes have been issued.
+ * - `canceled`: withdrawn before release began; the items continue.
+ * - `failed`: refused by the owning service before release; the items continue and can be canceled again.
+ */
+export type CancellationSessionStatus =
+  (typeof CancellationSessionStatus)[keyof typeof CancellationSessionStatus];
 
-export const RefundProgressCancellationState = {
+export const CancellationSessionStatus = {
+  open: "open",
+  expired: "expired",
   requested: "requested",
   scheduled: "scheduled",
   releasing: "releasing",
@@ -440,8 +454,8 @@ export const RefundProgressCancellationState = {
  */
 export interface RefundProgress {
   purchase_id: string;
-  cancellation_id: string;
-  cancellation_state: RefundProgressCancellationState;
+  cancellation_session_id: string;
+  cancellation_session_status: CancellationSessionStatus;
   customer_refund: CustomerRefundProgress;
   supplier_refund: SupplierRefundProgress;
   /** UTC RFC 3339 timestamp. */
@@ -460,6 +474,110 @@ export interface CursorPagination {
   page_size: number;
   /** @nullable */
   next_cursor?: string | null;
+}
+
+/**
+ * When subscriptions end. `immediate` ends them now and refunds the unused value under their refund terms;
+ * `period_end` ends them at the end of their paid period. The cancellation terms fixed when a subscription was
+ * bought decide which modes it allows: a prepaid one whose terms allow only the end of its paid period ends only
+ * then. Pay-as-you-go items have no paid period: they end only immediately on their own, and at the end of the
+ * paid period when canceled together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422
+ * `BILLING_CANCELLATION_MODE_FIXED`.
+ */
+export type CancellationMode = (typeof CancellationMode)[keyof typeof CancellationMode];
+
+export const CancellationMode = {
+  immediate: "immediate",
+  period_end: "period_end",
+} as const;
+
+/**
+ * The refund policy applied to the cancellation session in place of each item's own. `full` returns the full paid
+ * amount including tax and setup charges regardless of used time; `none` returns nothing of the unused value.
+ * Null or absent when every item is refunded under its own refund policy.
+ */
+export type CancellationRefundPolicy =
+  (typeof CancellationRefundPolicy)[keyof typeof CancellationRefundPolicy];
+
+export const CancellationRefundPolicy = {
+  full: "full",
+  none: "none",
+} as const;
+
+/**
+ * The refund policy that actually applied to a cancellation session item (`none`, `prorated`, `short_rate`, or `full`).
+ */
+export type AppliedRefundPolicy = (typeof AppliedRefundPolicy)[keyof typeof AppliedRefundPolicy];
+
+export const AppliedRefundPolicy = {
+  none: "none",
+  prorated: "prorated",
+  short_rate: "short_rate",
+  full: "full",
+} as const;
+
+/**
+ * Cooling-off eligibility of a subscription item when previewing cancellation. `eligible`: currently inside an
+ * active cooling-off window and quota permits; `expired`: cooling-off window has ended; `revoked`: cooling-off
+ * was revoked for this period; `quota_exceeded`: inside a cooling-off window, but the annual cooling-off quota is
+ * exhausted; `not_applicable`: item has no cooling-off window for this period.
+ */
+export type CoolingOffStatus = (typeof CoolingOffStatus)[keyof typeof CoolingOffStatus];
+
+export const CoolingOffStatus = {
+  eligible: "eligible",
+  expired: "expired",
+  revoked: "revoked",
+  quota_exceeded: "quota_exceeded",
+  not_applicable: "not_applicable",
+} as const;
+
+/**
+ * Structured reason why a subscription item's cooling-off eligibility was revoked for a service period.
+ * `usage_threshold_exceeded`: observed usage exceeded the cooling-off limit. `benefit_consumed`: an included
+ * non-recoverable benefit was consumed. `policy_violation`: account or resource violated acceptable-use or abuse
+ * policy. `customer_requested`: the customer asked to forfeit the cooling-off right. `operator_action`: revoked
+ * manually by an operator.
+ */
+export type CoolingOffRevocationReason =
+  (typeof CoolingOffRevocationReason)[keyof typeof CoolingOffRevocationReason];
+
+export const CoolingOffRevocationReason = {
+  usage_threshold_exceeded: "usage_threshold_exceeded",
+  benefit_consumed: "benefit_consumed",
+  policy_violation: "policy_violation",
+  customer_requested: "customer_requested",
+  operator_action: "operator_action",
+} as const;
+
+/**
+ * How a service executes a Billing Cancellation Session. `automatic` creates and confirms the session immediately
+ * under Billing's rules (`immediate` when allowed, `period_end` when terms allow only the end of the paid period,
+ * or refused when the cooling-off quota is exceeded). `deferred` opens a Cancellation Session in `open` status
+ * without locking or refunding yet so the customer can preview options and confirm in Billing; a session not
+ * confirmed by its deadline expires.
+ */
+export type CancellationSessionMode =
+  (typeof CancellationSessionMode)[keyof typeof CancellationSessionMode];
+
+export const CancellationSessionMode = {
+  automatic: "automatic",
+  deferred: "deferred",
+} as const;
+
+/**
+ * Shared cancellation session choices for services that end subscriptions through Billing. Omitting this object or
+ * `mode` selects `automatic` execution.
+ */
+export interface CancellationOptions {
+  mode?: CancellationSessionMode;
+  /**
+   * Where the client goes after the customer finishes a deferred cancellation. Any absolute URI with a
+   * scheme, including mobile and desktop application schemes. Billing stores it without checking the
+   * target; each client validates its own.
+   * @maxLength 2048
+   */
+  return_url?: string;
 }
 
 export type ListPlansParams = {

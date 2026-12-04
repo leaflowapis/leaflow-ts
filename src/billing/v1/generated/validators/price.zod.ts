@@ -8,8 +8,10 @@
 import * as zod from "zod";
 import { BillingScheme } from "./billingScheme.zod.js";
 import { CancellationPolicy } from "./cancellationPolicy.zod.js";
+import { CoolingOffScope } from "./coolingOffScope.zod.js";
 import { Money } from "./money.zod.js";
 import { ObjectIdentity } from "./objectIdentity.zod.js";
+import { PolicyInterval } from "./policyInterval.zod.js";
 import { PriceType } from "./priceType.zod.js";
 import { Product } from "./product.zod.js";
 import { ProductId } from "./productId.zod.js";
@@ -45,14 +47,31 @@ export const Price = zod.strictObject({
     .string()
     .optional()
     .describe(
-      "Refund policy `short_rate` only, the factor applied to the value of the time used when a cancellation takes effect less than `short_rate_threshold_seconds` after the period start.",
+      "Refund policy `short_rate` only, the factor applied to the value of the time used when a cancellation takes effect less than the threshold window (`short_rate_threshold_interval` and `short_rate_threshold_interval_count`) after the period start.",
     ),
-  short_rate_threshold_seconds: zod
+  short_rate_threshold_interval: PolicyInterval.optional().describe(
+    "Refund policy `short_rate` only, the unit of the threshold window after period start during which `short_rate_multiplier` applies.",
+  ),
+  short_rate_threshold_interval_count: zod
     .int()
+    .min(1)
     .optional()
     .describe(
-      "Refund policy `short_rate` only, how long after the period start `short_rate_multiplier` applies.",
+      "Refund policy `short_rate` only, how many `short_rate_threshold_interval` units after period start `short_rate_multiplier` applies.",
     ),
+  cooling_off_interval: PolicyInterval.optional().describe(
+    "Recurring licensed prices with cancellation terms only. The unit of the cooling-off window during which immediate cancellation refunds in full.",
+  ),
+  cooling_off_interval_count: zod
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      "Recurring licensed prices with cancellation terms only. How many `cooling_off_interval` units the cooling-off window lasts.",
+    ),
+  cooling_off_scope: CoolingOffScope.optional().describe(
+    "Recurring licensed prices with cancellation terms only. Which periods receive the cooling-off window.",
+  ),
   product_id: ProductId.optional(),
   id: zod.uuid(),
   plan_id: zod.uuid(),

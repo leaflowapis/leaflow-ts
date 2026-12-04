@@ -7,11 +7,14 @@
  */
 import * as zod from "zod";
 import { CancellationPolicy } from "./cancellationPolicy.zod.js";
+import { CoolingOffRevocationReason } from "./coolingOffRevocationReason.zod.js";
+import { CoolingOffScope } from "./coolingOffScope.zod.js";
 import { ObjectIdentity } from "./objectIdentity.zod.js";
+import { PolicyInterval } from "./policyInterval.zod.js";
 import { PriceType } from "./priceType.zod.js";
 import { RefundPolicy } from "./refundPolicy.zod.js";
 import { ScheduledChange } from "./scheduledChange.zod.js";
-import { SubscriptionItemCancellation } from "./subscriptionItemCancellation.zod.js";
+import { SubscriptionItemCancellationSession } from "./subscriptionItemCancellationSession.zod.js";
 import { UsageType } from "./usageType.zod.js";
 
 export const subscriptionItemDiscountedRenewalsRemainingMin = 0;
@@ -55,10 +58,25 @@ export const SubscriptionItem = zod
       .string()
       .optional()
       .describe("Refund policy `short_rate` only, as on the price bought."),
-    short_rate_threshold_seconds: zod
+    short_rate_threshold_interval: PolicyInterval.optional().describe(
+      "Refund policy `short_rate` only, as on the price bought.",
+    ),
+    short_rate_threshold_interval_count: zod
       .int()
+      .min(1)
       .optional()
       .describe("Refund policy `short_rate` only, as on the price bought."),
+    cooling_off_interval: PolicyInterval.optional().describe(
+      "Cooling-off window unit on the subscription item.",
+    ),
+    cooling_off_interval_count: zod
+      .int()
+      .min(1)
+      .optional()
+      .describe("Cooling-off window length on the subscription item."),
+    cooling_off_scope: CoolingOffScope.optional().describe(
+      "Which service periods receive a cooling-off window.",
+    ),
     list_amount: zod
       .string()
       .optional()
@@ -78,7 +96,7 @@ export const SubscriptionItem = zod
       .min(subscriptionItemDiscountedRenewalsRemainingMin)
       .optional(),
     order_item_id: zod.uuid().optional().describe("The order item that created it."),
-    cancellation: SubscriptionItemCancellation.optional(),
+    cancellation_session: SubscriptionItemCancellationSession.optional(),
     scheduled_change: zod
       .union([ScheduledChange, zod.null()])
       .optional()
@@ -92,6 +110,24 @@ export const SubscriptionItem = zod
       .datetime({ offset: true })
       .nullish()
       .describe("When the item ended, alone or with its subscription."),
+    cooling_off_until: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        "End of the cooling-off window for the current or latest service period; null when none applies.",
+      ),
+    cooling_off_revoked_at: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe(
+        "When the cooling-off window for the current or latest service period was revoked; null otherwise.",
+      ),
+    cooling_off_revocation_reason: zod
+      .union([CoolingOffRevocationReason, zod.null()])
+      .optional()
+      .describe(
+        "Why the cooling-off window for the current or latest service period was revoked; null otherwise.",
+      ),
   })
   .describe(
     "One priced part of a subscription, as a Stripe subscription item, such as the instance, a volume or the bandwidth of an elastic IP. It renews with its subscription and can be changed or canceled alone.",

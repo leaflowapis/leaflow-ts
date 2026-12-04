@@ -30,6 +30,8 @@ import { AttachNetworkInterfaceRequestBody } from "./validators/attachNetworkInt
 
 import { AttachVolumeRequestBody } from "./validators/attachVolumeRequestBody.zod.js";
 
+import { CancellationSessionMode } from "./validators/cancellationSessionMode.zod.js";
+
 import { ChangeElasticIpBandwidthRequestBody } from "./validators/changeElasticIpBandwidthRequestBody.zod.js";
 
 import { ChangeElasticIpChargeTypeRequestBody } from "./validators/changeElasticIpChargeTypeRequestBody.zod.js";
@@ -386,7 +388,7 @@ export const GetElasticIpParams = zod.strictObject({
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the elastic IP (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the elastic IP working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the elastic IP (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Release an elastic IP
  */
 export const deleteElasticIpPathElasticIpIdMin = 30;
@@ -407,12 +409,21 @@ export const DeleteElasticIpParams = zod.strictObject({
     ),
 });
 
+export const deleteElasticIpQueryCancellationExecutionDefault = `automatic`;
+export const deleteElasticIpQueryReturnUrlMax = 2048;
+
 export const DeleteElasticIpQueryParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
+  cancellation_execution: CancellationSessionMode.default(
+    deleteElasticIpQueryCancellationExecutionDefault,
+  ).describe(
+    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
+  ),
+  return_url: zod
+    .url()
+    .max(deleteElasticIpQueryReturnUrlMax)
     .optional()
     .describe(
-      "When the subscription items that pay for what is deleted end. `immediate` cancels them now and refunds a licensed one under its terms; `period_end` cancels them at the end of their subscription's paid period and keeps what is deleted working until then. Omitted, they are canceled now where the terms of every one of them allow it, and otherwise all at the end of the paid period, since one cancellation releases the whole set at one instant.\n\nBilling alone judges the mode against the terms each item was bought with. It refuses with 422 `BILLING_CANCELLATION_MODE_FIXED` a mode those terms do not allow: a prepaid item whose terms allow only the end of its period ends only then, and a set with no prepaid item ends only now; pay-as-you-go items canceled with prepaid ones end with them at the end of the paid period. It refuses `period_end` with 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when the paid periods end at different times. Ignored when nothing is subscribed, and when a cancellation is already open: deleting again answers with that one as it is.",
+      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -894,7 +905,7 @@ export const UpdateInstanceBody = UpdateInstanceRequestBody;
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the instance (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the instance working until `scheduled_at` and releases it then. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with them. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the instance (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with them. Asking again while a cancellation session is active answers with it again.
  * @summary Release an instance
  */
 export const deleteInstancePathInstanceIdMin = 30;
@@ -915,12 +926,21 @@ export const DeleteInstanceParams = zod.strictObject({
     ),
 });
 
+export const deleteInstanceQueryCancellationExecutionDefault = `automatic`;
+export const deleteInstanceQueryReturnUrlMax = 2048;
+
 export const DeleteInstanceQueryParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
+  cancellation_execution: CancellationSessionMode.default(
+    deleteInstanceQueryCancellationExecutionDefault,
+  ).describe(
+    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
+  ),
+  return_url: zod
+    .url()
+    .max(deleteInstanceQueryReturnUrlMax)
     .optional()
     .describe(
-      "When the subscription items that pay for what is deleted end. `immediate` cancels them now and refunds a licensed one under its terms; `period_end` cancels them at the end of their subscription's paid period and keeps what is deleted working until then. Omitted, they are canceled now where the terms of every one of them allow it, and otherwise all at the end of the paid period, since one cancellation releases the whole set at one instant.\n\nBilling alone judges the mode against the terms each item was bought with. It refuses with 422 `BILLING_CANCELLATION_MODE_FIXED` a mode those terms do not allow: a prepaid item whose terms allow only the end of its period ends only then, and a set with no prepaid item ends only now; pay-as-you-go items canceled with prepaid ones end with them at the end of the paid period. It refuses `period_end` with 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when the paid periods end at different times. Ignored when nothing is subscribed, and when a cancellation is already open: deleting again answers with that one as it is.",
+      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -1932,7 +1952,7 @@ export const UpdatePrivateImageBody = UpdatePrivateImageRequestBody;
  *
  * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
  *
- * While subscription items pay for the private image (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the private image working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the private image (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a private image
  */
 export const deletePrivateImagePathPrivateImageIdMin = 32;
@@ -1951,12 +1971,21 @@ export const DeletePrivateImageParams = zod.strictObject({
     .describe("Compute Image TypeID. UUID text is not accepted."),
 });
 
+export const deletePrivateImageQueryCancellationExecutionDefault = `automatic`;
+export const deletePrivateImageQueryReturnUrlMax = 2048;
+
 export const DeletePrivateImageQueryParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
+  cancellation_execution: CancellationSessionMode.default(
+    deletePrivateImageQueryCancellationExecutionDefault,
+  ).describe(
+    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
+  ),
+  return_url: zod
+    .url()
+    .max(deletePrivateImageQueryReturnUrlMax)
     .optional()
     .describe(
-      "When the subscription items that pay for what is deleted end. `immediate` cancels them now and refunds a licensed one under its terms; `period_end` cancels them at the end of their subscription's paid period and keeps what is deleted working until then. Omitted, they are canceled now where the terms of every one of them allow it, and otherwise all at the end of the paid period, since one cancellation releases the whole set at one instant.\n\nBilling alone judges the mode against the terms each item was bought with. It refuses with 422 `BILLING_CANCELLATION_MODE_FIXED` a mode those terms do not allow: a prepaid item whose terms allow only the end of its period ends only then, and a set with no prepaid item ends only now; pay-as-you-go items canceled with prepaid ones end with them at the end of the paid period. It refuses `period_end` with 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when the paid periods end at different times. Ignored when nothing is subscribed, and when a cancellation is already open: deleting again answers with that one as it is.",
+      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -3139,7 +3168,7 @@ export const UpdateVolumeBackupBody = UpdateVolumeBackupRequestBody;
  *
  * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
  *
- * While subscription items pay for the volume backup (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the volume backup working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the volume backup (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a volume backup
  */
 export const deleteVolumeBackupPathVolumeBackupIdMin = 36;
@@ -3158,12 +3187,21 @@ export const DeleteVolumeBackupParams = zod.strictObject({
     .describe("Compute VolumeBackup TypeID. UUID text is not accepted."),
 });
 
+export const deleteVolumeBackupQueryCancellationExecutionDefault = `automatic`;
+export const deleteVolumeBackupQueryReturnUrlMax = 2048;
+
 export const DeleteVolumeBackupQueryParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
+  cancellation_execution: CancellationSessionMode.default(
+    deleteVolumeBackupQueryCancellationExecutionDefault,
+  ).describe(
+    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
+  ),
+  return_url: zod
+    .url()
+    .max(deleteVolumeBackupQueryReturnUrlMax)
     .optional()
     .describe(
-      "When the subscription items that pay for what is deleted end. `immediate` cancels them now and refunds a licensed one under its terms; `period_end` cancels them at the end of their subscription's paid period and keeps what is deleted working until then. Omitted, they are canceled now where the terms of every one of them allow it, and otherwise all at the end of the paid period, since one cancellation releases the whole set at one instant.\n\nBilling alone judges the mode against the terms each item was bought with. It refuses with 422 `BILLING_CANCELLATION_MODE_FIXED` a mode those terms do not allow: a prepaid item whose terms allow only the end of its period ends only then, and a set with no prepaid item ends only now; pay-as-you-go items canceled with prepaid ones end with them at the end of the paid period. It refuses `period_end` with 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when the paid periods end at different times. Ignored when nothing is subscribed, and when a cancellation is already open: deleting again answers with that one as it is.",
+      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -3260,7 +3298,7 @@ export const UpdateVolumeSnapshotBody = UpdateVolumeSnapshotRequestBody;
  *
  * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
  *
- * While subscription items pay for the snapshot (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the snapshot working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the snapshot (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a snapshot
  */
 export const deleteVolumeSnapshotPathVolumeSnapshotIdMin = 38;
@@ -3279,12 +3317,21 @@ export const DeleteVolumeSnapshotParams = zod.strictObject({
     .describe("Compute VolumeSnapshot TypeID. UUID text is not accepted."),
 });
 
+export const deleteVolumeSnapshotQueryCancellationExecutionDefault = `automatic`;
+export const deleteVolumeSnapshotQueryReturnUrlMax = 2048;
+
 export const DeleteVolumeSnapshotQueryParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
+  cancellation_execution: CancellationSessionMode.default(
+    deleteVolumeSnapshotQueryCancellationExecutionDefault,
+  ).describe(
+    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
+  ),
+  return_url: zod
+    .url()
+    .max(deleteVolumeSnapshotQueryReturnUrlMax)
     .optional()
     .describe(
-      "When the subscription items that pay for what is deleted end. `immediate` cancels them now and refunds a licensed one under its terms; `period_end` cancels them at the end of their subscription's paid period and keeps what is deleted working until then. Omitted, they are canceled now where the terms of every one of them allow it, and otherwise all at the end of the paid period, since one cancellation releases the whole set at one instant.\n\nBilling alone judges the mode against the terms each item was bought with. It refuses with 422 `BILLING_CANCELLATION_MODE_FIXED` a mode those terms do not allow: a prepaid item whose terms allow only the end of its period ends only then, and a set with no prepaid item ends only now; pay-as-you-go items canceled with prepaid ones end with them at the end of the paid period. It refuses `period_end` with 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when the paid periods end at different times. Ignored when nothing is subscribed, and when a cancellation is already open: deleting again answers with that one as it is.",
+      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 
@@ -3478,7 +3525,7 @@ export const UpdateVolumeBody = UpdateVolumeRequestBody;
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the volume (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the volume working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the volume (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a volume
  */
 export const deleteVolumePathVolumeIdMin = 30;
@@ -3497,12 +3544,21 @@ export const DeleteVolumeParams = zod.strictObject({
     .describe("Compute Volume TypeID. UUID text is not accepted."),
 });
 
+export const deleteVolumeQueryCancellationExecutionDefault = `automatic`;
+export const deleteVolumeQueryReturnUrlMax = 2048;
+
 export const DeleteVolumeQueryParams = zod.strictObject({
-  cancellation_mode: zod
-    .enum(["immediate", "period_end"])
+  cancellation_execution: CancellationSessionMode.default(
+    deleteVolumeQueryCancellationExecutionDefault,
+  ).describe(
+    "How Billing executes the cancellation when subscription items pay for what is deleted. `automatic` (default)\ncreates and confirms the Cancellation Session immediately (`immediate` when allowed, `period_end` when terms\nallow only the end of the paid period, or refused with 422 when the cooling-off quota is exceeded) and returns\nit in `cancellation_session` (`status` `requested` or `scheduled`). `deferred` opens a Billing Cancellation\nSession in `open` status without canceling yet so the customer can preview both modes and confirm in Billing,\nand returns it in `cancellation_session`. Ignored when no subscription item pays for the resource.",
+  ),
+  return_url: zod
+    .url()
+    .max(deleteVolumeQueryReturnUrlMax)
     .optional()
     .describe(
-      "When the subscription items that pay for what is deleted end. `immediate` cancels them now and refunds a licensed one under its terms; `period_end` cancels them at the end of their subscription's paid period and keeps what is deleted working until then. Omitted, they are canceled now where the terms of every one of them allow it, and otherwise all at the end of the paid period, since one cancellation releases the whole set at one instant.\n\nBilling alone judges the mode against the terms each item was bought with. It refuses with 422 `BILLING_CANCELLATION_MODE_FIXED` a mode those terms do not allow: a prepaid item whose terms allow only the end of its period ends only then, and a set with no prepaid item ends only now; pay-as-you-go items canceled with prepaid ones end with them at the end of the paid period. It refuses `period_end` with 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when the paid periods end at different times. Ignored when nothing is subscribed, and when a cancellation is already open: deleting again answers with that one as it is.",
+      "Where the client goes after the customer finishes a deferred cancellation in Billing. Any absolute URI with a\nscheme, including mobile and desktop application schemes. Billing stores it without checking the target; each\nclient validates its own. Accepted only when `cancellation_execution` is `deferred`.",
     ),
 });
 

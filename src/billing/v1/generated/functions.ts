@@ -16,12 +16,12 @@ import type {
   BillingAccountCreate,
   BillingAccountList,
   BillingAccountUpdate,
-  CancelSubscriptionRequest,
-  Cancellation,
-  CancellationCreate,
-  CancellationList,
-  CancellationPreview,
-  CancellationPreviewRequest,
+  CancellationSession,
+  CancellationSessionConfirm,
+  CancellationSessionCreate,
+  CancellationSessionList,
+  CancellationSessionPreview,
+  CancellationSessionPreviewRequest,
   CheckoutSession,
   CheckoutSessionConfirm,
   CheckoutSessionCreate,
@@ -61,7 +61,7 @@ import type {
   ListActiveResourcesParams,
   ListAllowancesParams,
   ListBillingAccountsParams,
-  ListCancellationsParams,
+  ListCancellationSessionsParams,
   ListCheckoutSessionsParams,
   ListContactsParams,
   ListCreditGrantsParams,
@@ -3360,8 +3360,8 @@ export const getUpdateSubscriptionUrl = (subscriptionId: string) => {
  *
  * `auto_renew` is refused with 409 `BILLING_SUBSCRIPTION_AUTO_RENEW_INACTIVE` for a pending or provisioning
  * subscription, 409 `BILLING_SUBSCRIPTION_AUTO_RENEW_FIXED` for a subscription with only metered items, which
- * continues until it is canceled, and 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` with `meta.cancellation_id`
- * while a cancellation of the whole subscription is open: creating it turned renewal off, and withdrawing it does
+ * continues until it is canceled, and 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` with `meta.cancellation_session_id`
+ * while an active cancellation session of the whole subscription exists: confirming it turned renewal off, and withdrawing it does
  * not turn renewal back on. Open to the owner of the subscription's current billing account and to members of its
  * project with the project permission `billing:finance.manage`.
  * @summary Update subscription
@@ -3451,84 +3451,6 @@ export const deleteSubscription = async (
   return { data, status: res.status, headers: res.headers } as deleteSubscriptionResponse;
 };
 
-export type cancelSubscriptionResponse202 = {
-  data: Cancellation;
-  status: 202;
-};
-
-export type cancelSubscriptionResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 202>;
-};
-
-export type cancelSubscriptionResponseSuccess = cancelSubscriptionResponse202 & {
-  headers: Headers;
-};
-export type cancelSubscriptionResponseError = cancelSubscriptionResponseDefault & {
-  headers: Headers;
-};
-
-export type cancelSubscriptionResponse =
-  | cancelSubscriptionResponseSuccess
-  | cancelSubscriptionResponseError;
-
-export const getCancelSubscriptionUrl = (subscriptionId: string) => {
-  return `https://billing.leaflow.cloud/api/v1/subscriptions/${encodeURIComponent(String(subscriptionId))}:cancel`;
-};
-
-/**
- * Requests cancellation of every continuing item of the subscription on their agreed terms, with the same rules
- * as creating a cancellation, the monthly refund quota and its 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED`
- * included. Give the selected option's `proration_date` and `refund.refundable_amount` from preview-cancellation for these items. Open to
- * the owner of the subscription's current billing account and to members of its project with the project
- * permission `billing:finance.manage`.
- *
- * Immediate cancellation asks the owning service to release the resources now; period-end cancellation keeps the
- * subscription in service until its current term ends. The subscription becomes canceled when the service
- * confirms the release; follow the returned cancellation. To cancel some items, or items released together across
- * subscriptions, use create-cancellation; pending or provisioning purchases are canceled through their order.
- * Repeating the request while the cancellation is open returns it.
- * @summary Cancel subscription
- */
-export const cancelSubscription = async (
-  subscriptionId: string,
-  cancelSubscriptionRequest: CancelSubscriptionRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<cancelSubscriptionResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getCancelSubscriptionUrl(subscriptionId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(cancelSubscriptionRequest),
-  });
-  const data: cancelSubscriptionResponse["data"] = (await decodeResponse(
-    res,
-    { "202": "json", default: "json" },
-    {},
-  )) as cancelSubscriptionResponse["data"];
-  return { data, status: res.status, headers: res.headers } as cancelSubscriptionResponse;
-};
-
 export type estimateUsageResponse200 = {
   data: UsageEstimate;
   status: 200;
@@ -3597,28 +3519,28 @@ export const estimateUsage = async (
   return { data, status: res.status, headers: res.headers } as estimateUsageResponse;
 };
 
-export type listCancellationsResponse200 = {
-  data: CancellationList;
+export type listCancellationSessionsResponse200 = {
+  data: CancellationSessionList;
   status: 200;
 };
 
-export type listCancellationsResponseDefault = {
+export type listCancellationSessionsResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listCancellationsResponseSuccess = listCancellationsResponse200 & {
+export type listCancellationSessionsResponseSuccess = listCancellationSessionsResponse200 & {
   headers: Headers;
 };
-export type listCancellationsResponseError = listCancellationsResponseDefault & {
+export type listCancellationSessionsResponseError = listCancellationSessionsResponseDefault & {
   headers: Headers;
 };
 
-export type listCancellationsResponse =
-  | listCancellationsResponseSuccess
-  | listCancellationsResponseError;
+export type listCancellationSessionsResponse =
+  | listCancellationSessionsResponseSuccess
+  | listCancellationSessionsResponseError;
 
-export const getListCancellationsUrl = (params?: ListCancellationsParams) => {
+export const getListCancellationSessionsUrl = (params?: ListCancellationSessionsParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3630,69 +3552,73 @@ export const getListCancellationsUrl = (params?: ListCancellationsParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://billing.leaflow.cloud/api/v1/cancellations?${stringifiedParams}`
-    : `https://billing.leaflow.cloud/api/v1/cancellations`;
+    ? `https://billing.leaflow.cloud/api/v1/cancellation-sessions?${stringifiedParams}`
+    : `https://billing.leaflow.cloud/api/v1/cancellation-sessions`;
 };
 
 /**
- * Newest first; members of a project list its cancellations with `project_ids`. Filter by `subscription_item_id` and `status=open` to find an item's cancellation in progress, or by `subscription_id` for every item of a subscription.
- * @summary List cancellations
+ * Cancellation Sessions of your billing accounts, newest first; members of a project list its sessions with
+ * `project_ids`. Filter by `subscription_item_id` and `status=active` to find an item's active cancellation
+ * session (`requested`, `scheduled`, or `releasing`), or by `subscription_id` for every item of a subscription.
+ * `status=open` matches only deferred sessions still waiting for confirmation.
+ * @summary List Cancellation Sessions
  */
-export const listCancellations = async (
-  params?: ListCancellationsParams,
+export const listCancellationSessions = async (
+  params?: ListCancellationSessionsParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listCancellationsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListCancellationsUrl(params), {
+): Promise<listCancellationSessionsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListCancellationSessionsUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: listCancellationsResponse["data"] = (await decodeResponse(
+  const data: listCancellationSessionsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listCancellationsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listCancellationsResponse;
+  )) as listCancellationSessionsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listCancellationSessionsResponse;
 };
 
-export type createCancellationResponse200 = {
-  data: Cancellation;
+export type createCancellationSessionResponse200 = {
+  data: CancellationSession;
   status: 200;
 };
 
-export type createCancellationResponse201 = {
-  data: Cancellation;
+export type createCancellationSessionResponse201 = {
+  data: CancellationSession;
   status: 201;
 };
 
-export type createCancellationResponseDefault = {
+export type createCancellationSessionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200 | 201>;
 };
 
-export type createCancellationResponseSuccess = (
-  | createCancellationResponse200
-  | createCancellationResponse201
+export type createCancellationSessionResponseSuccess = (
+  | createCancellationSessionResponse200
+  | createCancellationSessionResponse201
 ) & {
   headers: Headers;
 };
-export type createCancellationResponseError = createCancellationResponseDefault & {
+export type createCancellationSessionResponseError = createCancellationSessionResponseDefault & {
   headers: Headers;
 };
 
-export type createCancellationResponse =
-  | createCancellationResponseSuccess
-  | createCancellationResponseError;
+export type createCancellationSessionResponse =
+  | createCancellationSessionResponseSuccess
+  | createCancellationSessionResponseError;
 
-export const getCreateCancellationUrl = () => {
-  return `https://billing.leaflow.cloud/api/v1/cancellations`;
+export const getCreateCancellationSessionUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/cancellation-sessions`;
 };
 
 /**
- * Ends subscription items of one service together, from one subscription or several. Deleting a resource is an
- * `immediate` cancellation of every item released with it, such as a server with its disks or an address with
- * its bandwidth. Open to the owner of the items' current billing account and to members of their project with
- * the project permission `billing:finance.manage`.
+ * Creates and immediately confirms an `automatic` Cancellation Session ending subscription items of one service
+ * together, from one subscription or several. Deleting a resource is an `immediate` cancellation of every item
+ * released with it, such as a server with its disks or an address with its bandwidth. Open to the owner of the
+ * items' current billing account and to members of their project with the project permission
+ * `billing:finance.manage`.
  *
  * The owning service releases the resources at once for `immediate`, or at `scheduled_at`, the end of the
  * subscription's current term, for `period_end`; until then the items are left out of renewals. When release is
@@ -3704,14 +3630,16 @@ export const getCreateCancellationUrl = () => {
  * lasts, and `immediate` unless its terms allow only the end of the paid term and that term has not ended.
  * During a free trial a licensed item ends either way whatever its terms, `period_end` meaning the end of the
  * trial, and nothing is refunded. For `period_end` the paid terms of all licensed items must end at the same
- * time. Creating the cancellation fixes that time in `scheduled_at`; later changes to subscription terms do
- * not move it. Metered and one-time items have no paid term: with `period_end` they end together with the licensed
- * items of the same cancellation, and a cancellation without a licensed item ends only `immediate`.
+ * time. Confirming the session fixes that time in `scheduled_at`; later changes to subscription terms do not move
+ * it. Metered and one-time items have no paid term: with `period_end` they end together with the licensed items
+ * of the same session, and a session without a licensed item ends only `immediate`.
  *
  * A billing account has a monthly refund quota: how many subscriptions it may end early with a refund in a UTC
  * calendar month. An `immediate` cancellation costs one for every subscription with a refund above zero, unless
  * it is withdrawn or fails. `period_end` cancellations, metered and one-time items, free trials and purchases
- * that cost nothing cost none. The preview shows the quota in `refund_quota`.
+ * that cost nothing cost none. The preview shows the quota in `refund_quota`. Items inside an active cooling-off
+ * window use the separate annual cooling-off quota (`cooling_off_quota` in the preview) rather than the monthly
+ * refund quota.
  *
  * Refused with:
  *
@@ -3721,26 +3649,30 @@ export const getCreateCancellationUrl = () => {
  * - 422 `BILLING_CANCELLATION_MODE_FIXED` when `mode` is not allowed, and `BILLING_CANCELLATION_TERMS_UNSET`
  *   when a licensed item has no cancellation terms, both with `meta.subscription_item_id`;
  * - 409 `BILLING_CANCELLATION_SCHEDULES_DIFFER` when, for `period_end`, the paid terms end at different times;
- * - 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item is already being canceled
- *   (`meta.cancellation_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`), or the
- *   item has a paid change waiting to switch (`meta.order_id`);
+ * - 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an active cancellation session
+ *   (`meta.cancellation_session_id`), its subscription is being reclaimed (`meta.reason` `reclaim_requested`), or
+ *   the item has a paid change waiting to switch (`meta.order_id`);
  * - 409 `BILLING_ORDER_PAYMENT_IN_FLIGHT` while an online renewal payment for one of their subscriptions is in
  *   progress;
  * - 409 `BILLING_CANCELLATION_REFUND_CHANGED` when the refund no longer equals `expected_refundable_amount`;
- * - 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED` when the cancellation costs more of the monthly refund
- *   quota than remains, with `meta.limit`, `meta.used`, `meta.remaining`, `meta.cost` and `meta.reset_at` as in
- *   the preview's `refund_quota`; `period_end` stays available where the items allow it.
+ * - 422 `BILLING_CANCELLATION_REFUND_QUOTA_EXCEEDED` when the session costs more of the monthly refund quota than
+ *   remains, with `meta.limit`, `meta.used`, `meta.remaining`, `meta.cost` and `meta.reset_at` as in the
+ *   preview's `refund_quota`; `period_end` stays available where the items allow it;
+ * - 422 `BILLING_CANCELLATION_COOLING_OFF_QUOTA_EXCEEDED` when the session costs more of the annual cooling-off
+ *   quota than remains for items whose agreed terms allow only `period_end`, with `meta.limit`, `meta.used`,
+ *   `meta.remaining`, `meta.cost` and `meta.reset_at` as in the preview's `cooling_off_quota`; `period_end` stays
+ *   available where the items allow it.
  *
- * Repeating the request for the same items, mode and amount while the cancellation is open returns it with 200.
- * When it covers every continuing item of a subscription, unpaid renewal orders of that subscription are
- * canceled with it and its automatic renewal is turned off.
- * @summary Cancel subscription items
+ * Repeating the request for the same items, mode and amount while the session is active returns it with 200. When
+ * it covers every continuing item of a subscription, unpaid renewal orders of that subscription are canceled with
+ * it and its automatic renewal is turned off.
+ * @summary Create a Cancellation Session
  */
-export const createCancellation = async (
-  cancellationCreate: CancellationCreate,
+export const createCancellationSession = async (
+  cancellationSessionCreate: CancellationSessionCreate,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<createCancellationResponse> => {
+): Promise<createCancellationSessionResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -3760,43 +3692,43 @@ export const createCancellation = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getCreateCancellationUrl(), {
+  const res = await (fetchFn ?? fetch)(getCreateCancellationSessionUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(cancellationCreate),
+    body: JSON.stringify(cancellationSessionCreate),
   });
-  const data: createCancellationResponse["data"] = (await decodeResponse(
+  const data: createCancellationSessionResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", "201": "json", default: "json" },
     {},
-  )) as createCancellationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createCancellationResponse;
+  )) as createCancellationSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createCancellationSessionResponse;
 };
 
-export type previewCancellationResponse200 = {
-  data: CancellationPreview;
+export type previewCancellationSessionResponse200 = {
+  data: CancellationSessionPreview;
   status: 200;
 };
 
-export type previewCancellationResponseDefault = {
+export type previewCancellationSessionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type previewCancellationResponseSuccess = previewCancellationResponse200 & {
+export type previewCancellationSessionResponseSuccess = previewCancellationSessionResponse200 & {
   headers: Headers;
 };
-export type previewCancellationResponseError = previewCancellationResponseDefault & {
+export type previewCancellationSessionResponseError = previewCancellationSessionResponseDefault & {
   headers: Headers;
 };
 
-export type previewCancellationResponse =
-  | previewCancellationResponseSuccess
-  | previewCancellationResponseError;
+export type previewCancellationSessionResponse =
+  | previewCancellationSessionResponseSuccess
+  | previewCancellationSessionResponseError;
 
-export const getPreviewCancellationUrl = () => {
-  return `https://billing.leaflow.cloud/api/v1/cancellations:preview`;
+export const getPreviewCancellationSessionUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/cancellation-sessions:preview`;
 };
 
 /**
@@ -3804,20 +3736,20 @@ export const getPreviewCancellationUrl = () => {
  * total. Nothing is canceled, ended or refunded. Open to the owner of the items' current billing account and to
  * members of their project.
  *
- * Mode-independent failures refuse the request as creating a cancellation does, including 400
+ * Mode-independent failures refuse the request as creating a Cancellation Session does, including 400
  * `BILLING_CANCELLATION_INVALID`, 409 `BILLING_CANCELLATION_CONFLICT` when an item is not serving or has ended,
  * 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING`, 409 `BILLING_ORDER_PAYMENT_IN_FLIGHT`, and 422
  * `BILLING_CANCELLATION_TERMS_UNSET`. Mode-specific restrictions are reported on each entry of `options` with
  * `available: false` and `unavailable_reason` instead of failing the request; when `immediate` hits the monthly
- * refund quota (`refund_quota_exceeded`), its `proration_date`, `refund_quota_cost` and `refund` amounts are still
- * returned.
- * @summary Preview a cancellation
+ * refund quota (`refund_quota_exceeded`) or the annual cooling-off quota (`cooling_off_quota_exceeded`), its
+ * `proration_date`, quota cost and `refund` amounts are still returned.
+ * @summary Preview a Cancellation Session
  */
-export const previewCancellation = async (
-  cancellationPreviewRequest: CancellationPreviewRequest,
+export const previewCancellationSession = async (
+  cancellationSessionPreviewRequest: CancellationSessionPreviewRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<previewCancellationResponse> => {
+): Promise<previewCancellationSessionResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -3837,108 +3769,259 @@ export const previewCancellation = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getPreviewCancellationUrl(), {
+  const res = await (fetchFn ?? fetch)(getPreviewCancellationSessionUrl(), {
     ...options,
     method: "QUERY",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(cancellationPreviewRequest),
+    body: JSON.stringify(cancellationSessionPreviewRequest),
   });
-  const data: previewCancellationResponse["data"] = (await decodeResponse(
+  const data: previewCancellationSessionResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as previewCancellationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as previewCancellationResponse;
+  )) as previewCancellationSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as previewCancellationSessionResponse;
 };
 
-export type getCancellationResponse200 = {
-  data: Cancellation;
+export type getCancellationSessionResponse200 = {
+  data: CancellationSession;
   status: 200;
 };
 
-export type getCancellationResponseDefault = {
+export type getCancellationSessionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getCancellationResponseSuccess = getCancellationResponse200 & {
+export type getCancellationSessionResponseSuccess = getCancellationSessionResponse200 & {
   headers: Headers;
 };
-export type getCancellationResponseError = getCancellationResponseDefault & {
+export type getCancellationSessionResponseError = getCancellationSessionResponseDefault & {
   headers: Headers;
 };
 
-export type getCancellationResponse = getCancellationResponseSuccess | getCancellationResponseError;
+export type getCancellationSessionResponse =
+  | getCancellationSessionResponseSuccess
+  | getCancellationSessionResponseError;
 
-export const getGetCancellationUrl = (cancellationId: string) => {
-  return `https://billing.leaflow.cloud/api/v1/cancellations/${encodeURIComponent(String(cancellationId))}`;
+export const getGetCancellationSessionUrl = (cancellationSessionId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/cancellation-sessions/${encodeURIComponent(String(cancellationSessionId))}`;
 };
 
 /**
- * A cancellation paid by your billing account or of a project you are a member of, with its schedule, expected refundable amount and the outcome for each item, including partial success.
- * @summary Get a cancellation
+ * Returns a Cancellation Session. When `status` is `open`, `preview` contains a fresh cancellation preview for
+ * the session's items. Once confirmed, schedule, expected refundable amount and per-item progress and refund
+ * splits are populated directly on the session. Open to the user who requested the session, the owner of its
+ * current billing account, and members of its project with the project permission `billing:finance.manage`.
+ * @summary Get a Cancellation Session
  */
-export const getCancellation = async (
-  cancellationId: string,
+export const getCancellationSession = async (
+  cancellationSessionId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getCancellationResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetCancellationUrl(cancellationId), {
+): Promise<getCancellationSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetCancellationSessionUrl(cancellationSessionId), {
     ...options,
     method: "GET",
   });
-  const data: getCancellationResponse["data"] = (await decodeResponse(
+  const data: getCancellationSessionResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getCancellationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getCancellationResponse;
+  )) as getCancellationSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getCancellationSessionResponse;
 };
 
-export type deleteCancellationResponse200 = {
-  data: Cancellation;
+export type deleteCancellationSessionResponse200 = {
+  data: CancellationSession;
   status: 200;
 };
 
-export type deleteCancellationResponseDefault = {
+export type deleteCancellationSessionResponseDefault = {
   data: ErrorResponse;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type deleteCancellationResponseSuccess = deleteCancellationResponse200 & {
+export type deleteCancellationSessionResponseSuccess = deleteCancellationSessionResponse200 & {
   headers: Headers;
 };
-export type deleteCancellationResponseError = deleteCancellationResponseDefault & {
+export type deleteCancellationSessionResponseError = deleteCancellationSessionResponseDefault & {
   headers: Headers;
 };
 
-export type deleteCancellationResponse =
-  | deleteCancellationResponseSuccess
-  | deleteCancellationResponseError;
+export type deleteCancellationSessionResponse =
+  | deleteCancellationSessionResponseSuccess
+  | deleteCancellationSessionResponseError;
 
-export const getDeleteCancellationUrl = (cancellationId: string) => {
-  return `https://billing.leaflow.cloud/api/v1/cancellations/${encodeURIComponent(String(cancellationId))}`;
+export const getDeleteCancellationSessionUrl = (cancellationSessionId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/cancellation-sessions/${encodeURIComponent(String(cancellationSessionId))}`;
 };
 
 /**
- * Withdraws the whole cancellation, which stays with status `canceled`, while no resource has begun to be released; afterwards it is refused with 409 `BILLING_CANCELLATION_CONFLICT`. The items continue and renew with their subscriptions again; a subscription's automatic renewal, turned off when the cancellation covered all of its continuing items, stays off until it is turned on again. Withdrawing a withdrawn cancellation returns it unchanged. Open to the owner of the items' current billing account and to members of their project with the project permission `billing:finance.manage`.
- * @summary Withdraw a cancellation
+ * Withdraws a confirmed Cancellation Session (`requested` or `scheduled`), transitioning it to `canceled`, while
+ * no resource has begun to be released. Afterwards, or for `open` / `expired` / `failed` sessions, refused with
+ * 409 `BILLING_CANCELLATION_CONFLICT` (use `expire-cancellation-session` for an `open` session). The items
+ * continue and renew with their subscriptions again; a subscription's automatic renewal, turned off when the
+ * session covered all of its continuing items, stays off until it is turned on again. Withdrawing a `canceled`
+ * session returns it unchanged. Open to the owner of the items' current billing account and to members of their
+ * project with the project permission `billing:finance.manage`.
+ * @summary Withdraw a Cancellation Session
  */
-export const deleteCancellation = async (
-  cancellationId: string,
+export const deleteCancellationSession = async (
+  cancellationSessionId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<deleteCancellationResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteCancellationUrl(cancellationId), {
+): Promise<deleteCancellationSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteCancellationSessionUrl(cancellationSessionId), {
     ...options,
     method: "DELETE",
   });
-  const data: deleteCancellationResponse["data"] = (await decodeResponse(
+  const data: deleteCancellationSessionResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as deleteCancellationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteCancellationResponse;
+  )) as deleteCancellationSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteCancellationSessionResponse;
+};
+
+export type confirmCancellationSessionResponse200 = {
+  data: CancellationSession;
+  status: 200;
+};
+
+export type confirmCancellationSessionResponse409 = {
+  data: Error;
+  status: 409;
+};
+
+export type confirmCancellationSessionResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200 | 409>;
+};
+
+export type confirmCancellationSessionResponseSuccess = confirmCancellationSessionResponse200 & {
+  headers: Headers;
+};
+export type confirmCancellationSessionResponseError = (
+  | confirmCancellationSessionResponse409
+  | confirmCancellationSessionResponseDefault
+) & {
+  headers: Headers;
+};
+
+export type confirmCancellationSessionResponse =
+  | confirmCancellationSessionResponseSuccess
+  | confirmCancellationSessionResponseError;
+
+export const getConfirmCancellationSessionUrl = (cancellationSessionId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/cancellation-sessions/${encodeURIComponent(String(cancellationSessionId))}:confirm`;
+};
+
+/**
+ * Confirms an `open` Cancellation Session with the chosen cancellation mode, `proration_date` (for `immediate`),
+ * and `expected_refundable_amount` from the preview, transitioning it to `requested` (for `immediate`) or
+ * `scheduled` (for `period_end`). Confirming an already-confirmed session again with the same parameters returns
+ * it unchanged; different parameters are refused with 409 `BILLING_CANCELLATION_SESSION_CONFIRMED`. An expired
+ * session is refused with 409 `BILLING_CANCELLATION_SESSION_EXPIRED`.
+ *
+ * Open to the user who requested the session, the owner of its current billing account, and members of its
+ * project with the project permission `billing:finance.manage`.
+ * @summary Confirm a Cancellation Session
+ */
+export const confirmCancellationSession = async (
+  cancellationSessionId: string,
+  cancellationSessionConfirm: CancellationSessionConfirm,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<confirmCancellationSessionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getConfirmCancellationSessionUrl(cancellationSessionId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(cancellationSessionConfirm),
+  });
+  const data: confirmCancellationSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", "409": "json", default: "json" },
+    {},
+  )) as confirmCancellationSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as confirmCancellationSessionResponse;
+};
+
+export type expireCancellationSessionResponse200 = {
+  data: CancellationSession;
+  status: 200;
+};
+
+export type expireCancellationSessionResponse409 = {
+  data: Error;
+  status: 409;
+};
+
+export type expireCancellationSessionResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200 | 409>;
+};
+
+export type expireCancellationSessionResponseSuccess = expireCancellationSessionResponse200 & {
+  headers: Headers;
+};
+export type expireCancellationSessionResponseError = (
+  | expireCancellationSessionResponse409
+  | expireCancellationSessionResponseDefault
+) & {
+  headers: Headers;
+};
+
+export type expireCancellationSessionResponse =
+  | expireCancellationSessionResponseSuccess
+  | expireCancellationSessionResponseError;
+
+export const getExpireCancellationSessionUrl = (cancellationSessionId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/cancellation-sessions/${encodeURIComponent(String(cancellationSessionId))}:expire`;
+};
+
+/**
+ * Ends an `open` Cancellation Session without canceling any subscription. An `expired` session is returned
+ * unchanged. An already-confirmed session is refused with 409 `BILLING_CANCELLATION_SESSION_CONFIRMED`; withdraw
+ * it with `delete-cancellation-session` instead. Open to the user who requested the session, the owner of its
+ * current billing account, and members of its project with the project permission `billing:finance.manage`.
+ * @summary Expire a Cancellation Session
+ */
+export const expireCancellationSession = async (
+  cancellationSessionId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<expireCancellationSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getExpireCancellationSessionUrl(cancellationSessionId), {
+    ...options,
+    method: "POST",
+  });
+  const data: expireCancellationSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", "409": "json", default: "json" },
+    {},
+  )) as expireCancellationSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as expireCancellationSessionResponse;
 };
 
 export type listRenewalOptionsResponse200 = {

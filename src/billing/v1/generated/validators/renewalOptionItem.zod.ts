@@ -7,7 +7,9 @@
  */
 import * as zod from "zod";
 import { CancellationPolicy } from "./cancellationPolicy.zod.js";
+import { CoolingOffScope } from "./coolingOffScope.zod.js";
 import { Money } from "./money.zod.js";
+import { PolicyInterval } from "./policyInterval.zod.js";
 import { RefundPolicy } from "./refundPolicy.zod.js";
 
 export const RenewalOptionItem = zod
@@ -23,7 +25,25 @@ export const RenewalOptionItem = zod
     cancellation_policy: CancellationPolicy.optional(),
     refund_policy: RefundPolicy.optional(),
     short_rate_multiplier: zod.string().optional().describe("Refund policy `short_rate` only."),
-    short_rate_threshold_seconds: zod.int().optional().describe("Refund policy `short_rate` only."),
+    short_rate_threshold_interval: PolicyInterval.optional().describe(
+      "Refund policy `short_rate` only.",
+    ),
+    short_rate_threshold_interval_count: zod
+      .int()
+      .min(1)
+      .optional()
+      .describe("Refund policy `short_rate` only."),
+    cooling_off_interval: PolicyInterval.optional().describe(
+      "Cooling-off window unit for this renewal option.",
+    ),
+    cooling_off_interval_count: zod
+      .int()
+      .min(1)
+      .optional()
+      .describe("Cooling-off window length for this renewal option."),
+    cooling_off_scope: CoolingOffScope.optional().describe(
+      "Cooling-off scope for this renewal option.",
+    ),
   })
   .describe("What one item renews at under a renewal option.");
 

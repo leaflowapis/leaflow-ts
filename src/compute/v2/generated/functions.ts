@@ -789,7 +789,7 @@ export const getDeleteElasticIpUrl = (elasticIpId: ElasticIpId, params?: DeleteE
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the elastic IP (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the elastic IP working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the elastic IP (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Release an elastic IP
  */
 export const deleteElasticIp = async (
@@ -1792,7 +1792,7 @@ export const getDeleteInstanceUrl = (instanceId: InstanceId, params?: DeleteInst
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the instance (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the instance working until `scheduled_at` and releases it then. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with them. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the instance (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Volumes and elastic IPs kept after the release keep their items, and the subscription continues with them. Asking again while a cancellation session is active answers with it again.
  * @summary Release an instance
  */
 export const deleteInstance = async (
@@ -4249,7 +4249,7 @@ export const getDeletePrivateImageUrl = (
  *
  * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
  *
- * While subscription items pay for the private image (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the private image working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the private image (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a private image
  */
 export const deletePrivateImage = async (
@@ -7007,7 +7007,7 @@ export const getDeleteVolumeBackupUrl = (
  *
  * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
  *
- * While subscription items pay for the volume backup (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the volume backup working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the volume backup (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a volume backup
  */
 export const deleteVolumeBackup = async (
@@ -7330,7 +7330,7 @@ export const getDeleteVolumeSnapshotUrl = (
  *
  * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead. A subscribed resource is released through its subscription cancellation.
  *
- * While subscription items pay for the snapshot (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the snapshot working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the snapshot (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a snapshot
  */
 export const deleteVolumeSnapshot = async (
@@ -7747,7 +7747,7 @@ export const getDeleteVolumeUrl = (volumeId: VolumeId, params?: DeleteVolumePara
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
- * While subscription items pay for the volume (those in its `release_set`), deleting it cancels them rather than being refused: Compute creates one Billing cancellation for the whole set and answers with it in `cancellation`. `cancellation_mode` chooses when: `immediate` cancels the set now, a licensed item being refunded under its terms, and `period_end` keeps the volume working until `scheduled_at` and releases it then. Asking again while that cancellation is pending answers with it again, whatever mode is asked for.
+ * While subscription items pay for the volume (those in its `release_set`), deleting it cancels them rather than being refused: `cancellation_execution` chooses whether Compute creates and confirms a Billing Cancellation Session at once (`automatic`, the default) or opens one in `open` status (`deferred`) so the customer can preview both modes and confirm in Billing. Either way, the session is returned in `cancellation_session`. In `deferred` execution, `return_url` is saved on the session. Asking again while a cancellation session is active answers with it again.
  * @summary Delete a volume
  */
 export const deleteVolume = async (

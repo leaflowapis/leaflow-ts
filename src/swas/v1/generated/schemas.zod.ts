@@ -138,9 +138,9 @@ export const StopInstanceBody = StopInstance;
  * Returns cancellation and refund progress for the specified instance. Unknown refund amounts and currencies are null. A completed cancellation does not confirm that money has been returned.
  * @summary Get cancellation refund progress
  */
-export const GetCancellationRefundProgressParams = zod.strictObject({
+export const GetCancellationSessionRefundProgressParams = zod.strictObject({
   instanceId: zod.uuid(),
-  cancellationId: zod.uuid(),
+  cancellationSessionId: zod.uuid(),
 });
 
 /**

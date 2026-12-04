@@ -21,20 +21,20 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { BillingCancellation } from "./billingCancellation.zod.js";
+import { BillingCancellationSession } from "./billingCancellationSession.zod.js";
 import { PrivateImageResource } from "./privateImageResource.zod.js";
 
 export const DeletePrivateImageResponseBody = zod
   .strictObject({
     private_image: PrivateImageResource,
-    cancellation: zod
-      .union([zod.null(), BillingCancellation])
+    cancellation_session: zod
+      .union([zod.null(), BillingCancellationSession])
       .describe(
-        "The cancellation Compute created for the private image's subscription items; null when none pays for it.",
+        "The Billing Cancellation Session for the private image's subscription items; null when no subscription item pays for it.",
       ),
   })
   .describe(
-    "The private image as it is when the deletion is accepted, and the Billing cancellation that releases it when subscription items pay for it.",
+    "The private image as it is when the deletion is accepted, and the Billing Cancellation Session created or opened when subscription items pay for it.",
   );
 
 export type DeletePrivateImageResponseBody = zod.input<typeof DeletePrivateImageResponseBody>;

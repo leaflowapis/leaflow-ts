@@ -11,12 +11,13 @@ export const CancellationModeUnavailableReason = zod
   .enum([
     "period_end_only",
     "refund_quota_exceeded",
+    "cooling_off_quota_exceeded",
     "no_paid_term",
     "term_ended",
     "schedules_differ",
   ])
   .describe(
-    "Why a cancellation mode cannot be created for these items right now:\n\n- `period_end_only`: (`immediate`) a licensed item's agreed cancellation terms allow only `period_end` while its paid period remains.\n- `refund_quota_exceeded`: (`immediate`) `refund_quota_cost` exceeds `refund_quota.remaining`; `proration_date`, `refund_quota_cost` and `refund` are still returned.\n- `no_paid_term`: (`period_end`) none of the items is licensed, so there is no paid period to wait for.\n- `term_ended`: (`period_end`) a licensed item's current paid period has already ended.\n- `schedules_differ`: (`period_end`) the licensed items' current paid periods end at different times.",
+    "Why a cancellation mode cannot be confirmed for these items right now:\n\n- `period_end_only`: (`immediate`) a licensed item's agreed cancellation terms allow only `period_end` while its paid period remains.\n- `refund_quota_exceeded`: (`immediate`) `refund_quota_cost` exceeds `refund_quota.remaining`; `proration_date`, `refund_quota_cost` and `refund` are still returned.\n- `cooling_off_quota_exceeded`: (`immediate`) `cooling_off_quota_cost` exceeds `cooling_off_quota.remaining` for an item whose agreed cancellation policy is `period_end`; `proration_date`, `cooling_off_quota_cost`, and `refund` are still returned.\n- `no_paid_term`: (`period_end`) none of the items is licensed, so there is no paid period to wait for.\n- `term_ended`: (`period_end`) a licensed item's current paid period has already ended.\n- `schedules_differ`: (`period_end`) the licensed items' current paid periods end at different times.",
   );
 
 export type CancellationModeUnavailableReason = zod.input<typeof CancellationModeUnavailableReason>;

@@ -23,9 +23,9 @@
 import * as zod from "zod";
 
 export const CancellationRefundPolicy = zod
-  .enum(["none"])
+  .enum(["full", "none"])
   .describe(
-    "The refund policy applied to the cancellation in place of each item's own. none returns nothing of the unused\nvalue. Absent when every item is refunded under its own refund policy.",
+    "The refund policy applied to the cancellation session in place of each item's own. `full` returns the full paid\namount including tax and setup charges regardless of used time; `none` returns nothing of the unused value.\nNull or absent when every item is refunded under its own refund policy.",
   );
 
 export type CancellationRefundPolicy = zod.input<typeof CancellationRefundPolicy>;

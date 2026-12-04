@@ -25,7 +25,7 @@ import * as zod from "zod";
 export const CancellationMode = zod
   .enum(["immediate", "period_end"])
   .describe(
-    "When subscriptions end. immediate ends them now and refunds the unused value under their refund terms; period_end\nends them at the end of their paid period. The cancellation terms fixed when a subscription was bought decide which\nmodes it allows: a prepaid one whose terms allow only the end of its paid period ends only then. Pay-as-you-go\nitems have no paid period: they end only immediately on their own, and at the end of the paid period when canceled\ntogether with prepaid items. Billing refuses a mode that is not allowed with HTTP 422\nBILLING_CANCELLATION_MODE_FIXED.",
+    "When subscriptions end. `immediate` ends them now and refunds the unused value under their refund terms;\n`period_end` ends them at the end of their paid period. The cancellation terms fixed when a subscription was\nbought decide which modes it allows: a prepaid one whose terms allow only the end of its paid period ends only\nthen. Pay-as-you-go items have no paid period: they end only immediately on their own, and at the end of the\npaid period when canceled together with prepaid items. Billing refuses a mode that is not allowed with HTTP 422\n`BILLING_CANCELLATION_MODE_FIXED`.",
   );
 
 export type CancellationMode = zod.input<typeof CancellationMode>;

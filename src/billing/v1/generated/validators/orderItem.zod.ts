@@ -7,8 +7,10 @@
  */
 import * as zod from "zod";
 import { CancellationPolicy } from "./cancellationPolicy.zod.js";
+import { CoolingOffScope } from "./coolingOffScope.zod.js";
 import { Money } from "./money.zod.js";
 import { OrderItemStatus } from "./orderItemStatus.zod.js";
+import { PolicyInterval } from "./policyInterval.zod.js";
 import { PriceType } from "./priceType.zod.js";
 import { Product } from "./product.zod.js";
 import { ProductId } from "./productId.zod.js";
@@ -63,10 +65,25 @@ export const OrderItem = zod
       .string()
       .nullish()
       .describe("Refund policy `short_rate` only, as on the price when bought."),
-    short_rate_threshold_seconds: zod
+    short_rate_threshold_interval: PolicyInterval.optional().describe(
+      "Refund policy `short_rate` only, as on the price when bought.",
+    ),
+    short_rate_threshold_interval_count: zod
       .int()
+      .min(1)
       .nullish()
       .describe("Refund policy `short_rate` only, as on the price when bought."),
+    cooling_off_interval: PolicyInterval.optional().describe(
+      "Cooling-off window unit frozen on the order item when bought.",
+    ),
+    cooling_off_interval_count: zod
+      .int()
+      .min(1)
+      .nullish()
+      .describe("Cooling-off window length frozen on the order item when bought."),
+    cooling_off_scope: CoolingOffScope.optional().describe(
+      "Cooling-off scope frozen on the order item when bought.",
+    ),
     recurring_amount: zod.string().optional(),
     setup_amount: zod.string().optional(),
     type: PriceType,
