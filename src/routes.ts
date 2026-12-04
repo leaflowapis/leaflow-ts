@@ -4496,6 +4496,15 @@ export const routes = [
   {
     service: "fleet",
     contract: "fleet",
+    method: "GET",
+    path: "/api/v1/public/dashboards/{shareToken}/comparison",
+    operationId: "get-public-dashboard-comparison",
+    securityScheme: "ScopedToken",
+    upstreamUrl: "https://fleet.leaflow.cloud",
+  },
+  {
+    service: "fleet",
+    contract: "fleet",
     method: "POST",
     path: "/api/v1/telemetry:watch",
     operationId: "watch-telemetry",

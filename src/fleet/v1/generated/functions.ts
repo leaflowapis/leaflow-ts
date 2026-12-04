@@ -346,6 +346,7 @@ import type {
   PrivilegeRequestList,
   PrivilegeRequestResource,
   ProjectSubscriptionResource,
+  PublicDashboardComparisonResource,
   PublicDashboardResource,
   PublicDashboardTicket,
   ReadMachineCommandOutputParams,
@@ -2123,6 +2124,64 @@ export const issuePublicDashboardTicket = async (
     {},
   )) as issuePublicDashboardTicketResponse["data"];
   return { data, status: res.status, headers: res.headers } as issuePublicDashboardTicketResponse;
+};
+
+export type getPublicDashboardComparisonResponse200 = {
+  data: PublicDashboardComparisonResource;
+  status: 200;
+};
+
+export type getPublicDashboardComparisonResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getPublicDashboardComparisonResponseSuccess =
+  getPublicDashboardComparisonResponse200 & {
+    headers: Headers;
+  };
+export type getPublicDashboardComparisonResponseError =
+  getPublicDashboardComparisonResponseDefault & {
+    headers: Headers;
+  };
+
+export type getPublicDashboardComparisonResponse =
+  | getPublicDashboardComparisonResponseSuccess
+  | getPublicDashboardComparisonResponseError;
+
+export const getGetPublicDashboardComparisonUrl = (shareToken: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/public/dashboards/${encodeURIComponent(String(shareToken))}/comparison`;
+};
+
+/**
+ * Compares the total reported hardware capacity of the caller's current project (identified
+ * strictly by the `bearerAuth` scoped token) against the owning project of the publicly shared
+ * dashboard using coarsened, anonymized platform-wide percentiles (`0`–`99`).
+ *
+ * Never exposes the target project's `project_id`, cohort size, machine counts, or raw
+ * CPU/memory/disk totals. Responses carry `Cache-Control: private, no-store`. Returns
+ * `404 DASHBOARD_NOT_FOUND` whenever the token is unknown, sharing is disabled, or the target
+ * project fails `trait.Read`. Returns `200` with `available: false` and a typed
+ * `unavailable_reason` when comparison is disallowed by visibility policy, the caller is
+ * viewing their own project, the platform cohort is below the anonymity floor, or either
+ * project has no reported hardware yet.
+ * @summary Compare the caller's project capacity against a public dashboard's owning project
+ */
+export const getPublicDashboardComparison = async (
+  shareToken: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getPublicDashboardComparisonResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPublicDashboardComparisonUrl(shareToken), {
+    ...options,
+    method: "GET",
+  });
+  const data: getPublicDashboardComparisonResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getPublicDashboardComparisonResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPublicDashboardComparisonResponse;
 };
 
 export type watchTelemetryResponse200 = {

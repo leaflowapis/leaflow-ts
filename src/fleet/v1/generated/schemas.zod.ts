@@ -773,6 +773,34 @@ export const IssuePublicDashboardTicketParams = zod.strictObject({
 });
 
 /**
+ * Compares the total reported hardware capacity of the caller's current project (identified
+ * strictly by the `bearerAuth` scoped token) against the owning project of the publicly shared
+ * dashboard using coarsened, anonymized platform-wide percentiles (`0`–`99`).
+ *
+ * Never exposes the target project's `project_id`, cohort size, machine counts, or raw
+ * CPU/memory/disk totals. Responses carry `Cache-Control: private, no-store`. Returns
+ * `404 DASHBOARD_NOT_FOUND` whenever the token is unknown, sharing is disabled, or the target
+ * project fails `trait.Read`. Returns `200` with `available: false` and a typed
+ * `unavailable_reason` when comparison is disallowed by visibility policy, the caller is
+ * viewing their own project, the platform cohort is below the anonymity floor, or either
+ * project has no reported hardware yet.
+ * @summary Compare the caller's project capacity against a public dashboard's owning project
+ */
+export const getPublicDashboardComparisonPathShareTokenMin = 16;
+export const getPublicDashboardComparisonPathShareTokenMax = 64;
+
+export const getPublicDashboardComparisonPathShareTokenRegExp = new RegExp("^[A-Za-z0-9_-]+$");
+
+export const GetPublicDashboardComparisonParams = zod.strictObject({
+  shareToken: zod
+    .string()
+    .min(getPublicDashboardComparisonPathShareTokenMin)
+    .max(getPublicDashboardComparisonPathShareTokenMax)
+    .regex(getPublicDashboardComparisonPathShareTokenRegExp)
+    .describe("High-entropy share token for a publicly shared dashboard"),
+});
+
+/**
  * Starts or renews a short demand-driven telemetry lease for online machines in the current
  * project that advertise `leaflow.fleet.controlplane.telemetry.v1`. Live samples are delivered
  * over the project-scoped EventBus event `leaflow.fleet.machine.telemetry`.

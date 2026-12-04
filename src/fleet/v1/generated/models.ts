@@ -2492,6 +2492,125 @@ export interface PublicDashboardResource {
 }
 
 /**
+ * Scope of hardware capacity aggregated for comparison.
+ */
+export type CapacityComparisonBasis =
+  (typeof CapacityComparisonBasis)[keyof typeof CapacityComparisonBasis];
+
+export const CapacityComparisonBasis = {
+  project_total: "project_total",
+} as const;
+
+/**
+ * Directional composite capacity relationship from the viewer project's perspective.
+ */
+export type CapacityComparisonRelation =
+  (typeof CapacityComparisonRelation)[keyof typeof CapacityComparisonRelation];
+
+export const CapacityComparisonRelation = {
+  ahead: "ahead",
+  behind: "behind",
+  tied: "tied",
+  same_project: "same_project",
+} as const;
+
+/**
+ * Directional single-dimension capacity relationship from the viewer project's perspective.
+ */
+export type CapacityDimensionRelation =
+  (typeof CapacityDimensionRelation)[keyof typeof CapacityDimensionRelation];
+
+export const CapacityDimensionRelation = {
+  ahead: "ahead",
+  behind: "behind",
+  tied: "tied",
+} as const;
+
+/**
+ * Typed reason why percentile comparison values are omitted when `available` is false.
+ */
+export type CapacityComparisonUnavailableReason =
+  (typeof CapacityComparisonUnavailableReason)[keyof typeof CapacityComparisonUnavailableReason];
+
+export const CapacityComparisonUnavailableReason = {
+  same_project: "same_project",
+  hardware_hidden: "hardware_hidden",
+  insufficient_cohort: "insufficient_cohort",
+  viewer_empty: "viewer_empty",
+  target_empty: "target_empty",
+} as const;
+
+/**
+ * Anonymized percentile standing on a single hardware dimension.
+ */
+export interface CapacityDimensionComparison {
+  relation: CapacityDimensionRelation;
+  /**
+   * Percentage of eligible projects (`0`–`99`) strictly below the viewer's project on this dimension.
+   * @minimum 0
+   * @maximum 99
+   */
+  viewer_percentile: number;
+  /**
+   * Percentage of eligible projects (`0`–`99`) strictly below the target dashboard's project on this dimension.
+   * @minimum 0
+   * @maximum 99
+   */
+  target_percentile: number;
+  /**
+   * Signed percentile-point gap (`viewer_percentile - target_percentile`).
+   * @minimum -99
+   * @maximum 99
+   */
+  delta_percentile: number;
+}
+
+/**
+ * Per-dimension anonymized percentile standings (CPU cores, RAM, disk).
+ */
+export interface CapacityComparisonDimensions {
+  cpu: CapacityDimensionComparison;
+  memory: CapacityDimensionComparison;
+  disk: CapacityDimensionComparison;
+}
+
+/**
+ * Anonymized platform-wide percentile comparison between the caller's project total capacity and a public dashboard's owning project total capacity. Never exposes target project IDs, cohort size, machine counts, or raw hardware totals.
+ */
+export interface PublicDashboardComparisonResource {
+  /** True when percentile fields are populated and safe to display. */
+  available: boolean;
+  unavailable_reason: CapacityComparisonUnavailableReason | null;
+  relation: CapacityComparisonRelation | null;
+  basis: CapacityComparisonBasis;
+  /**
+   * Percentage of eligible projects (`0`–`99`) strictly below the viewer's project by composite score.
+   * @minimum 0
+   * @maximum 99
+   * @nullable
+   */
+  viewer_percentile: number | null;
+  /**
+   * Percentage of eligible projects (`0`–`99`) strictly below the target project by composite score.
+   * @minimum 0
+   * @maximum 99
+   * @nullable
+   */
+  target_percentile: number | null;
+  /**
+   * Signed difference (`viewer_percentile - target_percentile`); negative means the viewer is behind.
+   * @minimum -99
+   * @maximum 99
+   * @nullable
+   */
+  delta_percentile: number | null;
+  /** Per-dimension percentile standings (CPU cores, RAM, disk); null when `available` is false. */
+  dimensions: CapacityComparisonDimensions | null;
+  /** Timestamp of the cached platform capacity snapshot used for this comparison. */
+  computed_at: string;
+}
+
+/**
  * Pagination metadata for stable numbered pages. total_count is returned only when the operation can determine it without an unbounded scan.
  */
 export interface OffsetPagination {
