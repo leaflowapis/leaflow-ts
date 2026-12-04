@@ -32,7 +32,7 @@ export const CancellationSessionPreview = zod
       ),
   })
   .describe(
-    "Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating\nor confirming a Cancellation Session with an available option, pass its `mode`, its `refund.refundable_amount`\nas `expected_refundable_amount`, and for `immediate` its `proration_date`.",
+    "Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating\nor confirming a Cancellation Session with an available option, pass its `mode`, optionally its\n`refund.refundable_amount` as `expected_refundable_amount` to reject refund drift, and for `immediate`\noptionally its `proration_date`.",
   );
 
 export type CancellationSessionPreview = zod.input<typeof CancellationSessionPreview>;

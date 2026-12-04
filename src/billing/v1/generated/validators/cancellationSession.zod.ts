@@ -76,7 +76,7 @@ export const CancellationSession = zod
     expected_refundable_amount: zod
       .union([Money, zod.null()])
       .describe(
-        "The refund confirmed when the session was confirmed; null while `open`, `expired`, or when created by the platform.",
+        "The expected refundable amount supplied when the session was confirmed; null while `open`, `expired`, or when omitted on creation or confirmation.",
       ),
     refund_policy: zod
       .union([CancellationRefundPolicy, zod.null()])

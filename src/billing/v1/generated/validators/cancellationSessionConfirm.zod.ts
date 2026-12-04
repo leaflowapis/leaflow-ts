@@ -24,9 +24,11 @@ export const CancellationSessionConfirm = zod.strictObject({
     ),
   expected_refundable_amount: Money.and(
     zod.string().regex(cancellationSessionConfirmExpectedRefundableAmountTwoRegExp),
-  ).describe(
-    "The selected option's `refund.refundable_amount` from the session's preview; confirmation is refused when the refund differs.",
-  ),
+  )
+    .optional()
+    .describe(
+      "Optional expected refund total (`refund.refundable_amount` from the session's preview). When supplied,\nconfirmation is refused with 409 `BILLING_CANCELLATION_REFUND_CHANGED` if the computed refund differs; when\nomitted, the session is confirmed with the refund computed as of `proration_date` (or now). `currency` and\nthe full refund breakdown remain returned by `:preview` and the session.",
+    ),
   reason: zod
     .string()
     .max(cancellationSessionConfirmReasonMax)

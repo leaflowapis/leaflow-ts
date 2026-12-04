@@ -382,8 +382,9 @@ export interface CancellationSessionPreviewOption {
 
 /**
  * Both `immediate` and `period_end` cancellation previews for the requested items as of one moment. When creating
- * or confirming a Cancellation Session with an available option, pass its `mode`, its `refund.refundable_amount`
- * as `expected_refundable_amount`, and for `immediate` its `proration_date`.
+ * or confirming a Cancellation Session with an available option, pass its `mode`, optionally its
+ * `refund.refundable_amount` as `expected_refundable_amount` to reject refund drift, and for `immediate`
+ * optionally its `proration_date`.
  */
 export interface CancellationSessionPreview {
   /** The billing account that currently pays for these items and whose monthly refund quota applies. */
@@ -408,8 +409,13 @@ export interface CancellationSessionCreate {
   mode: CancellationMode;
   /** For `immediate`, the `immediate` option's `proration_date`: a whole second, not in the future and at most ten minutes old; the refund is computed as of it. Now when omitted. */
   proration_date?: string;
-  /** The selected option's `refund.refundable_amount`; the session is refused when the refund differs. */
-  expected_refundable_amount: Money & string;
+  /**
+   * Optional expected refund total (`refund.refundable_amount` from the preview). When supplied, the session is
+   * refused with 409 `BILLING_CANCELLATION_REFUND_CHANGED` if the computed refund differs; when omitted, the
+   * session is confirmed with the refund computed as of `proration_date` (or now). `currency` and the full
+   * refund breakdown remain returned by `:preview` and the session.
+   */
+  expected_refundable_amount?: Money & string;
   /**
    * A note from the caller, kept with the session.
    * @maxLength 1024
@@ -618,7 +624,7 @@ export interface CancellationSession {
    * @nullable
    */
   proration_date: string | null;
-  /** The refund confirmed when the session was confirmed; null while `open`, `expired`, or when created by the platform. */
+  /** The expected refundable amount supplied when the session was confirmed; null while `open`, `expired`, or when omitted on creation or confirmation. */
   expected_refundable_amount: Money | null;
   /** Override refund policy applied to this session in place of each item's own, or null when each item uses its own policy. */
   refund_policy: CancellationRefundPolicy | null;
@@ -678,8 +684,13 @@ export interface CancellationSessionConfirm {
   mode: CancellationMode;
   /** For `immediate`, the `immediate` option's `proration_date` from the session's preview; a whole second, not in the future and at most ten minutes old. */
   proration_date?: string;
-  /** The selected option's `refund.refundable_amount` from the session's preview; confirmation is refused when the refund differs. */
-  expected_refundable_amount: Money & string;
+  /**
+   * Optional expected refund total (`refund.refundable_amount` from the session's preview). When supplied,
+   * confirmation is refused with 409 `BILLING_CANCELLATION_REFUND_CHANGED` if the computed refund differs; when
+   * omitted, the session is confirmed with the refund computed as of `proration_date` (or now). `currency` and
+   * the full refund breakdown remain returned by `:preview` and the session.
+   */
+  expected_refundable_amount?: Money & string;
   /**
    * A note from the caller, kept with the session.
    * @maxLength 1024
