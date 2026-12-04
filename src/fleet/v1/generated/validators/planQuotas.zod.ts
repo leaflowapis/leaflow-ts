@@ -271,8 +271,6 @@
  */
 import * as zod from "zod";
 
-export const planQuotasRelayMinutesPerMonthMin = 0;
-
 export const planQuotasMaxConcurrentRelaySessionsMin = 0;
 
 export const PlanQuotas = zod
@@ -290,7 +288,9 @@ export const PlanQuotas = zod
     max_participants_per_session: zod
       .int()
       .min(1)
-      .describe("Maximum concurrent participants in a single session."),
+      .describe(
+        "Maximum distinct collaborating users in a single session (the session owner may still connect from multiple tabs or devices).",
+      ),
     max_sessions_per_account: zod
       .int()
       .min(1)
@@ -300,72 +300,22 @@ export const PlanQuotas = zod
       .min(1)
       .nullable()
       .describe("Maximum directory groups in a project; null means unlimited."),
-    port_forward_allowed: zod
-      .boolean()
-      .describe(
-        "Whether loopback port forwarding and Unix socket direct dial (used by web IDE and port preview) are allowed.",
-      ),
-    unattended_registration_allowed: zod
-      .boolean()
-      .describe(
-        "Whether creating unattended machine registration tokens through the tenant API is allowed.",
-      ),
     automatic_privilege_review_allowed: zod
       .boolean()
       .describe("Whether AI automatic privilege review mode is allowed on project machines."),
-    relay_minutes_per_month: zod
-      .int()
-      .min(planQuotasRelayMinutesPerMonthMin)
-      .nullable()
-      .describe("Monthly TURN relay allowance in minutes; 0 disables relay, null means unlimited."),
-    relay_max_session_minutes: zod
-      .int()
-      .min(1)
-      .nullable()
-      .describe(
-        "Maximum duration in minutes of a single relayed connection; null means unlimited per connection.",
-      ),
     max_concurrent_relay_sessions: zod
       .int()
       .min(planQuotasMaxConcurrentRelaySessionsMin)
-      .describe("Maximum concurrent relayed connections in a project; 0 means unlimited."),
-    relay_files_allowed: zod
-      .boolean()
-      .describe("Whether file transfer and browsing are allowed over relayed connections."),
-    relay_max_file_size_bytes: zod
+      .nullable()
+      .describe(
+        "Maximum simultaneous active relayed connections in a project (also caps total free-tier relayed connections per owner); 0 disables relay, null means unlimited.",
+      ),
+    relay_idle_timeout_minutes: zod
       .int()
       .min(1)
       .nullable()
       .describe(
-        "Maximum size in bytes of a single regular file transferred over a relayed connection; null means unlimited.",
-      ),
-    relay_desktop_allowed: zod
-      .boolean()
-      .describe(
-        "Whether graphical desktop or seamless sessions are allowed over relayed connections.",
-      ),
-    relay_ports_allowed: zod
-      .boolean()
-      .describe(
-        "Whether port forwarding is allowed over relayed connections (also requires `port_forward_allowed`).",
-      ),
-    relay_desktop_max_bitrate_kbps: zod
-      .int()
-      .min(1)
-      .nullable()
-      .describe(
-        "Sustained graphical bitrate cap in kbps over relayed connections; null means uncapped.",
-      ),
-    relay_desktop_max_fps: zod
-      .int()
-      .min(1)
-      .nullable()
-      .describe("Maximum graphical frame rate over relayed connections; null means uncapped."),
-    retention_days: zod
-      .int()
-      .min(1)
-      .describe(
-        "Number of days machine events, privilege requests, and registrations are retained.",
+        "Minutes of input inactivity after which relayed client connections automatically release their relay slot while keeping the remote session alive; null disables idle sleep.",
       ),
   })
   .describe(

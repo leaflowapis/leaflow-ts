@@ -2039,7 +2039,7 @@ export interface PlanQuotas {
    */
   max_machine_groups: number | null;
   /**
-   * Maximum concurrent participants in a single session.
+   * Maximum distinct collaborating users in a single session (the session owner may still connect from multiple tabs or devices).
    * @minimum 1
    */
   max_participants_per_session: number;
@@ -2054,58 +2054,20 @@ export interface PlanQuotas {
    * @nullable
    */
   max_directory_groups: number | null;
-  /** Whether loopback port forwarding and Unix socket direct dial (used by web IDE and port preview) are allowed. */
-  port_forward_allowed: boolean;
-  /** Whether creating unattended machine registration tokens through the tenant API is allowed. */
-  unattended_registration_allowed: boolean;
   /** Whether AI automatic privilege review mode is allowed on project machines. */
   automatic_privilege_review_allowed: boolean;
   /**
-   * Monthly TURN relay allowance in minutes; 0 disables relay, null means unlimited.
+   * Maximum simultaneous active relayed connections in a project (also caps total free-tier relayed connections per owner); 0 disables relay, null means unlimited.
    * @minimum 0
    * @nullable
    */
-  relay_minutes_per_month: number | null;
+  max_concurrent_relay_sessions: number | null;
   /**
-   * Maximum duration in minutes of a single relayed connection; null means unlimited per connection.
+   * Minutes of input inactivity after which relayed client connections automatically release their relay slot while keeping the remote session alive; null disables idle sleep.
    * @minimum 1
    * @nullable
    */
-  relay_max_session_minutes: number | null;
-  /**
-   * Maximum concurrent relayed connections in a project; 0 means unlimited.
-   * @minimum 0
-   */
-  max_concurrent_relay_sessions: number;
-  /** Whether file transfer and browsing are allowed over relayed connections. */
-  relay_files_allowed: boolean;
-  /**
-   * Maximum size in bytes of a single regular file transferred over a relayed connection; null means unlimited.
-   * @minimum 1
-   * @nullable
-   */
-  relay_max_file_size_bytes: number | null;
-  /** Whether graphical desktop or seamless sessions are allowed over relayed connections. */
-  relay_desktop_allowed: boolean;
-  /** Whether port forwarding is allowed over relayed connections (also requires `port_forward_allowed`). */
-  relay_ports_allowed: boolean;
-  /**
-   * Sustained graphical bitrate cap in kbps over relayed connections; null means uncapped.
-   * @minimum 1
-   * @nullable
-   */
-  relay_desktop_max_bitrate_kbps: number | null;
-  /**
-   * Maximum graphical frame rate over relayed connections; null means uncapped.
-   * @minimum 1
-   * @nullable
-   */
-  relay_desktop_max_fps: number | null;
-  /**
-   * Number of days machine events, privilege requests, and registrations are retained.
-   * @minimum 1
-   */
-  retention_days: number;
+  relay_idle_timeout_minutes: number | null;
 }
 
 /**
@@ -2195,23 +2157,19 @@ export interface ProjectUsage {
   /** @minimum 0 */
   directory_groups_used: number;
   /** @minimum 0 */
-  relay_used_seconds: number;
-  /**
-   * Monthly relay limit in seconds for the effective plan; null means unlimited.
-   * @minimum 0
-   * @nullable
-   */
-  relay_limit_seconds: number | null;
-  /** Start of the next UTC month when monthly relay usage resets. */
-  relay_reset_at: string;
-  /** @minimum 0 */
   active_relay_sessions: number;
   /**
-   * Calling user's monthly free-tier relay usage across all free projects in seconds; null when the project is on a paid plan.
+   * Maximum simultaneous active relayed connections for the effective plan; 0 disables relay, null means unlimited.
    * @minimum 0
    * @nullable
    */
-  user_free_relay_used_seconds: number | null;
+  relay_concurrency_limit: number | null;
+  /**
+   * Active free-tier relayed connections across all free projects owned by this project's owner; null when the project is on a paid plan.
+   * @minimum 0
+   * @nullable
+   */
+  owner_free_relay_sessions: number | null;
 }
 
 export interface ProjectSubscriptionResource {
@@ -2277,6 +2235,260 @@ export interface SubscriptionCheckoutResponse {
   checkout_session_id: string;
   /** @nullable */
   order_id: string | null;
+}
+
+/**
+ * Field whitelist applied when serving a dashboard publicly and pushing public telemetry.
+ */
+export interface DashboardVisibility {
+  show_cpu: boolean;
+  show_memory: boolean;
+  show_disk: boolean;
+  show_network: boolean;
+  show_load: boolean;
+  show_uptime: boolean;
+  show_country: boolean;
+  show_os: boolean;
+  show_hardware: boolean;
+  show_cpu_model: boolean;
+  show_gpu: boolean;
+  show_temperatures: boolean;
+  show_processes: boolean;
+  show_rtt: boolean;
+}
+
+/**
+ * Partial update to a dashboard's public field whitelist; omitted fields retain their default or current value.
+ */
+export interface DashboardVisibilityPatch {
+  show_cpu?: boolean;
+  show_memory?: boolean;
+  show_disk?: boolean;
+  show_network?: boolean;
+  show_load?: boolean;
+  show_uptime?: boolean;
+  show_country?: boolean;
+  show_os?: boolean;
+  show_hardware?: boolean;
+  show_cpu_model?: boolean;
+  show_gpu?: boolean;
+  show_temperatures?: boolean;
+  show_processes?: boolean;
+  show_rtt?: boolean;
+}
+
+export interface DashboardResource {
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /** @maxLength 255 */
+  description: string;
+  sort_order: number;
+  is_public: boolean;
+  /**
+   * Public share token when generated, or null when the dashboard has never been shared
+   * @maxLength 64
+   * @nullable
+   */
+  share_token: string | null;
+  visibility: DashboardVisibility;
+  /** @minimum 0 */
+  machine_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DashboardList {
+  items: DashboardResource[];
+  /** @minimum 0 */
+  total_count: number;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  page_size: number;
+}
+
+export interface DashboardMachineResource {
+  /** Opaque item identifier used as the card key on public shared views */
+  item_id: string;
+  machine_id: string;
+  /** @maxLength 128 */
+  machine_name: string;
+  /**
+   * Optional per-dashboard alias; empty means fall back to machine_name
+   * @maxLength 64
+   */
+  display_name: string;
+  /**
+   * Optional short label shown on the public dashboard card
+   * @maxLength 120
+   */
+  public_note: string;
+  sort_order: number;
+  online: boolean;
+  telemetry_supported: boolean;
+  /**
+   * @maxLength 8
+   * @nullable
+   */
+  country_code: string | null;
+  /** @maxLength 64 */
+  architecture: string;
+  operating_system: OperatingSystem | null;
+  hardware?: MachineHardware;
+  machine_group_ids: string[];
+}
+
+export interface DashboardDetailResource {
+  id: string;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /** @maxLength 255 */
+  description: string;
+  sort_order: number;
+  is_public: boolean;
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  share_token: string | null;
+  visibility: DashboardVisibility;
+  items: DashboardMachineResource[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateDashboardRequest {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /** @maxLength 255 */
+  description?: string;
+  sort_order?: number;
+  is_public?: boolean;
+  visibility?: DashboardVisibilityPatch;
+  /** @maxItems 200 */
+  machine_ids?: string[];
+}
+
+export interface UpdateDashboardRequest {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+  sort_order?: number;
+  is_public?: boolean;
+  visibility?: DashboardVisibilityPatch;
+}
+
+export interface DashboardMachineInput {
+  machine_id: string;
+  /** @maxLength 64 */
+  display_name?: string;
+  /** @maxLength 120 */
+  public_note?: string;
+  sort_order?: number;
+}
+
+export interface SetDashboardMachinesRequest {
+  /** @maxItems 200 */
+  items: DashboardMachineInput[];
+}
+
+export interface ImportDashboardGroupRequest {
+  machine_group_id: string;
+}
+
+/**
+ * Sanitized static hardware subset allowed by the dashboard's visibility policy.
+ */
+export interface PublicDashboardHardware {
+  /** @minimum 0 */
+  cpu_cores: number;
+  /**
+   * @maxLength 255
+   * @nullable
+   */
+  cpu_model: string | null;
+  /** @minimum 0 */
+  memory_total_bytes: number;
+  /** @minimum 0 */
+  swap_total_bytes: number;
+  /** @minimum 0 */
+  disk_total_bytes: number;
+  /** @maxLength 64 */
+  virtualization: string;
+  /** @maxItems 16 */
+  gpus: MachineGpu[];
+}
+
+/**
+ * Strictly sanitized public machine card. Never exposes project_id, machine_id, hostname, public_key, kernel_release, agent_version, features, or IP addresses.
+ */
+export interface PublicDashboardMachineResource {
+  item_id: string;
+  /** @maxLength 128 */
+  display_name: string;
+  /** @maxLength 120 */
+  public_note: string;
+  sort_order: number;
+  online: boolean;
+  telemetry_supported: boolean;
+  /**
+   * @maxLength 8
+   * @nullable
+   */
+  country_code: string | null;
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  os_id: string | null;
+  /**
+   * @maxLength 128
+   * @nullable
+   */
+  os_name: string | null;
+  /**
+   * @maxLength 64
+   * @nullable
+   */
+  architecture: string | null;
+  hardware: PublicDashboardHardware | null;
+}
+
+/**
+ * Short-lived read-only EventBus ticket restricted to a single opaque public dashboard topic.
+ */
+export interface PublicDashboardTicket {
+  /** @maxLength 4096 */
+  ticket: string;
+  /** @maxLength 256 */
+  topic: string;
+  expires_at: string;
+  watch_lease_expires_at: string;
+}
+
+export interface PublicDashboardResource {
+  /** @maxLength 64 */
+  name: string;
+  /** @maxLength 255 */
+  description: string;
+  visibility: DashboardVisibility;
+  items: PublicDashboardMachineResource[];
+  realtime: PublicDashboardTicket | null;
+  updated_at: string;
 }
 
 /**
@@ -2370,6 +2582,26 @@ export type ListMachineGroupsParams = {
   page_size?: number;
   /**
    * Match the group name or description, case-insensitively
+   * @maxLength 128
+   */
+  keyword?: string;
+};
+
+export type ListDashboardsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+  /**
+   * Match the dashboard name or description, case-insensitively
    * @maxLength 128
    */
   keyword?: string;

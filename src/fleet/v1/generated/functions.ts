@@ -279,6 +279,7 @@ import type {
   CallToolRequest,
   CallToolResponse,
   ChangeSubscriptionRequest,
+  CreateDashboardRequest,
   CreateDirectoryGroupMemberRequest,
   CreateDirectoryGroupRequest,
   CreateMachineGroupRequest,
@@ -290,6 +291,8 @@ import type {
   CreatePeerConnectionRequest,
   CreateSessionRequest,
   CreateSubscriptionRequest,
+  DashboardDetailResource,
+  DashboardList,
   DeleteMcpServerParams,
   DenyPrivilegeRequestRequest,
   DirectoryAccountList,
@@ -303,6 +306,8 @@ import type {
   GetMachineSummaryParams,
   GetPeerConnectionParams,
   GetSessionRtcConfigurationParams,
+  ImportDashboardGroupRequest,
+  ListDashboardsParams,
   ListDirectoryAccountsParams,
   ListDirectoryGroupMembersParams,
   ListDirectoryGroupsParams,
@@ -341,6 +346,8 @@ import type {
   PrivilegeRequestList,
   PrivilegeRequestResource,
   ProjectSubscriptionResource,
+  PublicDashboardResource,
+  PublicDashboardTicket,
   ReadMachineCommandOutputParams,
   RenewParticipantRequest,
   RenewParticipantResponse,
@@ -352,11 +359,13 @@ import type {
   SendMcpRequestResponse,
   SessionList,
   SessionResource,
+  SetDashboardMachinesRequest,
   SetMachineGroupMembersRequest,
   SetMachineGroupsRequest,
   SubscriptionCheckoutResponse,
   ToolActivityList,
   ToolList,
+  UpdateDashboardRequest,
   UpdateDirectoryAccountRequest,
   UpdateDirectoryGroupRequest,
   UpdateMachineGroupRequest,
@@ -1537,6 +1546,583 @@ export const removeMachineGroupMember = async (
     undefined,
   )) as removeMachineGroupMemberResponse["data"];
   return { data, status: res.status, headers: res.headers } as removeMachineGroupMemberResponse;
+};
+
+export type listDashboardsResponse200 = {
+  data: DashboardList;
+  status: 200;
+};
+
+export type listDashboardsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listDashboardsResponseSuccess = listDashboardsResponse200 & {
+  headers: Headers;
+};
+export type listDashboardsResponseError = listDashboardsResponseDefault & {
+  headers: Headers;
+};
+
+export type listDashboardsResponse = listDashboardsResponseSuccess | listDashboardsResponseError;
+
+export const getListDashboardsUrl = (params?: ListDashboardsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/dashboards?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/dashboards`;
+};
+
+/**
+ * Returns the custom monitoring dashboards of the current project, ordered by `sort_order`
+ * ascending and then `name` ascending.
+ * @summary List custom telemetry dashboards
+ */
+export const listDashboards = async (
+  params?: ListDashboardsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listDashboardsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListDashboardsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listDashboardsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listDashboardsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listDashboardsResponse;
+};
+
+export type createDashboardResponse201 = {
+  data: DashboardDetailResource;
+  status: 201;
+};
+
+export type createDashboardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createDashboardResponseSuccess = createDashboardResponse201 & {
+  headers: Headers;
+};
+export type createDashboardResponseError = createDashboardResponseDefault & {
+  headers: Headers;
+};
+
+export type createDashboardResponse = createDashboardResponseSuccess | createDashboardResponseError;
+
+export const getCreateDashboardUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards`;
+};
+
+/**
+ * Creates a custom monitoring dashboard in the current project. A project may have at most
+ * 50 dashboards, and each dashboard may reference at most 200 machines.
+ *
+ * Requires `fleet:dashboards.manage`.
+ *
+ * Fails with:
+ * - `DASHBOARD_NAME_TAKEN` when another dashboard in the project uses the name;
+ * - `DASHBOARD_LIMIT_REACHED` when the project already has 50 dashboards;
+ * - `MACHINE_NOT_FOUND` when any requested machine does not belong to the project.
+ * @summary Create a custom telemetry dashboard
+ */
+export const createDashboard = async (
+  createDashboardRequest: CreateDashboardRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createDashboardResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateDashboardUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createDashboardRequest),
+  });
+  const data: createDashboardResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createDashboardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createDashboardResponse;
+};
+
+export type getDashboardResponse200 = {
+  data: DashboardDetailResource;
+  status: 200;
+};
+
+export type getDashboardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getDashboardResponseSuccess = getDashboardResponse200 & {
+  headers: Headers;
+};
+export type getDashboardResponseError = getDashboardResponseDefault & {
+  headers: Headers;
+};
+
+export type getDashboardResponse = getDashboardResponseSuccess | getDashboardResponseError;
+
+export const getGetDashboardUrl = (dashboardId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards/${encodeURIComponent(String(dashboardId))}`;
+};
+
+/**
+ * Returns the dashboard metadata, visibility policy, and ordered active machines.
+ * @summary Get a custom telemetry dashboard
+ */
+export const getDashboard = async (
+  dashboardId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getDashboardResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetDashboardUrl(dashboardId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getDashboardResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getDashboardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getDashboardResponse;
+};
+
+export type updateDashboardResponse200 = {
+  data: DashboardDetailResource;
+  status: 200;
+};
+
+export type updateDashboardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateDashboardResponseSuccess = updateDashboardResponse200 & {
+  headers: Headers;
+};
+export type updateDashboardResponseError = updateDashboardResponseDefault & {
+  headers: Headers;
+};
+
+export type updateDashboardResponse = updateDashboardResponseSuccess | updateDashboardResponseError;
+
+export const getUpdateDashboardUrl = (dashboardId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards/${encodeURIComponent(String(dashboardId))}`;
+};
+
+/**
+ * Updates dashboard metadata, public sharing flag, or field visibility policy. Disabling
+ * public sharing immediately revokes real-time broadcast across all replicas.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Update a custom telemetry dashboard
+ */
+export const updateDashboard = async (
+  dashboardId: string,
+  updateDashboardRequest: UpdateDashboardRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateDashboardResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateDashboardUrl(dashboardId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateDashboardRequest),
+  });
+  const data: updateDashboardResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateDashboardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateDashboardResponse;
+};
+
+export type deleteDashboardResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteDashboardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteDashboardResponseSuccess = deleteDashboardResponse204 & {
+  headers: Headers;
+};
+export type deleteDashboardResponseError = deleteDashboardResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteDashboardResponse = deleteDashboardResponseSuccess | deleteDashboardResponseError;
+
+export const getDeleteDashboardUrl = (dashboardId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards/${encodeURIComponent(String(dashboardId))}`;
+};
+
+/**
+ * Permanently deletes a custom dashboard and revokes any active public sharing stream.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Delete a custom telemetry dashboard
+ */
+export const deleteDashboard = async (
+  dashboardId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteDashboardResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteDashboardUrl(dashboardId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteDashboardResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteDashboardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteDashboardResponse;
+};
+
+export type setDashboardMachinesResponse200 = {
+  data: DashboardDetailResource;
+  status: 200;
+};
+
+export type setDashboardMachinesResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type setDashboardMachinesResponseSuccess = setDashboardMachinesResponse200 & {
+  headers: Headers;
+};
+export type setDashboardMachinesResponseError = setDashboardMachinesResponseDefault & {
+  headers: Headers;
+};
+
+export type setDashboardMachinesResponse =
+  | setDashboardMachinesResponseSuccess
+  | setDashboardMachinesResponseError;
+
+export const getSetDashboardMachinesUrl = (dashboardId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards/${encodeURIComponent(String(dashboardId))}/machines`;
+};
+
+/**
+ * Atomically replaces the ordered machine list (with optional per-dashboard alias and public
+ * note) on the specified dashboard. Supports up to 200 machines.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Replace ordered machines on a dashboard
+ */
+export const setDashboardMachines = async (
+  dashboardId: string,
+  setDashboardMachinesRequest: SetDashboardMachinesRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<setDashboardMachinesResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getSetDashboardMachinesUrl(dashboardId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(setDashboardMachinesRequest),
+  });
+  const data: setDashboardMachinesResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as setDashboardMachinesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as setDashboardMachinesResponse;
+};
+
+export type importDashboardGroupResponse200 = {
+  data: DashboardDetailResource;
+  status: 200;
+};
+
+export type importDashboardGroupResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type importDashboardGroupResponseSuccess = importDashboardGroupResponse200 & {
+  headers: Headers;
+};
+export type importDashboardGroupResponseError = importDashboardGroupResponseDefault & {
+  headers: Headers;
+};
+
+export type importDashboardGroupResponse =
+  | importDashboardGroupResponseSuccess
+  | importDashboardGroupResponseError;
+
+export const getImportDashboardGroupUrl = (dashboardId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards/${encodeURIComponent(String(dashboardId))}/import-group`;
+};
+
+/**
+ * Appends active machines from the given machine group that are not already on the dashboard,
+ * preserving existing items and respecting the 200-machine dashboard cap.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Import machines from a machine group into a dashboard
+ */
+export const importDashboardGroup = async (
+  dashboardId: string,
+  importDashboardGroupRequest: ImportDashboardGroupRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<importDashboardGroupResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getImportDashboardGroupUrl(dashboardId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(importDashboardGroupRequest),
+  });
+  const data: importDashboardGroupResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as importDashboardGroupResponse["data"];
+  return { data, status: res.status, headers: res.headers } as importDashboardGroupResponse;
+};
+
+export type resetDashboardShareTokenResponse200 = {
+  data: DashboardDetailResource;
+  status: 200;
+};
+
+export type resetDashboardShareTokenResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type resetDashboardShareTokenResponseSuccess = resetDashboardShareTokenResponse200 & {
+  headers: Headers;
+};
+export type resetDashboardShareTokenResponseError = resetDashboardShareTokenResponseDefault & {
+  headers: Headers;
+};
+
+export type resetDashboardShareTokenResponse =
+  | resetDashboardShareTokenResponseSuccess
+  | resetDashboardShareTokenResponseError;
+
+export const getResetDashboardShareTokenUrl = (dashboardId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/dashboards/${encodeURIComponent(String(dashboardId))}:resetShareToken`;
+};
+
+/**
+ * Rotates both the public `share_token` and the underlying EventBus stream key so previous
+ * links and real-time subscriptions are immediately revoked.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Reset a dashboard share token
+ */
+export const resetDashboardShareToken = async (
+  dashboardId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<resetDashboardShareTokenResponse> => {
+  const res = await (fetchFn ?? fetch)(getResetDashboardShareTokenUrl(dashboardId), {
+    ...options,
+    method: "POST",
+  });
+  const data: resetDashboardShareTokenResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as resetDashboardShareTokenResponse["data"];
+  return { data, status: res.status, headers: res.headers } as resetDashboardShareTokenResponse;
+};
+
+export type getPublicDashboardResponse200 = {
+  data: PublicDashboardResource;
+  status: 200;
+};
+
+export type getPublicDashboardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getPublicDashboardResponseSuccess = getPublicDashboardResponse200 & {
+  headers: Headers;
+};
+export type getPublicDashboardResponseError = getPublicDashboardResponseDefault & {
+  headers: Headers;
+};
+
+export type getPublicDashboardResponse =
+  | getPublicDashboardResponseSuccess
+  | getPublicDashboardResponseError;
+
+export const getGetPublicDashboardUrl = (shareToken: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/public/dashboards/${encodeURIComponent(String(shareToken))}`;
+};
+
+/**
+ * Returns a strictly sanitized, read-only snapshot of a publicly shared dashboard together
+ * with an optional short-lived, single-topic EventBus read ticket. Does not require
+ * authentication. Returns `404 DASHBOARD_NOT_FOUND` whenever the token is unknown or public
+ * sharing is disabled.
+ * @summary Get a publicly shared telemetry dashboard
+ */
+export const getPublicDashboard = async (
+  shareToken: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getPublicDashboardResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPublicDashboardUrl(shareToken), {
+    ...options,
+    method: "GET",
+  });
+  const data: getPublicDashboardResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getPublicDashboardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPublicDashboardResponse;
+};
+
+export type issuePublicDashboardTicketResponse200 = {
+  data: PublicDashboardTicket;
+  status: 200;
+};
+
+export type issuePublicDashboardTicketResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type issuePublicDashboardTicketResponseSuccess = issuePublicDashboardTicketResponse200 & {
+  headers: Headers;
+};
+export type issuePublicDashboardTicketResponseError = issuePublicDashboardTicketResponseDefault & {
+  headers: Headers;
+};
+
+export type issuePublicDashboardTicketResponse =
+  | issuePublicDashboardTicketResponseSuccess
+  | issuePublicDashboardTicketResponseError;
+
+export const getIssuePublicDashboardTicketUrl = (shareToken: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/public/dashboards/${encodeURIComponent(String(shareToken))}/ticket`;
+};
+
+/**
+ * Issues a fresh read-only EventBus ticket scoped strictly to this public dashboard's opaque
+ * broadcast stream key and renews its debounced telemetry watch lease. Does not require
+ * authentication. Returns `404 DASHBOARD_NOT_FOUND` when unknown or disabled.
+ * @summary Renew a read-only EventBus ticket for a public dashboard
+ */
+export const issuePublicDashboardTicket = async (
+  shareToken: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<issuePublicDashboardTicketResponse> => {
+  const res = await (fetchFn ?? fetch)(getIssuePublicDashboardTicketUrl(shareToken), {
+    ...options,
+    method: "POST",
+  });
+  const data: issuePublicDashboardTicketResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as issuePublicDashboardTicketResponse["data"];
+  return { data, status: res.status, headers: res.headers } as issuePublicDashboardTicketResponse;
 };
 
 export type watchTelemetryResponse200 = {
@@ -4795,12 +5381,9 @@ export const getGetSessionRtcConfigurationUrl = (
  * Fails with:
  * - `SESSION_CLOSED` when the session has ended;
  * - `SESSION_ACCESS_DENIED` when the caller may not join the session;
- * - `RELAY_DESKTOP_NOT_ALLOWED` when `relay=true` on a graphical session whose plan does not
- *   permit relayed graphical sessions;
- * - `RELAY_QUOTA_EXCEEDED` when `relay=true` and the project or account exhausted its relay
- *   allowance;
- * - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project reached its active
- *   relayed connection limit.
+ * - `RELAY_NOT_ALLOWED` when `relay=true` and the effective plan disables relayed connections;
+ * - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project or free-tier owner
+ *   reached its active relayed connection limit.
  * @summary Get the ICE servers for a session
  */
 export const getSessionRtcConfiguration = async (

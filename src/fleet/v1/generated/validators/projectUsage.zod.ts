@@ -277,34 +277,30 @@ export const projectUsageMachineGroupsUsedMin = 0;
 
 export const projectUsageDirectoryGroupsUsedMin = 0;
 
-export const projectUsageRelayUsedSecondsMin = 0;
-
-export const projectUsageRelayLimitSecondsMin = 0;
-
 export const projectUsageActiveRelaySessionsMin = 0;
 
-export const projectUsageUserFreeRelayUsedSecondsMin = 0;
+export const projectUsageRelayConcurrencyLimitMin = 0;
+
+export const projectUsageOwnerFreeRelaySessionsMin = 0;
 
 export const ProjectUsage = zod.strictObject({
   machines_used: zod.int().min(projectUsageMachinesUsedMin),
   machine_groups_used: zod.int().min(projectUsageMachineGroupsUsedMin),
   directory_groups_used: zod.int().min(projectUsageDirectoryGroupsUsedMin),
-  relay_used_seconds: zod.int().min(projectUsageRelayUsedSecondsMin),
-  relay_limit_seconds: zod
-    .int()
-    .min(projectUsageRelayLimitSecondsMin)
-    .nullable()
-    .describe("Monthly relay limit in seconds for the effective plan; null means unlimited."),
-  relay_reset_at: zod.iso
-    .datetime({ offset: true })
-    .describe("Start of the next UTC month when monthly relay usage resets."),
   active_relay_sessions: zod.int().min(projectUsageActiveRelaySessionsMin),
-  user_free_relay_used_seconds: zod
+  relay_concurrency_limit: zod
     .int()
-    .min(projectUsageUserFreeRelayUsedSecondsMin)
+    .min(projectUsageRelayConcurrencyLimitMin)
     .nullable()
     .describe(
-      "Calling user's monthly free-tier relay usage across all free projects in seconds; null when the project is on a paid plan.",
+      "Maximum simultaneous active relayed connections for the effective plan; 0 disables relay, null means unlimited.",
+    ),
+  owner_free_relay_sessions: zod
+    .int()
+    .min(projectUsageOwnerFreeRelaySessionsMin)
+    .nullable()
+    .describe(
+      "Active free-tier relayed connections across all free projects owned by this project's owner; null when the project is on a paid plan.",
     ),
 });
 

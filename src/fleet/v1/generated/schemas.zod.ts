@@ -281,6 +281,8 @@ import { CallToolRequest } from "./validators/callToolRequest.zod.js";
 
 import { ChangeSubscriptionRequest } from "./validators/changeSubscriptionRequest.zod.js";
 
+import { CreateDashboardRequest } from "./validators/createDashboardRequest.zod.js";
+
 import { CreateDirectoryGroupMemberRequest } from "./validators/createDirectoryGroupMemberRequest.zod.js";
 
 import { CreateDirectoryGroupRequest } from "./validators/createDirectoryGroupRequest.zod.js";
@@ -301,6 +303,8 @@ import { CreateSubscriptionRequest } from "./validators/createSubscriptionReques
 
 import { DenyPrivilegeRequestRequest } from "./validators/denyPrivilegeRequestRequest.zod.js";
 
+import { ImportDashboardGroupRequest } from "./validators/importDashboardGroupRequest.zod.js";
+
 import { MigrationStep } from "./validators/migrationStep.zod.js";
 
 import { RenewParticipantRequest } from "./validators/renewParticipantRequest.zod.js";
@@ -311,9 +315,13 @@ import { RunCommandRequest } from "./validators/runCommandRequest.zod.js";
 
 import { SendMcpRequestRequest } from "./validators/sendMcpRequestRequest.zod.js";
 
+import { SetDashboardMachinesRequest } from "./validators/setDashboardMachinesRequest.zod.js";
+
 import { SetMachineGroupMembersRequest } from "./validators/setMachineGroupMembersRequest.zod.js";
 
 import { SetMachineGroupsRequest } from "./validators/setMachineGroupsRequest.zod.js";
+
+import { UpdateDashboardRequest } from "./validators/updateDashboardRequest.zod.js";
 
 import { UpdateDirectoryAccountRequest } from "./validators/updateDirectoryAccountRequest.zod.js";
 
@@ -606,6 +614,162 @@ export const AddMachineGroupMemberBody = AddMachineGroupMemberRequest;
 export const RemoveMachineGroupMemberParams = zod.strictObject({
   machineGroupId: zod.uuid(),
   machineId: zod.uuid(),
+});
+
+/**
+ * Returns the custom monitoring dashboards of the current project, ordered by `sort_order`
+ * ascending and then `name` ascending.
+ * @summary List custom telemetry dashboards
+ */
+export const listDashboardsQueryPageDefault = 1;
+export const listDashboardsQueryPageMax = 2147483647;
+
+export const listDashboardsQueryPageSizeDefault = 50;
+export const listDashboardsQueryPageSizeMax = 200;
+
+export const listDashboardsQueryKeywordMax = 128;
+
+export const ListDashboardsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listDashboardsQueryPageMax)
+    .default(listDashboardsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listDashboardsQueryPageSizeMax)
+    .default(listDashboardsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+  keyword: zod
+    .string()
+    .max(listDashboardsQueryKeywordMax)
+    .optional()
+    .describe("Match the dashboard name or description, case-insensitively"),
+});
+
+/**
+ * Creates a custom monitoring dashboard in the current project. A project may have at most
+ * 50 dashboards, and each dashboard may reference at most 200 machines.
+ *
+ * Requires `fleet:dashboards.manage`.
+ *
+ * Fails with:
+ * - `DASHBOARD_NAME_TAKEN` when another dashboard in the project uses the name;
+ * - `DASHBOARD_LIMIT_REACHED` when the project already has 50 dashboards;
+ * - `MACHINE_NOT_FOUND` when any requested machine does not belong to the project.
+ * @summary Create a custom telemetry dashboard
+ */
+export const CreateDashboardBody = CreateDashboardRequest;
+
+/**
+ * Returns the dashboard metadata, visibility policy, and ordered active machines.
+ * @summary Get a custom telemetry dashboard
+ */
+export const GetDashboardParams = zod.strictObject({
+  dashboardId: zod.uuid(),
+});
+
+/**
+ * Updates dashboard metadata, public sharing flag, or field visibility policy. Disabling
+ * public sharing immediately revokes real-time broadcast across all replicas.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Update a custom telemetry dashboard
+ */
+export const UpdateDashboardParams = zod.strictObject({
+  dashboardId: zod.uuid(),
+});
+
+export const UpdateDashboardBody = UpdateDashboardRequest;
+
+/**
+ * Permanently deletes a custom dashboard and revokes any active public sharing stream.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Delete a custom telemetry dashboard
+ */
+export const DeleteDashboardParams = zod.strictObject({
+  dashboardId: zod.uuid(),
+});
+
+/**
+ * Atomically replaces the ordered machine list (with optional per-dashboard alias and public
+ * note) on the specified dashboard. Supports up to 200 machines.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Replace ordered machines on a dashboard
+ */
+export const SetDashboardMachinesParams = zod.strictObject({
+  dashboardId: zod.uuid(),
+});
+
+export const SetDashboardMachinesBody = SetDashboardMachinesRequest;
+
+/**
+ * Appends active machines from the given machine group that are not already on the dashboard,
+ * preserving existing items and respecting the 200-machine dashboard cap.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Import machines from a machine group into a dashboard
+ */
+export const ImportDashboardGroupParams = zod.strictObject({
+  dashboardId: zod.uuid(),
+});
+
+export const ImportDashboardGroupBody = ImportDashboardGroupRequest;
+
+/**
+ * Rotates both the public `share_token` and the underlying EventBus stream key so previous
+ * links and real-time subscriptions are immediately revoked.
+ *
+ * Requires `fleet:dashboards.manage`.
+ * @summary Reset a dashboard share token
+ */
+export const ResetDashboardShareTokenParams = zod.strictObject({
+  dashboardId: zod.uuid(),
+});
+
+/**
+ * Returns a strictly sanitized, read-only snapshot of a publicly shared dashboard together
+ * with an optional short-lived, single-topic EventBus read ticket. Does not require
+ * authentication. Returns `404 DASHBOARD_NOT_FOUND` whenever the token is unknown or public
+ * sharing is disabled.
+ * @summary Get a publicly shared telemetry dashboard
+ */
+export const getPublicDashboardPathShareTokenMin = 16;
+export const getPublicDashboardPathShareTokenMax = 64;
+
+export const getPublicDashboardPathShareTokenRegExp = new RegExp("^[A-Za-z0-9_-]+$");
+
+export const GetPublicDashboardParams = zod.strictObject({
+  shareToken: zod
+    .string()
+    .min(getPublicDashboardPathShareTokenMin)
+    .max(getPublicDashboardPathShareTokenMax)
+    .regex(getPublicDashboardPathShareTokenRegExp)
+    .describe("High-entropy share token for a publicly shared dashboard"),
+});
+
+/**
+ * Issues a fresh read-only EventBus ticket scoped strictly to this public dashboard's opaque
+ * broadcast stream key and renews its debounced telemetry watch lease. Does not require
+ * authentication. Returns `404 DASHBOARD_NOT_FOUND` when unknown or disabled.
+ * @summary Renew a read-only EventBus ticket for a public dashboard
+ */
+export const issuePublicDashboardTicketPathShareTokenMin = 16;
+export const issuePublicDashboardTicketPathShareTokenMax = 64;
+
+export const issuePublicDashboardTicketPathShareTokenRegExp = new RegExp("^[A-Za-z0-9_-]+$");
+
+export const IssuePublicDashboardTicketParams = zod.strictObject({
+  shareToken: zod
+    .string()
+    .min(issuePublicDashboardTicketPathShareTokenMin)
+    .max(issuePublicDashboardTicketPathShareTokenMax)
+    .regex(issuePublicDashboardTicketPathShareTokenRegExp)
+    .describe("High-entropy share token for a publicly shared dashboard"),
 });
 
 /**
@@ -1770,12 +1934,9 @@ export const TerminateSessionParams = zod.strictObject({
  * Fails with:
  * - `SESSION_CLOSED` when the session has ended;
  * - `SESSION_ACCESS_DENIED` when the caller may not join the session;
- * - `RELAY_DESKTOP_NOT_ALLOWED` when `relay=true` on a graphical session whose plan does not
- *   permit relayed graphical sessions;
- * - `RELAY_QUOTA_EXCEEDED` when `relay=true` and the project or account exhausted its relay
- *   allowance;
- * - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project reached its active
- *   relayed connection limit.
+ * - `RELAY_NOT_ALLOWED` when `relay=true` and the effective plan disables relayed connections;
+ * - `RELAY_CONCURRENCY_LIMIT_REACHED` when `relay=true` and the project or free-tier owner
+ *   reached its active relayed connection limit.
  * @summary Get the ICE servers for a session
  */
 export const getSessionRtcConfigurationPathSessionIdMax = 40;
