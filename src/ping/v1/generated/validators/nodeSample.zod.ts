@@ -34,6 +34,7 @@
  */
 import * as zod from "zod";
 import { BatchPingSample } from "./batchPingSample.zod.js";
+import { BatchTcpPingSample } from "./batchTcpPingSample.zod.js";
 import { ContinuousPingPoint } from "./continuousPingPoint.zod.js";
 import { ContinuousPingSample } from "./continuousPingSample.zod.js";
 import { DnsSample } from "./dnsSample.zod.js";
@@ -59,6 +60,7 @@ export const NodeSample = zod.strictObject({
   dns: zod.union([DnsSample, zod.null()]).optional(),
   http: zod.union([HttpSample, zod.null()]).optional(),
   batch_ping: zod.union([BatchPingSample, zod.null()]).optional(),
+  batch_tcpping: zod.union([BatchTcpPingSample, zod.null()]).optional(),
   find_ping: zod.union([FindPingSample, zod.null()]).optional(),
 });
 

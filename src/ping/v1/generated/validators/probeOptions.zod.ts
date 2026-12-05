@@ -59,6 +59,10 @@ export const probeOptionsCyclesMax = 20;
 
 export const probeOptionsPortMax = 65535;
 
+export const probeOptionsPortsItemMax = 65535;
+
+export const probeOptionsPortsMax = 4;
+
 export const probeOptionsDnsResolverMax = 255;
 
 export const probeOptionsRefererMax = 2048;
@@ -94,6 +98,13 @@ export const ProbeOptions = zod.strictObject({
     .optional()
     .describe("Number of MTR trace cycles per hop."),
   port: zod.int().min(1).max(probeOptionsPortMax).optional(),
+  ports: zod
+    .array(zod.int().min(1).max(probeOptionsPortsItemMax))
+    .max(probeOptionsPortsMax)
+    .optional()
+    .describe(
+      "Ordered TCP destination ports for `batch_tcpping` (max 4, defaults to `[443, 80]` when both `ports` and `port` are omitted).",
+    ),
   dns_record_type: DnsRecordType.optional(),
   dns_transport: DnsTransport.optional(),
   dns_resolver: zod.string().max(probeOptionsDnsResolverMax).optional(),
@@ -117,7 +128,7 @@ export const ProbeOptions = zod.strictObject({
     .boolean()
     .optional()
     .describe(
-      "Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` (default `true`).",
+      "Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` / `batch_tcpping` (default `true`).",
     ),
   cidr_gateway: CidrGateway.optional(),
 });

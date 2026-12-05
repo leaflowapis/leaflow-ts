@@ -75,7 +75,17 @@ export const ListNodesParams = zod.strictObject({
   carrier_code: zod.string().min(1).max(listNodesParamsCarrierCodeMax).optional(),
   tag: zod.string().min(1).max(listNodesParamsTagMax).optional(),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
+    .enum([
+      "ping",
+      "continuous_ping",
+      "mtr",
+      "tcp",
+      "dns",
+      "http",
+      "batch_ping",
+      "find_ping",
+      "batch_tcpping",
+    ])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   online: zod.boolean().optional(),

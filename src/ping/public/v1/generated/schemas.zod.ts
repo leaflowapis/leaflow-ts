@@ -85,7 +85,17 @@ export const ListNodesQueryParams = zod.strictObject({
     .optional()
     .describe("Filter nodes by automatically detected network classification."),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
+    .enum([
+      "ping",
+      "continuous_ping",
+      "mtr",
+      "tcp",
+      "dns",
+      "http",
+      "batch_ping",
+      "find_ping",
+      "batch_tcpping",
+    ])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   online: zod.boolean().optional(),

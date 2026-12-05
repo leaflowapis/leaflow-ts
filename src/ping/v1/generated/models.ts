@@ -137,6 +137,7 @@ export const ProbeType = {
   http: "http",
   batch_ping: "batch_ping",
   find_ping: "find_ping",
+  batch_tcpping: "batch_tcpping",
 } as const;
 
 /**
@@ -673,6 +674,13 @@ export interface ProbeOptions {
    * @maximum 65535
    */
   port?: number;
+  /**
+   * Ordered TCP destination ports for `batch_tcpping` (max 4, defaults to `[443, 80]` when both `ports` and `port` are omitted).
+   * @maxItems 4
+   * @items.minimum 1
+   * @items.maximum 65535
+   */
+  ports?: number[];
   dns_record_type?: DnsRecordType;
   dns_transport?: DnsTransport;
   /** @maxLength 255 */
@@ -699,7 +707,7 @@ export interface ProbeOptions {
   content_type?: string;
   /** @maxItems 16 */
   custom_headers?: HttpHeader[];
-  /** Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` (default `true`). */
+  /** Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` / `batch_tcpping` (default `true`). */
   cidr_filter?: boolean;
   cidr_gateway?: CidrGateway;
 }
@@ -1048,6 +1056,63 @@ export interface BatchPingSample {
   items: BatchPingItem[];
 }
 
+/**
+ * TCP handshake outcome observed for a `batch_tcpping` target (`open` = SYN-ACK, `refused` = TCP RST / ECONNREFUSED 1-RTT, `timeout` = no reply, `error` = resolution/policy/rate-limit failure).
+ */
+export type BatchTcpPingStatus = (typeof BatchTcpPingStatus)[keyof typeof BatchTcpPingStatus];
+
+export const BatchTcpPingStatus = {
+  open: "open",
+  refused: "refused",
+  timeout: "timeout",
+  error: "error",
+} as const;
+
+export interface BatchTcpPingItem {
+  /** @minimum 0 */
+  index: number;
+  target: string;
+  /** @nullable */
+  resolved_ip: string | null;
+  address_family: AddressFamily | null;
+  /** @minimum 0 */
+  sent_count: number;
+  /** @minimum 0 */
+  received_count: number;
+  /** @minimum 0 */
+  lost_count: number;
+  packet_loss_rate: number;
+  /** @nullable */
+  port: number | null;
+  status: BatchTcpPingStatus;
+  /** @nullable */
+  min_ms: number | null;
+  /** @nullable */
+  avg_ms: number | null;
+  /** @nullable */
+  max_ms: number | null;
+  /** @nullable */
+  error_code: string | null;
+  /** @nullable */
+  error_message: string | null;
+}
+
+export interface BatchTcpPingSample {
+  /** @minimum 0 */
+  total_count: number;
+  /** @minimum 0 */
+  completed_count: number;
+  /** @minimum 0 */
+  alive_count: number;
+  /** @minimum 0 */
+  open_count: number;
+  /** @minimum 0 */
+  refused_count: number;
+  /** True for incremental real-time stream updates; false for cumulative snapshots. */
+  delta: boolean;
+  items: BatchTcpPingItem[];
+}
+
 export interface FindPingSample {
   /** @minimum 0 */
   total_count: number;
@@ -1079,6 +1144,7 @@ export interface NodeSample {
   dns?: DnsSample | null;
   http?: HttpSample | null;
   batch_ping?: BatchPingSample | null;
+  batch_tcpping?: BatchTcpPingSample | null;
   find_ping?: FindPingSample | null;
 }
 
