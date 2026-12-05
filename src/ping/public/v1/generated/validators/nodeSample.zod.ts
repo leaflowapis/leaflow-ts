@@ -28,9 +28,11 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { BatchPingSample } from "./batchPingSample.zod.js";
 import { ContinuousPingPoint } from "./continuousPingPoint.zod.js";
 import { ContinuousPingSample } from "./continuousPingSample.zod.js";
 import { DnsSample } from "./dnsSample.zod.js";
+import { FindPingSample } from "./findPingSample.zod.js";
 import { HttpSample } from "./httpSample.zod.js";
 import { MtrSample } from "./mtrSample.zod.js";
 import { PingSample } from "./pingSample.zod.js";
@@ -51,6 +53,8 @@ export const NodeSample = zod.strictObject({
   tcp: zod.union([TcpSample, zod.null()]).optional(),
   dns: zod.union([DnsSample, zod.null()]).optional(),
   http: zod.union([HttpSample, zod.null()]).optional(),
+  batch_ping: zod.union([BatchPingSample, zod.null()]).optional(),
+  find_ping: zod.union([FindPingSample, zod.null()]).optional(),
 });
 
 export type NodeSample = zod.input<typeof NodeSample>;

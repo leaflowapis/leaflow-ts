@@ -32,7 +32,7 @@ import { NodeSelector } from "./nodeSelector.zod.js";
 import { ProbeOptions } from "./probeOptions.zod.js";
 import { ProbeType } from "./probeType.zod.js";
 
-export const createDispatchRequestTargetMax = 2048;
+export const createDispatchRequestTargetMax = 32768;
 
 export const createDispatchRequestAllowPrivateTargetsDefault = false;
 export const createDispatchRequestSaveDefault = false;

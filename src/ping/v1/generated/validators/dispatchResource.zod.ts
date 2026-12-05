@@ -33,6 +33,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { BatchMeta } from "./batchMeta.zod.js";
 import { IpMetadata } from "./ipMetadata.zod.js";
 import { NodeSample } from "./nodeSample.zod.js";
 import { ProbeType } from "./probeType.zod.js";
@@ -79,6 +80,9 @@ export const DispatchResource = zod.strictObject({
     .describe(
       "Present when `wait` is supplied; enriched geographic and ASN metadata keyed by IP address.",
     ),
+  batch_meta: BatchMeta.optional().describe(
+    "Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.",
+  ),
 });
 
 export type DispatchResource = zod.input<typeof DispatchResource>;

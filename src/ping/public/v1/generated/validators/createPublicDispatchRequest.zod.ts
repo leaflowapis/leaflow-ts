@@ -32,7 +32,7 @@ import { ProbeOptions } from "./probeOptions.zod.js";
 import { ProbeType } from "./probeType.zod.js";
 import { PublicNodeSelector } from "./publicNodeSelector.zod.js";
 
-export const createPublicDispatchRequestTargetMax = 2048;
+export const createPublicDispatchRequestTargetMax = 16384;
 
 export const CreatePublicDispatchRequest = zod.strictObject({
   probe_type: ProbeType,

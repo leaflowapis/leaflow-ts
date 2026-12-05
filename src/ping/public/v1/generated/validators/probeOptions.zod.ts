@@ -28,6 +28,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { CidrGateway } from "./cidrGateway.zod.js";
 import { DnsRecordType } from "./dnsRecordType.zod.js";
 import { DnsTransport } from "./dnsTransport.zod.js";
 import { HttpHeader } from "./httpHeader.zod.js";
@@ -107,6 +108,13 @@ export const ProbeOptions = zod.strictObject({
   body: zod.string().max(probeOptionsBodyMax).optional(),
   content_type: zod.string().max(probeOptionsContentTypeMax).optional(),
   custom_headers: zod.array(HttpHeader).max(probeOptionsCustomHeadersMax).optional(),
+  cidr_filter: zod
+    .boolean()
+    .optional()
+    .describe(
+      "Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` (default `true`).",
+    ),
+  cidr_gateway: CidrGateway.optional(),
 });
 
 export type ProbeOptions = zod.input<typeof ProbeOptions>;

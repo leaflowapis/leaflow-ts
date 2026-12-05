@@ -113,7 +113,7 @@ export const ListNodesQueryParams = zod.strictObject({
     .optional()
     .describe("Filter project private nodes carrying this tag (`key` or `key=value`)."),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   online: zod.boolean().optional(),
@@ -393,7 +393,7 @@ export const listProbeRunsQueryLimitMax = 200;
 
 export const ListProbeRunsQueryParams = zod.strictObject({
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   target: zod
@@ -518,7 +518,7 @@ export const QueryObservationTimeseriesQueryParams = zod.strictObject({
     .optional()
     .describe("Exact canonical target filter."),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   scopes: zod
@@ -579,7 +579,7 @@ export const QueryObservationMapQueryParams = zod.strictObject({
     .optional()
     .describe("Exact canonical target filter."),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   scopes: zod
@@ -629,7 +629,7 @@ export const QueryObservationBreakdownQueryParams = zod.strictObject({
     .optional()
     .describe("Exact canonical target filter."),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   scopes: zod
@@ -670,7 +670,7 @@ export const listMonitorsQueryPageSizeMax = 200;
 
 export const ListMonitorsQueryParams = zod.strictObject({
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   enabled: zod.boolean().optional().describe("Filter by enabled/paused state."),

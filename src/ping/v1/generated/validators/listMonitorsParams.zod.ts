@@ -42,7 +42,7 @@ export const listMonitorsParamsPageSizeMax = 200;
 
 export const ListMonitorsParams = zod.strictObject({
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   enabled: zod.boolean().optional(),

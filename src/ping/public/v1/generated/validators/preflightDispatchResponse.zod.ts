@@ -28,6 +28,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { BatchMeta } from "./batchMeta.zod.js";
 import { SelectionStrategy } from "./selectionStrategy.zod.js";
 
 export const preflightDispatchResponseEligibleNodeCountMin = 0;
@@ -46,6 +47,7 @@ export const PreflightDispatchResponse = zod.strictObject({
   selection_strategy_applied: SelectionStrategy,
   canonical_target: zod.string(),
   node_ids: zod.array(zod.string()),
+  batch_meta: BatchMeta.optional(),
 });
 
 export type PreflightDispatchResponse = zod.input<typeof PreflightDispatchResponse>;

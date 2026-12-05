@@ -135,6 +135,8 @@ export const ProbeType = {
   tcp: "tcp",
   dns: "dns",
   http: "http",
+  batch_ping: "batch_ping",
+  find_ping: "find_ping",
 } as const;
 
 /**
@@ -237,6 +239,17 @@ export type HttpPacing = (typeof HttpPacing)[keyof typeof HttpPacing];
 export const HttpPacing = {
   fast: "fast",
   slow: "slow",
+} as const;
+
+/**
+ * Which usable IPv4 host inside an expanded CIDR block is treated as the gateway when
+ * `cidr_filter` is enabled (`probe_type == "batch_ping"` only). Defaults to `first`.
+ */
+export type CidrGateway = (typeof CidrGateway)[keyof typeof CidrGateway];
+
+export const CidrGateway = {
+  first: "first",
+  last: "last",
 } as const;
 
 export type AddressFamily = (typeof AddressFamily)[keyof typeof AddressFamily];
@@ -686,6 +699,9 @@ export interface ProbeOptions {
   content_type?: string;
   /** @maxItems 16 */
   custom_headers?: HttpHeader[];
+  /** Exclude network, gateway, and broadcast addresses when expanding IPv4 CIDRs in `batch_ping` (default `true`). */
+  cidr_filter?: boolean;
+  cidr_gateway?: CidrGateway;
 }
 
 export interface NodeSelector {
@@ -752,7 +768,7 @@ export interface CreateDispatchRequest {
   probe_type: ProbeType;
   /**
    * @minLength 1
-   * @maxLength 2048
+   * @maxLength 32768
    */
   target: string;
   options?: ProbeOptions;
@@ -770,6 +786,37 @@ export interface CreateDispatchRequest {
   label?: string;
 }
 
+/**
+ * An input entry excluded while expanding a `batch_ping` or `find_ping` request.
+ */
+export interface BatchSkippedTarget {
+  input: string;
+  reason: string;
+}
+
+/**
+ * Server-expanded target metadata for `batch_ping` and `find_ping` dispatches.
+ */
+export interface BatchMeta {
+  /** Ordered expanded targets for `batch_ping`; empty for `find_ping`. */
+  targets: string[];
+  /** @minimum 0 */
+  total_targets: number;
+  /** Covered `/24` CIDR buckets for `find_ping`. */
+  cidr_list?: string[];
+  /**
+   * Inclusive start IPv4 address for `find_ping`.
+   * @nullable
+   */
+  range_start?: string | null;
+  /**
+   * Inclusive end IPv4 address for `find_ping`.
+   * @nullable
+   */
+  range_end?: string | null;
+  skipped: BatchSkippedTarget[];
+}
+
 export interface PreflightDispatchResponse {
   /** @minimum 0 */
   eligible_node_count: number;
@@ -782,6 +829,8 @@ export interface PreflightDispatchResponse {
   selection_strategy_applied: SelectionStrategy;
   canonical_target: string;
   node_ids: string[];
+  /** Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs. */
+  batch_meta?: BatchMeta;
 }
 
 export interface RealtimeGrant {
@@ -959,6 +1008,58 @@ export interface HttpSample {
   tls: HttpTlsInfo | null;
 }
 
+export interface BatchPingItem {
+  /** @minimum 0 */
+  index: number;
+  target: string;
+  /** @nullable */
+  resolved_ip: string | null;
+  address_family: AddressFamily | null;
+  /** @minimum 0 */
+  sent_count: number;
+  /** @minimum 0 */
+  received_count: number;
+  /** @minimum 0 */
+  lost_count: number;
+  packet_loss_rate: number;
+  /** @nullable */
+  min_ms: number | null;
+  /** @nullable */
+  avg_ms: number | null;
+  /** @nullable */
+  max_ms: number | null;
+  /** @nullable */
+  ttl: number | null;
+  /** @nullable */
+  error_code: string | null;
+  /** @nullable */
+  error_message: string | null;
+}
+
+export interface BatchPingSample {
+  /** @minimum 0 */
+  total_count: number;
+  /** @minimum 0 */
+  completed_count: number;
+  /** @minimum 0 */
+  alive_count: number;
+  /** True for incremental real-time stream updates; false for cumulative snapshots. */
+  delta: boolean;
+  items: BatchPingItem[];
+}
+
+export interface FindPingSample {
+  /** @minimum 0 */
+  total_count: number;
+  /** @minimum 0 */
+  scanned_count: number;
+  /** @minimum 0 */
+  alive_count: number;
+  /** True for incremental real-time stream updates; false for cumulative snapshots. */
+  delta: boolean;
+  alive_ips: string[];
+}
+
 export interface NodeSample {
   node_id: string;
   /** @minimum 1 */
@@ -977,6 +1078,8 @@ export interface NodeSample {
   tcp?: TcpSample | null;
   dns?: DnsSample | null;
   http?: HttpSample | null;
+  batch_ping?: BatchPingSample | null;
+  find_ping?: FindPingSample | null;
 }
 
 /**
@@ -1043,6 +1146,8 @@ export interface DispatchResource {
   samples?: DispatchResourceSamples;
   /** Present when `wait` is supplied; enriched geographic and ASN metadata keyed by IP address. */
   ip_metadata?: DispatchResourceIpMetadata;
+  /** Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs. */
+  batch_meta?: BatchMeta;
 }
 
 export interface HeartbeatDispatchRequest {
@@ -1069,6 +1174,8 @@ export interface DispatchSamplesResponse {
   canonical_target: string;
   samples: DispatchSamplesResponseSamples;
   ip_metadata: DispatchSamplesResponseIpMetadata;
+  /** Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs. */
+  batch_meta?: BatchMeta;
 }
 
 export interface ProbeRunMetricsSummary {

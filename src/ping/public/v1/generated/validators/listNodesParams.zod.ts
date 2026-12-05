@@ -69,7 +69,7 @@ export const ListNodesParams = zod.strictObject({
       "Automatically derived network access classification (`eyeball`, `datacenter`, or `education`).",
     ),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   online: zod.boolean().optional(),

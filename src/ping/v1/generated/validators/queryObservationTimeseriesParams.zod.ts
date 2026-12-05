@@ -59,7 +59,7 @@ export const QueryObservationTimeseriesParams = zod.strictObject({
   monitor_id: zod.uuid().optional(),
   target: zod.string().min(1).max(queryObservationTimeseriesParamsTargetMax).optional(),
   probe_type: zod
-    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+    .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
     .optional()
     .describe("Supported network probe protocol or diagnostic type."),
   scopes: zod.array(NodeScope).min(1).max(queryObservationTimeseriesParamsScopesMax).optional(),

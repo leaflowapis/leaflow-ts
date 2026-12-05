@@ -28,6 +28,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { BatchMeta } from "./batchMeta.zod.js";
 import { PublicSelectionStrategy } from "./publicSelectionStrategy.zod.js";
 
 export const preflightPublicDispatchResponseEligibleNodeCountMin = 0;
@@ -40,6 +41,9 @@ export const PreflightPublicDispatchResponse = zod.strictObject({
   selection_strategy_applied: PublicSelectionStrategy,
   canonical_target: zod.string(),
   node_ids: zod.array(zod.string()),
+  batch_meta: BatchMeta.optional().describe(
+    "Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.",
+  ),
 });
 
 export type PreflightPublicDispatchResponse = zod.input<typeof PreflightPublicDispatchResponse>;

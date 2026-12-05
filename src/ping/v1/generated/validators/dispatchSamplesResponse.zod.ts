@@ -33,6 +33,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { BatchMeta } from "./batchMeta.zod.js";
 import { IpMetadata } from "./ipMetadata.zod.js";
 import { NodeSample } from "./nodeSample.zod.js";
 import { ProbeType } from "./probeType.zod.js";
@@ -43,6 +44,9 @@ export const DispatchSamplesResponse = zod.strictObject({
   canonical_target: zod.string(),
   samples: zod.record(zod.string(), NodeSample),
   ip_metadata: zod.record(zod.string(), IpMetadata),
+  batch_meta: BatchMeta.optional().describe(
+    "Present for `batch_ping` and `find_ping`; expanded target metadata and any skipped inputs.",
+  ),
 });
 
 export type DispatchSamplesResponse = zod.input<typeof DispatchSamplesResponse>;

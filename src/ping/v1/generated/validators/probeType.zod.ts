@@ -35,7 +35,7 @@
 import * as zod from "zod";
 
 export const ProbeType = zod
-  .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http"])
+  .enum(["ping", "continuous_ping", "mtr", "tcp", "dns", "http", "batch_ping", "find_ping"])
   .describe("Supported network probe protocol or diagnostic type.");
 
 export type ProbeType = zod.input<typeof ProbeType>;
