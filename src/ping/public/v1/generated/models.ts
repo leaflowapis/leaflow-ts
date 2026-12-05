@@ -180,6 +180,19 @@ export const HttpMethod = {
   OPTIONS: "OPTIONS",
 } as const;
 
+/**
+ * Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).
+ * Defaults to `fast` when omitted:
+ * - `fast`: fan out to all selected nodes concurrently.
+ * - `slow`: stagger node fan-out in small batches across regions/carriers to avoid triggering target WAF or rate limits.
+ */
+export type HttpPacing = (typeof HttpPacing)[keyof typeof HttpPacing];
+
+export const HttpPacing = {
+  fast: "fast",
+  slow: "slow",
+} as const;
+
 export interface HttpHeader {
   /**
    * @minLength 1
@@ -235,6 +248,7 @@ export interface ProbeOptions {
   dnssec?: boolean;
   http_version?: HttpVersion;
   http_method?: HttpMethod;
+  http_pacing?: HttpPacing;
   /** @maxLength 2048 */
   referer?: string;
   /** @maxLength 512 */

@@ -37,6 +37,7 @@ import { DnsRecordType } from "./dnsRecordType.zod.js";
 import { DnsTransport } from "./dnsTransport.zod.js";
 import { HttpHeader } from "./httpHeader.zod.js";
 import { HttpMethod } from "./httpMethod.zod.js";
+import { HttpPacing } from "./httpPacing.zod.js";
 import { HttpVersion } from "./httpVersion.zod.js";
 import { IpVersion } from "./ipVersion.zod.js";
 
@@ -98,6 +99,7 @@ export const ProbeOptions = zod.strictObject({
   dnssec: zod.boolean().optional(),
   http_version: HttpVersion.optional(),
   http_method: HttpMethod.optional(),
+  http_pacing: HttpPacing.optional(),
   referer: zod.string().max(probeOptionsRefererMax).optional(),
   user_agent: zod.string().max(probeOptionsUserAgentMax).optional(),
   cookie: zod.string().max(probeOptionsCookieMax).optional(),
