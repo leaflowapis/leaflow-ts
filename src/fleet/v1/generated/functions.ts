@@ -272,6 +272,8 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
+  AccountDelegationList,
+  AccountDelegationResource,
   AddMachineGroupMemberRequest,
   ApproveEnrollmentRequest,
   CallMcpToolRequest,
@@ -279,6 +281,7 @@ import type {
   CallToolRequest,
   CallToolResponse,
   ChangeSubscriptionRequest,
+  CreateAccountDelegationRequest,
   CreateDashboardRequest,
   CreateDirectoryGroupMemberRequest,
   CreateDirectoryGroupRequest,
@@ -290,10 +293,12 @@ import type {
   CreatePeerConnectionCandidatesRequest,
   CreatePeerConnectionRequest,
   CreateSessionRequest,
+  CreateSessionShareRequest,
   CreateSubscriptionRequest,
   DashboardDetailResource,
   DashboardList,
   DeleteMcpServerParams,
+  DeletePrivilegeAutoApprovalParams,
   DeleteSubscriptionResponse,
   DenyPrivilegeRequestRequest,
   DirectoryAccountList,
@@ -306,8 +311,10 @@ import type {
   FindEnrollmentResponse,
   GetMachineSummaryParams,
   GetPeerConnectionParams,
+  GetPrivilegeAutoApprovalParams,
   GetSessionRtcConfigurationParams,
   ImportDashboardGroupRequest,
+  ListAccountDelegationsParams,
   ListDashboardsParams,
   ListDirectoryAccountsParams,
   ListDirectoryGroupMembersParams,
@@ -361,12 +368,15 @@ import type {
   SendMcpRequestResponse,
   SessionList,
   SessionResource,
+  SessionShareList,
+  SessionShareResource,
   SetDashboardMachinesRequest,
   SetMachineGroupMembersRequest,
   SetMachineGroupsRequest,
   SubscriptionCheckoutResponse,
   ToolActivityList,
   ToolList,
+  UpdateAccountDelegationRequest,
   UpdateDashboardRequest,
   UpdateDirectoryAccountRequest,
   UpdateDirectoryGroupRequest,
@@ -375,6 +385,7 @@ import type {
   UpdateMachineRequest,
   UpdateMcpServerRequest,
   UpdateMcpServerResponse,
+  UpdatePrivilegeAutoApprovalParams,
   UpdatePrivilegeAutoApprovalRequest,
   WatchTelemetryRequest,
   WatchTelemetryResponse,
@@ -3628,8 +3639,23 @@ export type getPrivilegeAutoApprovalResponse =
   | getPrivilegeAutoApprovalResponseSuccess
   | getPrivilegeAutoApprovalResponseError;
 
-export const getGetPrivilegeAutoApprovalUrl = (machineId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval`;
+export const getGetPrivilegeAutoApprovalUrl = (
+  machineId: string,
+  params?: GetPrivilegeAutoApprovalParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval`;
 };
 
 /**
@@ -3640,10 +3666,11 @@ export const getGetPrivilegeAutoApprovalUrl = (machineId: string) => {
  */
 export const getPrivilegeAutoApproval = async (
   machineId: string,
+  params?: GetPrivilegeAutoApprovalParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<getPrivilegeAutoApprovalResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetPrivilegeAutoApprovalUrl(machineId), {
+  const res = await (fetchFn ?? fetch)(getGetPrivilegeAutoApprovalUrl(machineId, params), {
     ...options,
     method: "GET",
   });
@@ -3677,23 +3704,40 @@ export type updatePrivilegeAutoApprovalResponse =
   | updatePrivilegeAutoApprovalResponseSuccess
   | updatePrivilegeAutoApprovalResponseError;
 
-export const getUpdatePrivilegeAutoApprovalUrl = (machineId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval`;
+export const getUpdatePrivilegeAutoApprovalUrl = (
+  machineId: string,
+  params?: UpdatePrivilegeAutoApprovalParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval`;
 };
 
 /**
- * Has the caller's privilege requests on the machine decided without asking them, in
+ * Has the target member's privilege requests on the machine decided without asking them, in
  * `mode`, until `expires_at`, or until removed when `expires_at` is null, replacing any
  * earlier automatic approval. `automatic_review` is recommended; with `always_approve` any
- * program that runs as the account becomes root without anyone being asked. It applies to
- * the caller's own account only, which is created if the caller has none yet, and only
- * while they may become root on the machine. Fails with `INVALID_ARGUMENT` when
- * `expires_at` has passed.
- * @summary Decide the caller's privilege requests on a machine without asking
+ * program that runs as the account becomes root without anyone being asked. Defaults to
+ * the caller's own account (created if absent) and applies only while the account may become
+ * root on the machine. Acting on another member's account requires a `privilege.approve`
+ * delegation or machine-level `fleet:privilege.approve`, plus `fleet:machines.admin` on the
+ * machine. Fails with `INVALID_ARGUMENT` when `expires_at` has passed.
+ * @summary Decide a member's privilege requests on a machine without asking
  */
 export const updatePrivilegeAutoApproval = async (
   machineId: string,
   updatePrivilegeAutoApprovalRequest: UpdatePrivilegeAutoApprovalRequest,
+  params?: UpdatePrivilegeAutoApprovalParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<updatePrivilegeAutoApprovalResponse> => {
@@ -3716,7 +3760,7 @@ export const updatePrivilegeAutoApproval = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getUpdatePrivilegeAutoApprovalUrl(machineId), {
+  const res = await (fetchFn ?? fetch)(getUpdatePrivilegeAutoApprovalUrl(machineId, params), {
     ...options,
     method: "PUT",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
@@ -3752,21 +3796,37 @@ export type deletePrivilegeAutoApprovalResponse =
   | deletePrivilegeAutoApprovalResponseSuccess
   | deletePrivilegeAutoApprovalResponseError;
 
-export const getDeletePrivilegeAutoApprovalUrl = (machineId: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval`;
+export const getDeletePrivilegeAutoApprovalUrl = (
+  machineId: string,
+  params?: DeletePrivilegeAutoApprovalParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/privilege-auto-approval`;
 };
 
 /**
- * Removes it: the caller is asked about every later privilege request on the machine.
- * Removing one that does not exist succeeds.
- * @summary Remove the caller's automatic approval for a machine
+ * Removes it: the target member (or their authorized approvers) is asked about every later
+ * privilege request on the machine. Removing one that does not exist succeeds.
+ * @summary Remove a member's automatic approval for a machine
  */
 export const deletePrivilegeAutoApproval = async (
   machineId: string,
+  params?: DeletePrivilegeAutoApprovalParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deletePrivilegeAutoApprovalResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeletePrivilegeAutoApprovalUrl(machineId), {
+  const res = await (fetchFn ?? fetch)(getDeletePrivilegeAutoApprovalUrl(machineId, params), {
     ...options,
     method: "DELETE",
   });
@@ -3816,9 +3876,9 @@ export const getListPrivilegeAutoApprovalsUrl = (params?: ListPrivilegeAutoAppro
 };
 
 /**
- * Returns the caller's automatic approvals on the machines of the current project that are
- * in effect, the most recently set first.
- * @summary List the caller's automatic approvals
+ * Returns the target member's automatic approvals on the machines of the current project that
+ * are in effect, the most recently set first. Defaults to the caller.
+ * @summary List automatic approvals
  */
 export const listPrivilegeAutoApprovals = async (
   params?: ListPrivilegeAutoApprovalsParams,
@@ -3875,9 +3935,11 @@ export const getListPrivilegeRequestsUrl = (params?: ListPrivilegeRequestsParams
 };
 
 /**
- * Returns the caller's privilege requests on the project's machines, newest first. Requests
- * are kept for 30 days.
- * @summary List the caller's privilege requests
+ * Returns privilege requests on the project's machines for the caller's own account and, when
+ * `include_delegated` is true (default), requests the caller is authorized to decide via a
+ * `privilege.approve` delegation or machine-level `fleet:privilege.approve` (subject to
+ * `fleet:machines.admin` parity). Newest first; requests are kept for 30 days.
+ * @summary List privilege requests visible to the caller
  */
 export const listPrivilegeRequests = async (
   params?: ListPrivilegeRequestsParams,
@@ -5142,6 +5204,300 @@ export const deleteDirectoryGroupMember = async (
   return { data, status: res.status, headers: res.headers } as deleteDirectoryGroupMemberResponse;
 };
 
+export type listAccountDelegationsResponse200 = {
+  data: AccountDelegationList;
+  status: 200;
+};
+
+export type listAccountDelegationsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listAccountDelegationsResponseSuccess = listAccountDelegationsResponse200 & {
+  headers: Headers;
+};
+export type listAccountDelegationsResponseError = listAccountDelegationsResponseDefault & {
+  headers: Headers;
+};
+
+export type listAccountDelegationsResponse =
+  | listAccountDelegationsResponseSuccess
+  | listAccountDelegationsResponseError;
+
+export const getListAccountDelegationsUrl = (params?: ListAccountDelegationsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fleet.leaflow.cloud/api/v1/directory/delegations?${stringifiedParams}`
+    : `https://fleet.leaflow.cloud/api/v1/directory/delegations`;
+};
+
+/**
+ * Returns project-scoped account delegations visible to the caller: delegations granted by
+ * the caller, delegations received by the caller directly or through a directory group, or
+ * all project delegations for callers holding `fleet:directory.manage`. Expired delegations
+ * are omitted by default unless `include_expired` is true.
+ * @summary List account delegations
+ */
+export const listAccountDelegations = async (
+  params?: ListAccountDelegationsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listAccountDelegationsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListAccountDelegationsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listAccountDelegationsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listAccountDelegationsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listAccountDelegationsResponse;
+};
+
+export type createAccountDelegationResponse201 = {
+  data: AccountDelegationResource;
+  status: 201;
+};
+
+export type createAccountDelegationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createAccountDelegationResponseSuccess = createAccountDelegationResponse201 & {
+  headers: Headers;
+};
+export type createAccountDelegationResponseError = createAccountDelegationResponseDefault & {
+  headers: Headers;
+};
+
+export type createAccountDelegationResponse =
+  | createAccountDelegationResponseSuccess
+  | createAccountDelegationResponseError;
+
+export const getCreateAccountDelegationUrl = () => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/delegations`;
+};
+
+/**
+ * Delegates selected session or privilege-approval capabilities on the caller's own account
+ * in the current project (optionally limited to a single machine) to another active project
+ * member or directory group. Provide exactly one of `grantee_user_id` or `grantee_group_id`.
+ * Explicit IAM deny rules on the grantee always take precedence over delegations.
+ * @summary Create an account delegation
+ */
+export const createAccountDelegation = async (
+  createAccountDelegationRequest: CreateAccountDelegationRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createAccountDelegationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateAccountDelegationUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createAccountDelegationRequest),
+  });
+  const data: createAccountDelegationResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createAccountDelegationResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createAccountDelegationResponse;
+};
+
+export type getAccountDelegationResponse200 = {
+  data: AccountDelegationResource;
+  status: 200;
+};
+
+export type getAccountDelegationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getAccountDelegationResponseSuccess = getAccountDelegationResponse200 & {
+  headers: Headers;
+};
+export type getAccountDelegationResponseError = getAccountDelegationResponseDefault & {
+  headers: Headers;
+};
+
+export type getAccountDelegationResponse =
+  | getAccountDelegationResponseSuccess
+  | getAccountDelegationResponseError;
+
+export const getGetAccountDelegationUrl = (delegationId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/delegations/${encodeURIComponent(String(delegationId))}`;
+};
+
+/**
+ * Returns a single account delegation visible to the caller.
+ * @summary Get an account delegation
+ */
+export const getAccountDelegation = async (
+  delegationId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getAccountDelegationResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetAccountDelegationUrl(delegationId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getAccountDelegationResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getAccountDelegationResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getAccountDelegationResponse;
+};
+
+export type updateAccountDelegationResponse200 = {
+  data: AccountDelegationResource;
+  status: 200;
+};
+
+export type updateAccountDelegationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateAccountDelegationResponseSuccess = updateAccountDelegationResponse200 & {
+  headers: Headers;
+};
+export type updateAccountDelegationResponseError = updateAccountDelegationResponseDefault & {
+  headers: Headers;
+};
+
+export type updateAccountDelegationResponse =
+  | updateAccountDelegationResponseSuccess
+  | updateAccountDelegationResponseError;
+
+export const getUpdateAccountDelegationUrl = (delegationId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/delegations/${encodeURIComponent(String(delegationId))}`;
+};
+
+/**
+ * Updates the capabilities or expiration time of a delegation granted by the caller.
+ * Participants whose effective rights are no longer covered are ended immediately.
+ * @summary Update an account delegation
+ */
+export const updateAccountDelegation = async (
+  delegationId: string,
+  updateAccountDelegationRequest: UpdateAccountDelegationRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateAccountDelegationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateAccountDelegationUrl(delegationId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAccountDelegationRequest),
+  });
+  const data: updateAccountDelegationResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateAccountDelegationResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateAccountDelegationResponse;
+};
+
+export type deleteAccountDelegationResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteAccountDelegationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteAccountDelegationResponseSuccess = deleteAccountDelegationResponse204 & {
+  headers: Headers;
+};
+export type deleteAccountDelegationResponseError = deleteAccountDelegationResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteAccountDelegationResponse =
+  | deleteAccountDelegationResponseSuccess
+  | deleteAccountDelegationResponseError;
+
+export const getDeleteAccountDelegationUrl = (delegationId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/directory/delegations/${encodeURIComponent(String(delegationId))}`;
+};
+
+/**
+ * Deletes an account delegation granted by the caller (or any project delegation when the
+ * caller holds `fleet:directory.manage`). Deleting one that does not exist succeeds. Active
+ * participants relying on the revoked delegation are detached immediately.
+ * @summary Revoke an account delegation
+ */
+export const deleteAccountDelegation = async (
+  delegationId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteAccountDelegationResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteAccountDelegationUrl(delegationId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteAccountDelegationResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteAccountDelegationResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteAccountDelegationResponse;
+};
+
 export type listSessionsResponse200 = {
   data: SessionList;
   status: 200;
@@ -5445,6 +5801,171 @@ export const terminateSession = async (
     {},
   )) as terminateSessionResponse["data"];
   return { data, status: res.status, headers: res.headers } as terminateSessionResponse;
+};
+
+export type listSessionSharesResponse200 = {
+  data: SessionShareList;
+  status: 200;
+};
+
+export type listSessionSharesResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listSessionSharesResponseSuccess = listSessionSharesResponse200 & {
+  headers: Headers;
+};
+export type listSessionSharesResponseError = listSessionSharesResponseDefault & {
+  headers: Headers;
+};
+
+export type listSessionSharesResponse =
+  | listSessionSharesResponseSuccess
+  | listSessionSharesResponseError;
+
+export const getListSessionSharesUrl = (sessionId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/sessions/${encodeURIComponent(String(sessionId))}/shares`;
+};
+
+/**
+ * Returns the active shares configured on a session. Available to the session owner and
+ * callers holding `fleet:sessions.manage` on the session's machine.
+ * @summary List session shares
+ */
+export const listSessionShares = async (
+  sessionId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listSessionSharesResponse> => {
+  const res = await (fetchFn ?? fetch)(getListSessionSharesUrl(sessionId), {
+    ...options,
+    method: "GET",
+  });
+  const data: listSessionSharesResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listSessionSharesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listSessionSharesResponse;
+};
+
+export type createSessionShareResponse201 = {
+  data: SessionShareResource;
+  status: 201;
+};
+
+export type createSessionShareResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createSessionShareResponseSuccess = createSessionShareResponse201 & {
+  headers: Headers;
+};
+export type createSessionShareResponseError = createSessionShareResponseDefault & {
+  headers: Headers;
+};
+
+export type createSessionShareResponse =
+  | createSessionShareResponseSuccess
+  | createSessionShareResponseError;
+
+export const getCreateSessionShareUrl = (sessionId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/sessions/${encodeURIComponent(String(sessionId))}/shares`;
+};
+
+/**
+ * Grants a project member or directory group `view` or `control` access to an open session,
+ * optionally until `expires_at`. Creating a share for the same grantee replaces its role and
+ * expiration. Available to the session owner and callers holding `fleet:sessions.manage`.
+ * @summary Share a session
+ */
+export const createSessionShare = async (
+  sessionId: string,
+  createSessionShareRequest: CreateSessionShareRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createSessionShareResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateSessionShareUrl(sessionId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createSessionShareRequest),
+  });
+  const data: createSessionShareResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createSessionShareResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createSessionShareResponse;
+};
+
+export type deleteSessionShareResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteSessionShareResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteSessionShareResponseSuccess = deleteSessionShareResponse204 & {
+  headers: Headers;
+};
+export type deleteSessionShareResponseError = deleteSessionShareResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteSessionShareResponse =
+  | deleteSessionShareResponseSuccess
+  | deleteSessionShareResponseError;
+
+export const getDeleteSessionShareUrl = (sessionId: string, shareId: string) => {
+  return `https://fleet.leaflow.cloud/api/v1/sessions/${encodeURIComponent(String(sessionId))}/shares/${encodeURIComponent(String(shareId))}`;
+};
+
+/**
+ * Removes a share from the session and detaches any participant whose effective access is no
+ * longer covered. Available to the session owner and callers holding `fleet:sessions.manage`.
+ * @summary Revoke a session share
+ */
+export const deleteSessionShare = async (
+  sessionId: string,
+  shareId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteSessionShareResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteSessionShareUrl(sessionId, shareId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteSessionShareResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteSessionShareResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteSessionShareResponse;
 };
 
 export type getSessionRtcConfigurationResponse200 = {

@@ -28,13 +28,15 @@
  */
 import * as zod from "zod";
 import { FileDiffResource } from "./fileDiffResource.zod.js";
+import { RemoteSessionResource } from "./remoteSessionResource.zod.js";
 
 export const PresentationResource = zod
   .strictObject({
     type: zod
-      .enum(["file_diff"])
+      .enum(["file_diff", "remote_session"])
       .describe("Determines which of the remaining fields is populated."),
     fileDiff: zod.union([FileDiffResource, zod.null()]),
+    remoteSession: zod.union([RemoteSessionResource, zod.null()]).optional(),
   })
   .describe("Structured detail produced by a tool call, in addition to the one-line `detail`.");
 

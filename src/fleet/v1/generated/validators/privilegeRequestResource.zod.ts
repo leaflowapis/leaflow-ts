@@ -270,6 +270,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { NamedIdentity } from "./namedIdentity.zod.js";
 import { PrivilegeDecider } from "./privilegeDecider.zod.js";
 import { PrivilegeRequestState } from "./privilegeRequestState.zod.js";
 
@@ -280,6 +281,7 @@ export const privilegeRequestResourceReasonMax = 200;
 export const PrivilegeRequestResource = zod.strictObject({
   id: zod.uuid(),
   machine_id: zod.uuid(),
+  user: NamedIdentity.optional().describe("The project member whose account asked to become root"),
   session_id: zod
     .string()
     .max(privilegeRequestResourceSessionIdMax)

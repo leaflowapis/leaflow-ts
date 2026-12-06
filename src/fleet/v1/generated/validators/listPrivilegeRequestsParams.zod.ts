@@ -278,6 +278,7 @@ export const listPrivilegeRequestsParamsPageMax = 2147483647;
 export const listPrivilegeRequestsParamsPageSizeDefault = 50;
 export const listPrivilegeRequestsParamsPageSizeMax = 200;
 
+export const listPrivilegeRequestsParamsIncludeDelegatedDefault = true;
 export const ListPrivilegeRequestsParams = zod.strictObject({
   page: zod
     .int()
@@ -291,6 +292,8 @@ export const ListPrivilegeRequestsParams = zod.strictObject({
     .default(listPrivilegeRequestsParamsPageSizeDefault),
   state: PrivilegeRequestState.optional(),
   machine_id: zod.uuid().optional(),
+  user_id: zod.uuid().optional(),
+  include_delegated: zod.boolean().default(listPrivilegeRequestsParamsIncludeDelegatedDefault),
 });
 
 export type ListPrivilegeRequestsParams = zod.input<typeof ListPrivilegeRequestsParams>;

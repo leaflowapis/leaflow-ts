@@ -288,6 +288,7 @@ export const ListPrivilegeAutoApprovalsParams = zod.strictObject({
     .min(1)
     .max(listPrivilegeAutoApprovalsParamsPageSizeMax)
     .default(listPrivilegeAutoApprovalsParamsPageSizeDefault),
+  user_id: zod.uuid().optional(),
 });
 
 export type ListPrivilegeAutoApprovalsParams = zod.input<typeof ListPrivilegeAutoApprovalsParams>;

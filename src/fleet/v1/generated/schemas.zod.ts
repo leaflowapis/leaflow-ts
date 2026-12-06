@@ -281,6 +281,8 @@ import { CallToolRequest } from "./validators/callToolRequest.zod.js";
 
 import { ChangeSubscriptionRequest } from "./validators/changeSubscriptionRequest.zod.js";
 
+import { CreateAccountDelegationRequest } from "./validators/createAccountDelegationRequest.zod.js";
+
 import { CreateDashboardRequest } from "./validators/createDashboardRequest.zod.js";
 
 import { CreateDirectoryGroupMemberRequest } from "./validators/createDirectoryGroupMemberRequest.zod.js";
@@ -298,6 +300,8 @@ import { CreatePeerConnectionCandidatesRequest } from "./validators/createPeerCo
 import { CreatePeerConnectionRequest } from "./validators/createPeerConnectionRequest.zod.js";
 
 import { CreateSessionRequest } from "./validators/createSessionRequest.zod.js";
+
+import { CreateSessionShareRequest } from "./validators/createSessionShareRequest.zod.js";
 
 import { CreateSubscriptionRequest } from "./validators/createSubscriptionRequest.zod.js";
 
@@ -320,6 +324,8 @@ import { SetDashboardMachinesRequest } from "./validators/setDashboardMachinesRe
 import { SetMachineGroupMembersRequest } from "./validators/setMachineGroupMembersRequest.zod.js";
 
 import { SetMachineGroupsRequest } from "./validators/setMachineGroupsRequest.zod.js";
+
+import { UpdateAccountDelegationRequest } from "./validators/updateAccountDelegationRequest.zod.js";
 
 import { UpdateDashboardRequest } from "./validators/updateDashboardRequest.zod.js";
 
@@ -1414,35 +1420,53 @@ export const GetPrivilegeAutoApprovalParams = zod.strictObject({
   machineId: zod.uuid(),
 });
 
+export const GetPrivilegeAutoApprovalQueryParams = zod.strictObject({
+  user_id: zod
+    .uuid()
+    .optional()
+    .describe(
+      "Target project member; defaults to the caller. Reading another member's setting requires a matching `privilege.approve` delegation or machine-level privilege approval permission",
+    ),
+});
+
 /**
- * Has the caller's privilege requests on the machine decided without asking them, in
+ * Has the target member's privilege requests on the machine decided without asking them, in
  * `mode`, until `expires_at`, or until removed when `expires_at` is null, replacing any
  * earlier automatic approval. `automatic_review` is recommended; with `always_approve` any
- * program that runs as the account becomes root without anyone being asked. It applies to
- * the caller's own account only, which is created if the caller has none yet, and only
- * while they may become root on the machine. Fails with `INVALID_ARGUMENT` when
- * `expires_at` has passed.
- * @summary Decide the caller's privilege requests on a machine without asking
+ * program that runs as the account becomes root without anyone being asked. Defaults to
+ * the caller's own account (created if absent) and applies only while the account may become
+ * root on the machine. Acting on another member's account requires a `privilege.approve`
+ * delegation or machine-level `fleet:privilege.approve`, plus `fleet:machines.admin` on the
+ * machine. Fails with `INVALID_ARGUMENT` when `expires_at` has passed.
+ * @summary Decide a member's privilege requests on a machine without asking
  */
 export const UpdatePrivilegeAutoApprovalParams = zod.strictObject({
   machineId: zod.uuid(),
 });
 
+export const UpdatePrivilegeAutoApprovalQueryParams = zod.strictObject({
+  user_id: zod.uuid().optional().describe("Target project member; defaults to the caller"),
+});
+
 export const UpdatePrivilegeAutoApprovalBody = UpdatePrivilegeAutoApprovalRequest;
 
 /**
- * Removes it: the caller is asked about every later privilege request on the machine.
- * Removing one that does not exist succeeds.
- * @summary Remove the caller's automatic approval for a machine
+ * Removes it: the target member (or their authorized approvers) is asked about every later
+ * privilege request on the machine. Removing one that does not exist succeeds.
+ * @summary Remove a member's automatic approval for a machine
  */
 export const DeletePrivilegeAutoApprovalParams = zod.strictObject({
   machineId: zod.uuid(),
 });
 
+export const DeletePrivilegeAutoApprovalQueryParams = zod.strictObject({
+  user_id: zod.uuid().optional().describe("Target project member; defaults to the caller"),
+});
+
 /**
- * Returns the caller's automatic approvals on the machines of the current project that are
- * in effect, the most recently set first.
- * @summary List the caller's automatic approvals
+ * Returns the target member's automatic approvals on the machines of the current project that
+ * are in effect, the most recently set first. Defaults to the caller.
+ * @summary List automatic approvals
  */
 export const listPrivilegeAutoApprovalsQueryPageDefault = 1;
 export const listPrivilegeAutoApprovalsQueryPageMax = 2147483647;
@@ -1463,18 +1487,26 @@ export const ListPrivilegeAutoApprovalsQueryParams = zod.strictObject({
     .max(listPrivilegeAutoApprovalsQueryPageSizeMax)
     .default(listPrivilegeAutoApprovalsQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
+  user_id: zod
+    .uuid()
+    .optional()
+    .describe("Return only the automatic approvals of this project member; defaults to the caller"),
 });
 
 /**
- * Returns the caller's privilege requests on the project's machines, newest first. Requests
- * are kept for 30 days.
- * @summary List the caller's privilege requests
+ * Returns privilege requests on the project's machines for the caller's own account and, when
+ * `include_delegated` is true (default), requests the caller is authorized to decide via a
+ * `privilege.approve` delegation or machine-level `fleet:privilege.approve` (subject to
+ * `fleet:machines.admin` parity). Newest first; requests are kept for 30 days.
+ * @summary List privilege requests visible to the caller
  */
 export const listPrivilegeRequestsQueryPageDefault = 1;
 export const listPrivilegeRequestsQueryPageMax = 2147483647;
 
 export const listPrivilegeRequestsQueryPageSizeDefault = 50;
 export const listPrivilegeRequestsQueryPageSizeMax = 200;
+
+export const listPrivilegeRequestsQueryIncludeDelegatedDefault = true;
 
 export const ListPrivilegeRequestsQueryParams = zod.strictObject({
   page: zod
@@ -1494,6 +1526,13 @@ export const ListPrivilegeRequestsQueryParams = zod.strictObject({
     .optional()
     .describe("Return only the requests in this state"),
   machine_id: zod.uuid().optional().describe("Return only the requests on this machine"),
+  user_id: zod.uuid().optional().describe("Return only the requests for this project member"),
+  include_delegated: zod
+    .boolean()
+    .default(listPrivilegeRequestsQueryIncludeDelegatedDefault)
+    .describe(
+      "Include requests of other members the caller is authorized to approve; defaults to true",
+    ),
 });
 
 /**
@@ -1816,6 +1855,97 @@ export const DeleteDirectoryGroupMemberParams = zod.strictObject({
 });
 
 /**
+ * Returns project-scoped account delegations visible to the caller: delegations granted by
+ * the caller, delegations received by the caller directly or through a directory group, or
+ * all project delegations for callers holding `fleet:directory.manage`. Expired delegations
+ * are omitted by default unless `include_expired` is true.
+ * @summary List account delegations
+ */
+export const listAccountDelegationsQueryPageDefault = 1;
+export const listAccountDelegationsQueryPageMax = 2147483647;
+
+export const listAccountDelegationsQueryPageSizeDefault = 50;
+export const listAccountDelegationsQueryPageSizeMax = 200;
+
+export const listAccountDelegationsQueryIncludeExpiredDefault = false;
+
+export const ListAccountDelegationsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listAccountDelegationsQueryPageMax)
+    .default(listAccountDelegationsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listAccountDelegationsQueryPageSizeMax)
+    .default(listAccountDelegationsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+  direction: zod
+    .enum(["all", "granted", "received"])
+    .optional()
+    .describe(
+      "Filter by relationship to the caller (`all`, `granted`, or `received`); defaults to `all`",
+    ),
+  principal_user_id: zod
+    .uuid()
+    .optional()
+    .describe("Return only delegations granted by this member"),
+  grantee_user_id: zod
+    .uuid()
+    .optional()
+    .describe("Return only delegations granted directly to this member"),
+  grantee_group_id: zod
+    .uuid()
+    .optional()
+    .describe("Return only delegations granted to this directory group"),
+  machine_id: zod.uuid().optional().describe("Return only delegations scoped to this machine"),
+  include_expired: zod
+    .boolean()
+    .default(listAccountDelegationsQueryIncludeExpiredDefault)
+    .describe("Include expired delegations; defaults to false"),
+});
+
+/**
+ * Delegates selected session or privilege-approval capabilities on the caller's own account
+ * in the current project (optionally limited to a single machine) to another active project
+ * member or directory group. Provide exactly one of `grantee_user_id` or `grantee_group_id`.
+ * Explicit IAM deny rules on the grantee always take precedence over delegations.
+ * @summary Create an account delegation
+ */
+export const CreateAccountDelegationBody = CreateAccountDelegationRequest;
+
+/**
+ * Returns a single account delegation visible to the caller.
+ * @summary Get an account delegation
+ */
+export const GetAccountDelegationParams = zod.strictObject({
+  delegationId: zod.uuid(),
+});
+
+/**
+ * Updates the capabilities or expiration time of a delegation granted by the caller.
+ * Participants whose effective rights are no longer covered are ended immediately.
+ * @summary Update an account delegation
+ */
+export const UpdateAccountDelegationParams = zod.strictObject({
+  delegationId: zod.uuid(),
+});
+
+export const UpdateAccountDelegationBody = UpdateAccountDelegationRequest;
+
+/**
+ * Deletes an account delegation granted by the caller (or any project delegation when the
+ * caller holds `fleet:directory.manage`). Deleting one that does not exist succeeds. Active
+ * participants relying on the revoked delegation are detached immediately.
+ * @summary Revoke an account delegation
+ */
+export const DeleteAccountDelegationParams = zod.strictObject({
+  delegationId: zod.uuid(),
+});
+
+/**
  * Returns the sessions of the current project's machines, newest first. Closed sessions are
  * omitted unless `include_closed` is true.
  * @summary List sessions
@@ -1950,6 +2080,61 @@ export const TerminateSessionParams = zod.strictObject({
     .min(1)
     .max(terminateSessionPathSessionIdMax)
     .regex(terminateSessionPathSessionIdRegExp),
+});
+
+/**
+ * Returns the active shares configured on a session. Available to the session owner and
+ * callers holding `fleet:sessions.manage` on the session's machine.
+ * @summary List session shares
+ */
+export const listSessionSharesPathSessionIdMax = 40;
+
+export const listSessionSharesPathSessionIdRegExp = new RegExp("^[a-z0-9-]+$");
+
+export const ListSessionSharesParams = zod.strictObject({
+  sessionId: zod
+    .string()
+    .min(1)
+    .max(listSessionSharesPathSessionIdMax)
+    .regex(listSessionSharesPathSessionIdRegExp),
+});
+
+/**
+ * Grants a project member or directory group `view` or `control` access to an open session,
+ * optionally until `expires_at`. Creating a share for the same grantee replaces its role and
+ * expiration. Available to the session owner and callers holding `fleet:sessions.manage`.
+ * @summary Share a session
+ */
+export const createSessionSharePathSessionIdMax = 40;
+
+export const createSessionSharePathSessionIdRegExp = new RegExp("^[a-z0-9-]+$");
+
+export const CreateSessionShareParams = zod.strictObject({
+  sessionId: zod
+    .string()
+    .min(1)
+    .max(createSessionSharePathSessionIdMax)
+    .regex(createSessionSharePathSessionIdRegExp),
+});
+
+export const CreateSessionShareBody = CreateSessionShareRequest;
+
+/**
+ * Removes a share from the session and detaches any participant whose effective access is no
+ * longer covered. Available to the session owner and callers holding `fleet:sessions.manage`.
+ * @summary Revoke a session share
+ */
+export const deleteSessionSharePathSessionIdMax = 40;
+
+export const deleteSessionSharePathSessionIdRegExp = new RegExp("^[a-z0-9-]+$");
+
+export const DeleteSessionShareParams = zod.strictObject({
+  sessionId: zod
+    .string()
+    .min(1)
+    .max(deleteSessionSharePathSessionIdMax)
+    .regex(deleteSessionSharePathSessionIdRegExp),
+  shareId: zod.uuid(),
 });
 
 /**

@@ -1704,6 +1704,7 @@ export type PresentationResourceType =
 
 export const PresentationResourceType = {
   file_diff: "file_diff",
+  remote_session: "remote_session",
 } as const;
 
 export type FileDiffResourceStatus =
@@ -1735,12 +1736,23 @@ export interface FileDiffResource {
 }
 
 /**
+ * A remote host session associated with a tool call, allowing authorized readers to open or take over it.
+ */
+export interface RemoteSessionResource {
+  /** Identifier of the remote host running the session. */
+  hostId: string;
+  /** Identifier of the remote session. */
+  sessionId: string;
+}
+
+/**
  * Structured detail produced by a tool call, in addition to the one-line `detail`.
  */
 export interface PresentationResource {
   /** Determines which of the remaining fields is populated. */
   type: PresentationResourceType;
   fileDiff: FileDiffResource | null;
+  remoteSession?: RemoteSessionResource | null;
 }
 
 /**

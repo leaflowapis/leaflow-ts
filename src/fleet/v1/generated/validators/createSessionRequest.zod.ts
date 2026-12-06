@@ -274,6 +274,12 @@ import { DesktopOptions } from "./desktopOptions.zod.js";
 
 export const CreateSessionRequest = zod.strictObject({
   machine_id: zod.uuid(),
+  user_id: zod
+    .uuid()
+    .optional()
+    .describe(
+      "Optional project member whose account the session runs as; defaults to the caller.\nOpening a session for another member requires a matching `session.open` delegation or\n`fleet:machines.login_as` on the machine, and the target member must hold\n`fleet:machines.login`. When the target holds `fleet:machines.admin`, the caller must\nalso hold `fleet:machines.admin`.",
+    ),
   desktop: DesktopOptions.optional(),
 });
 

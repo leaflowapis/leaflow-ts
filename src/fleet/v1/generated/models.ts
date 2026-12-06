@@ -969,6 +969,18 @@ export interface DesktopState {
   display: string;
 }
 
+/**
+ * Effective access level of a caller to a session (`owner`, `control`, `view`, or `none`).
+ */
+export type SessionAccessLevel = (typeof SessionAccessLevel)[keyof typeof SessionAccessLevel];
+
+export const SessionAccessLevel = {
+  none: "none",
+  view: "view",
+  control: "control",
+  owner: "owner",
+} as const;
+
 export interface SessionResource {
   id: string;
   machine_id: string;
@@ -995,6 +1007,137 @@ export interface SessionResource {
   created_at: string;
   /** @nullable */
   closed_at: string | null;
+  /** Effective access level of the authenticated caller to this session */
+  caller_access?: SessionAccessLevel;
+}
+
+/**
+ * Compact reference to a project directory POSIX group.
+ */
+export interface DirectoryGroupSummary {
+  id: string;
+  name: string;
+  gid: number;
+}
+
+/**
+ * Access level granted by a session share (`view` for read-only, `control` for interactive).
+ */
+export type SessionShareRole = (typeof SessionShareRole)[keyof typeof SessionShareRole];
+
+export const SessionShareRole = {
+  view: "view",
+  control: "control",
+} as const;
+
+export interface SessionShareResource {
+  id: string;
+  session_id: string;
+  grantee_user: NamedIdentity | null;
+  grantee_group: DirectoryGroupSummary | null;
+  role: SessionShareRole;
+  created_by: NamedIdentity;
+  /** @nullable */
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SessionShareList {
+  items: SessionShareResource[];
+}
+
+export interface CreateSessionShareRequest {
+  /** Project member to share the session with; mutually exclusive with `grantee_group_id` */
+  grantee_user_id?: string;
+  /** Project directory group to share the session with; mutually exclusive with `grantee_user_id` */
+  grantee_group_id?: string;
+  role: SessionShareRole;
+  /**
+   * Optional expiration timestamp (UTC); null or omitted means until session close or revocation
+   * @nullable
+   */
+  expires_at?: string | null;
+}
+
+/**
+ * Capability delegated from one project member's account to another member or directory group.
+ */
+export type AccountDelegationCapability =
+  (typeof AccountDelegationCapability)[keyof typeof AccountDelegationCapability];
+
+export const AccountDelegationCapability = {
+  sessionview: "session.view",
+  sessioncontrol: "session.control",
+  sessionopen: "session.open",
+  privilegeapprove: "privilege.approve",
+} as const;
+
+export type AccountDelegationDirection =
+  (typeof AccountDelegationDirection)[keyof typeof AccountDelegationDirection];
+
+export const AccountDelegationDirection = {
+  all: "all",
+  granted: "granted",
+  received: "received",
+} as const;
+
+export interface AccountDelegationResource {
+  id: string;
+  principal: NamedIdentity;
+  grantee_user: NamedIdentity | null;
+  grantee_group: DirectoryGroupSummary | null;
+  /**
+   * Optional machine scope; null applies to every machine in the project
+   * @nullable
+   */
+  machine_id: string | null;
+  /** @minItems 1 */
+  capabilities: AccountDelegationCapability[];
+  created_by: NamedIdentity;
+  /** @nullable */
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AccountDelegationList {
+  items: AccountDelegationResource[];
+  /** @minimum 0 */
+  total_count: number;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  page_size: number;
+}
+
+export interface CreateAccountDelegationRequest {
+  /** Target project member; mutually exclusive with `grantee_group_id` */
+  grantee_user_id?: string;
+  /** Target project directory group; mutually exclusive with `grantee_user_id` */
+  grantee_group_id?: string;
+  /**
+   * Optional machine scope; null or omitted applies to all machines in the project
+   * @nullable
+   */
+  machine_id?: string | null;
+  /** @minItems 1 */
+  capabilities: AccountDelegationCapability[];
+  /**
+   * Optional expiration timestamp (UTC); null or omitted means until revoked
+   * @nullable
+   */
+  expires_at?: string | null;
+}
+
+export interface UpdateAccountDelegationRequest {
+  /** @minItems 1 */
+  capabilities?: AccountDelegationCapability[];
+  /**
+   * Optional new expiration timestamp (UTC); pass null to clear expiration
+   * @nullable
+   */
+  expires_at?: string | null;
 }
 
 export interface SessionList {
@@ -1035,6 +1178,14 @@ export interface DesktopOptions {
 
 export interface CreateSessionRequest {
   machine_id: string;
+  /**
+   * Optional project member whose account the session runs as; defaults to the caller.
+   * Opening a session for another member requires a matching `session.open` delegation or
+   * `fleet:machines.login_as` on the machine, and the target member must hold
+   * `fleet:machines.login`. When the target holds `fleet:machines.admin`, the caller must
+   * also hold `fleet:machines.admin`.
+   */
+  user_id?: string;
   desktop?: DesktopOptions;
 }
 
@@ -1633,6 +1784,8 @@ export interface UpdatePrivilegeAutoApprovalRequest {
 export interface PrivilegeAutoApprovalResource {
   id: string;
   machine_id: string;
+  /** The project member this automatic approval applies to */
+  user?: NamedIdentity;
   mode: PrivilegeAutoApprovalMode;
   /**
    * When the automatic approval ends; null for one that lasts until removed
@@ -1694,6 +1847,8 @@ export const PrivilegeRequestState = {
 export interface PrivilegeRequestResource {
   id: string;
   machine_id: string;
+  /** The project member whose account asked to become root */
+  user?: NamedIdentity;
   /**
    * The session the asking program runs in; null when it runs in none, such as after an
    * SSH login
@@ -2874,6 +3029,27 @@ export const ListToolsSource = {
   mcp: "mcp",
 } as const;
 
+export type GetPrivilegeAutoApprovalParams = {
+  /**
+   * Target project member; defaults to the caller. Reading another member's setting requires a matching `privilege.approve` delegation or machine-level privilege approval permission
+   */
+  user_id?: string;
+};
+
+export type UpdatePrivilegeAutoApprovalParams = {
+  /**
+   * Target project member; defaults to the caller
+   */
+  user_id?: string;
+};
+
+export type DeletePrivilegeAutoApprovalParams = {
+  /**
+   * Target project member; defaults to the caller
+   */
+  user_id?: string;
+};
+
 export type ListPrivilegeAutoApprovalsParams = {
   /**
    * 1-based page number. Defaults to 1.
@@ -2887,6 +3063,10 @@ export type ListPrivilegeAutoApprovalsParams = {
    * @maximum 200
    */
   page_size?: number;
+  /**
+   * Return only the automatic approvals of this project member; defaults to the caller
+   */
+  user_id?: string;
 };
 
 export type ListPrivilegeRequestsParams = {
@@ -2910,6 +3090,14 @@ export type ListPrivilegeRequestsParams = {
    * Return only the requests on this machine
    */
   machine_id?: string;
+  /**
+   * Return only the requests for this project member
+   */
+  user_id?: string;
+  /**
+   * Include requests of other members the caller is authorized to approve; defaults to true
+   */
+  include_delegated?: boolean;
 };
 
 export type FindEnrollmentByPairingCodeParams = {
@@ -2988,6 +3176,45 @@ export type ListDirectoryGroupMembersParams = {
    * @maximum 200
    */
   page_size?: number;
+};
+
+export type ListAccountDelegationsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+  /**
+   * Filter by relationship to the caller (`all`, `granted`, or `received`); defaults to `all`
+   */
+  direction?: AccountDelegationDirection;
+  /**
+   * Return only delegations granted by this member
+   */
+  principal_user_id?: string;
+  /**
+   * Return only delegations granted directly to this member
+   */
+  grantee_user_id?: string;
+  /**
+   * Return only delegations granted to this directory group
+   */
+  grantee_group_id?: string;
+  /**
+   * Return only delegations scoped to this machine
+   */
+  machine_id?: string;
+  /**
+   * Include expired delegations; defaults to false
+   */
+  include_expired?: boolean;
 };
 
 export type ListSessionsParams = {

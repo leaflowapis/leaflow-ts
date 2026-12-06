@@ -272,6 +272,7 @@
 import * as zod from "zod";
 import { DesktopState } from "./desktopState.zod.js";
 import { NamedIdentity } from "./namedIdentity.zod.js";
+import { SessionAccessLevel } from "./sessionAccessLevel.zod.js";
 import { SessionCloseReason } from "./sessionCloseReason.zod.js";
 import { SessionState } from "./sessionState.zod.js";
 
@@ -302,6 +303,9 @@ export const SessionResource = zod.strictObject({
     .describe("Null until the session is closed"),
   created_at: zod.iso.datetime({ offset: true }),
   closed_at: zod.iso.datetime({ offset: true }).nullable(),
+  caller_access: SessionAccessLevel.optional().describe(
+    "Effective access level of the authenticated caller to this session",
+  ),
 });
 
 export type SessionResource = zod.input<typeof SessionResource>;

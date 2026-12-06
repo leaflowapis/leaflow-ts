@@ -270,11 +270,13 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { NamedIdentity } from "./namedIdentity.zod.js";
 import { PrivilegeAutoApprovalMode } from "./privilegeAutoApprovalMode.zod.js";
 
 export const PrivilegeAutoApprovalResource = zod.strictObject({
   id: zod.uuid(),
   machine_id: zod.uuid(),
+  user: NamedIdentity.optional().describe("The project member this automatic approval applies to"),
   mode: PrivilegeAutoApprovalMode,
   expires_at: zod.iso
     .datetime({ offset: true })
