@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -46,7 +46,7 @@ export const ObservationMapBucket = zod
     region_code: zod
       .string()
       .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`), or empty string when unknown."),
-    carrier_code: zod.string(),
+    asn: zod.int().nullable().describe("Routing ASN at observation time, or null when unknown."),
     node_count: zod.int(),
     sample_count: zod.int(),
     success_rate: zod
@@ -66,7 +66,7 @@ export const ObservationMapBucket = zod
     max_ms: zod.number().nullable(),
   })
   .describe(
-    "Historical aggregate keyed by country, subdivision, and carrier for instant client-side map slicing.",
+    "Historical aggregate keyed by country, subdivision, and ASN for instant client-side map slicing.",
   );
 
 export type ObservationMapBucket = zod.input<typeof ObservationMapBucket>;

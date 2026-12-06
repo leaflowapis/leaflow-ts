@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -35,9 +35,9 @@
 import * as zod from "zod";
 
 export const SelectionStrategy = zod
-  .enum(["auto", "per_region_carrier", "global_balanced", "per_country", "all_private"])
+  .enum(["auto", "per_region_asn", "global_balanced", "per_country", "all_private"])
   .describe(
-    "Controls stratified node selection and capping:\n- `auto` (default): `all_private` when only `project` scope is requested; otherwise\n  `per_region_carrier` for single-country/subdivision scopes and `global_balanced` for\n  global or multi-continent scopes (preserving project private nodes first).\n- `per_region_carrier`: one optimal representative per `(country, region, carrier)` bucket.\n- `global_balanced`: continent-balanced country representatives (1-2 per country) up to `max_nodes`.\n- `per_country`: one representative per `(country, primary_carrier)` bucket up to `max_nodes`.\n- `all_private`: include all matching project private nodes without geographic deduplication.",
+    "Controls stratified node selection and capping:\n- `auto` (default): `all_private` when only `project` scope is requested; otherwise\n  `per_region_asn` for single-country/subdivision scopes and `global_balanced` for\n  global or multi-continent scopes (preserving project private nodes first).\n- `per_region_asn`: one optimal representative per `(country, region, ASN)` bucket.\n- `global_balanced`: continent-balanced country representatives (1-2 per country) up to `max_nodes`.\n- `per_country`: one representative per `country` bucket up to `max_nodes`.\n- `all_private`: include all matching project private nodes without geographic deduplication.",
   );
 
 export type SelectionStrategy = zod.input<typeof SelectionStrategy>;

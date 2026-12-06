@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,7 +22,7 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
@@ -43,7 +43,7 @@ import { UpdateAccountNodeRequest } from "./validators/updateAccountNodeRequest.
 
 /**
  * Returns cursor-paged public (`official` and `contributed`) probe nodes with automatically
- * detected geographic location, network carrier, and sponsor metadata.
+ * detected geographic location, routing ASN, and sponsor metadata.
  * @summary List public probe nodes
  */
 export const listNodesQueryContinentCodeMin = 2;
@@ -55,7 +55,7 @@ export const listNodesQueryCountryCodeMax = 2;
 export const listNodesQueryRegionCodeMin = 2;
 export const listNodesQueryRegionCodeMax = 16;
 
-export const listNodesQueryCarrierCodeMax = 64;
+export const listNodesQueryAsnMax = 4294967295;
 
 export const listNodesQueryCursorMax = 1024;
 
@@ -79,11 +79,7 @@ export const ListNodesQueryParams = zod.strictObject({
     .max(listNodesQueryRegionCodeMax)
     .optional()
     .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`)."),
-  carrier_code: zod.string().min(1).max(listNodesQueryCarrierCodeMax).optional(),
-  network_type: zod
-    .enum(["eyeball", "datacenter", "education"])
-    .optional()
-    .describe("Filter nodes by automatically detected network classification."),
+  asn: zod.int().min(1).max(listNodesQueryAsnMax).optional(),
   probe_type: zod
     .enum([
       "ping",
@@ -116,27 +112,12 @@ export const ListNodesQueryParams = zod.strictObject({
 
 /**
  * Returns a compact list of public nodes with automatically detected coordinates, ISO 3166-2
- * subdivision codes, and carrier codes optimized for rendering global and regional probe
- * maps with instant client-side carrier slicing.
+ * subdivision codes, and ASNs optimized for rendering global and regional probe
+ * maps with instant client-side ASN slicing.
  * @summary Get compact geographic snapshot of public probe nodes
  */
 export const ListGeoNodesQueryParams = zod.strictObject({
   schedulable_only: zod.boolean().optional(),
-});
-
-/**
- * Returns recognized network carriers and their active public node counts.
- * @summary List network carriers
- */
-export const listCarriersQueryCountryCodeMin = 2;
-export const listCarriersQueryCountryCodeMax = 2;
-
-export const ListCarriersQueryParams = zod.strictObject({
-  country_code: zod
-    .string()
-    .min(listCarriersQueryCountryCodeMin)
-    .max(listCarriersQueryCountryCodeMax)
-    .optional(),
 });
 
 /**
@@ -266,7 +247,7 @@ export const ListAccountNodesQueryParams = zod.strictObject({
 });
 
 /**
- * Returns metadata, automatically detected egress IP/ISP/location details, active taints,
+ * Returns metadata, automatically detected egress IP, ASN, and location, active taints,
  * and live connection status for a contributed node owned by the caller.
  * @summary Get a contributed node owned by the caller
  */
@@ -283,7 +264,7 @@ export const GetAccountNodeParams = zod.strictObject({
 
 /**
  * Updates the display name or optional sponsor attribution of a contributed node.
- * Geographic location, ASN, ISP, and network carriers are automatically detected from the
+ * Geographic location and ASN are automatically detected from the
  * agent's live egress IP and cannot be edited manually.
  * @summary Update contributed node display metadata
  */

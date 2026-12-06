@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,7 +22,7 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
@@ -30,9 +30,9 @@
 import * as zod from "zod";
 
 export const SelectionStrategy = zod
-  .enum(["auto", "per_region_carrier", "global_balanced", "per_country", "all_private"])
+  .enum(["auto", "per_region_asn", "global_balanced", "per_country", "all_private"])
   .describe(
-    "Controls stratified node selection and capping:\n- `auto` (default): `all_private` when only `project` scope is requested; otherwise\n  `per_region_carrier` for single-country/subdivision scopes and `global_balanced` for\n  global or multi-continent scopes (preserving project private nodes first).\n- `per_region_carrier`: one optimal representative per `(country, region, carrier)` bucket.\n- `global_balanced`: continent-balanced country representatives (1-2 per country) up to `max_nodes`.\n- `per_country`: one representative per `(country, primary_carrier)` bucket up to `max_nodes`.\n- `all_private`: include all matching project private nodes without geographic deduplication.",
+    "Controls stratified node selection and capping:\n- `auto` (default): `all_private` when only `project` scope is requested; otherwise\n  `per_region_asn` for single-country/subdivision scopes and `global_balanced` for\n  global or multi-continent scopes (preserving project private nodes first).\n- `per_region_asn`: one optimal representative per `(country, region, ASN)` bucket.\n- `global_balanced`: continent-balanced country representatives (1-2 per country) up to `max_nodes`.\n- `per_country`: one representative per `country` bucket up to `max_nodes`.\n- `all_private`: include all matching project private nodes without geographic deduplication.",
   );
 
 export type SelectionStrategy = zod.input<typeof SelectionStrategy>;

@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,13 +22,12 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { NetworkType } from "./networkType.zod.js";
 import { PublicNodeScope } from "./publicNodeScope.zod.js";
 
 export const PublicGeoNodeResource = zod
@@ -47,15 +46,6 @@ export const PublicGeoNodeResource = zod
     latitude: zod.number().nullable(),
     longitude: zod.number().nullable(),
     asn: zod.int().nullable(),
-    isp_name: zod.string().nullable(),
-    network_type: NetworkType,
-    primary_carrier_code: zod
-      .string()
-      .nullable()
-      .describe(
-        "Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.",
-      ),
-    carrier_codes: zod.array(zod.string()),
     sponsor_name: zod.string().nullable(),
     sponsor_url: zod.string().nullable(),
     supports_ipv4: zod.boolean(),
@@ -64,7 +54,7 @@ export const PublicGeoNodeResource = zod
     schedulable: zod.boolean(),
   })
   .describe(
-    "Compact automatically detected public node geography and carrier descriptor for map visualization.",
+    "Compact automatically detected public node geography and routing ASN for map visualization.",
   );
 
 export type PublicGeoNodeResource = zod.input<typeof PublicGeoNodeResource>;

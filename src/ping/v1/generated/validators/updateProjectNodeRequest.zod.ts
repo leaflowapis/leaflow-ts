@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -50,7 +50,7 @@ export const UpdateProjectNodeRequest = zod
     allow_private_targets: zod.boolean().optional(),
   })
   .describe(
-    "Editable display and policy fields for a project private node. Location, ASN, ISP, and carriers are automatically detected and read-only.",
+    "Editable display and policy fields for a project private node. Location and ASN are automatically detected and read-only.",
   );
 
 export type UpdateProjectNodeRequest = zod.input<typeof UpdateProjectNodeRequest>;

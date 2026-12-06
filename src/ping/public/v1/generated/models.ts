@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,7 +22,7 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
@@ -187,7 +187,7 @@ export const HttpMethod = {
  * Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).
  * Defaults to `fast` when omitted:
  * - `fast`: fan out to all selected nodes concurrently.
- * - `slow`: stagger node fan-out in small batches across regions/carriers to avoid triggering target WAF or rate limits.
+ * - `slow`: stagger node fan-out in small batches across regions/ASNs to avoid triggering target WAF or rate limits.
  */
 export type HttpPacing = (typeof HttpPacing)[keyof typeof HttpPacing];
 
@@ -293,32 +293,6 @@ export interface ProbeOptions {
   cidr_gateway?: CidrGateway;
 }
 
-export interface CarrierBrief {
-  id: string;
-  code: string;
-  display_name: string;
-  short_name: string;
-  is_primary: boolean;
-}
-
-export interface CarrierResource {
-  id: string;
-  code: string;
-  /** @nullable */
-  country_code: string | null;
-  display_name: string;
-  short_name: string;
-  sort_order: number;
-  /** @minimum 0 */
-  node_count: number;
-  /** @minimum 0 */
-  schedulable_node_count: number;
-}
-
-export interface CarrierListResponse {
-  items: CarrierResource[];
-}
-
 export interface NodeSponsor {
   name: string;
   /** @nullable */
@@ -349,17 +323,6 @@ export interface NodeLocation {
 }
 
 /**
- * Automatically derived network access classification (`eyeball`, `datacenter`, or `education`).
- */
-export type NetworkType = (typeof NetworkType)[keyof typeof NetworkType];
-
-export const NetworkType = {
-  eyeball: "eyeball",
-  datacenter: "datacenter",
-  education: "education",
-} as const;
-
-/**
  * Server-detected caller geographic hint used for default map scope selection and local country highlighting.
  */
 export interface ViewerContext {
@@ -370,27 +333,18 @@ export interface ViewerContext {
 }
 
 /**
- * Automatically detected ASN, ISP, network type, and carrier classification derived from the node's live egress IP. Read-only.
+ * Automatically detected routing ASN derived from the node's live egress IP. Read-only.
  */
 export interface NodeNetworkSummary {
   /** @nullable */
   asn: number | null;
-  /** @nullable */
-  isp_name: string | null;
-  network_type: NetworkType;
-  /**
-   * Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.
-   * @nullable
-   */
-  primary_carrier_code: string | null;
-  carriers: CarrierBrief[];
   supports_ipv4: boolean;
   supports_ipv6: boolean;
   supports_http3: boolean;
 }
 
 /**
- * Automatically detected egress IP, ASN, ISP, network type, and carrier metadata visible to the node owner. Read-only.
+ * Automatically detected egress IP and ASN visible to the node owner. Read-only.
  */
 export interface OwnedNodeNetwork {
   /** @nullable */
@@ -399,15 +353,6 @@ export interface OwnedNodeNetwork {
   egress_ipv6: string | null;
   /** @nullable */
   asn: number | null;
-  /** @nullable */
-  isp_name: string | null;
-  network_type: NetworkType;
-  /**
-   * Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.
-   * @nullable
-   */
-  primary_carrier_code: string | null;
-  carriers: CarrierBrief[];
   supports_ipv4: boolean;
   supports_ipv6: boolean;
   supports_http3: boolean;
@@ -867,18 +812,18 @@ export const PublicNodeScope = {
 
 /**
  * Controls how candidate public nodes are stratified and capped:
- * - `auto` (default): `per_region_carrier` for single-country/subdivision filters (such as
- *   China provinces x carriers) and `global_balanced` for global or multi-continent probes.
- * - `per_region_carrier`: one optimal representative per `(country, region, carrier)` bucket.
+ * - `auto` (default): `per_region_asn` for single-country/subdivision filters (such as
+ *   China provinces and ASNs) and `global_balanced` for global or multi-continent probes.
+ * - `per_region_asn`: one optimal representative per `(country, region, ASN)` bucket.
  * - `global_balanced`: continent-balanced country representatives (1-2 per country) up to `max_nodes`.
- * - `per_country`: one representative per `(country, primary_carrier)` bucket up to `max_nodes`.
+ * - `per_country`: one representative per `country` bucket up to `max_nodes`.
  */
 export type PublicSelectionStrategy =
   (typeof PublicSelectionStrategy)[keyof typeof PublicSelectionStrategy];
 
 export const PublicSelectionStrategy = {
   auto: "auto",
-  per_region_carrier: "per_region_carrier",
+  per_region_asn: "per_region_asn",
   global_balanced: "global_balanced",
   per_country: "per_country",
 } as const;
@@ -900,7 +845,7 @@ export interface PublicNodeListResponse {
 }
 
 /**
- * Compact automatically detected public node geography and carrier descriptor for map visualization.
+ * Compact automatically detected public node geography and routing ASN for map visualization.
  */
 export interface PublicGeoNodeResource {
   id: string;
@@ -925,15 +870,6 @@ export interface PublicGeoNodeResource {
   longitude: number | null;
   /** @nullable */
   asn: number | null;
-  /** @nullable */
-  isp_name: string | null;
-  network_type: NetworkType;
-  /**
-   * Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.
-   * @nullable
-   */
-  primary_carrier_code: string | null;
-  carrier_codes: string[];
   /** @nullable */
   sponsor_name: string | null;
   /** @nullable */
@@ -999,10 +935,10 @@ export interface PublicNodeSelector {
   excluded_countries?: string[];
   /**
    * @maxItems 32
-   * @items.minLength 1
-   * @items.maxLength 64
+   * @items.minimum 1
+   * @items.maximum 4294967295
    */
-  carrier_codes?: string[];
+  asns?: number[];
   selection_strategy?: PublicSelectionStrategy;
   /**
    * Optional node cap clamped by probe type and platform policy limits.
@@ -1176,7 +1112,7 @@ export interface AccountNodeListResponse {
 }
 
 /**
- * Editable display and sponsor attribution fields. Location, ASN, ISP, and carriers are automatically detected and read-only.
+ * Editable display and sponsor attribution fields. Location and ASN are automatically detected and read-only.
  */
 export interface UpdateAccountNodeRequest {
   /**
@@ -1281,18 +1217,18 @@ export const MonitorProbeType = {
 /**
  * Controls stratified node selection and capping:
  * - `auto` (default): `all_private` when only `project` scope is requested; otherwise
- *   `per_region_carrier` for single-country/subdivision scopes and `global_balanced` for
+ *   `per_region_asn` for single-country/subdivision scopes and `global_balanced` for
  *   global or multi-continent scopes (preserving project private nodes first).
- * - `per_region_carrier`: one optimal representative per `(country, region, carrier)` bucket.
+ * - `per_region_asn`: one optimal representative per `(country, region, ASN)` bucket.
  * - `global_balanced`: continent-balanced country representatives (1-2 per country) up to `max_nodes`.
- * - `per_country`: one representative per `(country, primary_carrier)` bucket up to `max_nodes`.
+ * - `per_country`: one representative per `country` bucket up to `max_nodes`.
  * - `all_private`: include all matching project private nodes without geographic deduplication.
  */
 export type SelectionStrategy = (typeof SelectionStrategy)[keyof typeof SelectionStrategy];
 
 export const SelectionStrategy = {
   auto: "auto",
-  per_region_carrier: "per_region_carrier",
+  per_region_asn: "per_region_asn",
   global_balanced: "global_balanced",
   per_country: "per_country",
   all_private: "all_private",
@@ -1315,7 +1251,7 @@ export const ObservationGroupBy = {
   node: "node",
   region: "region",
   country: "country",
-  carrier: "carrier",
+  asn: "asn",
 } as const;
 
 export interface NodeSummaryResource {
@@ -1371,7 +1307,7 @@ export interface ProjectNodeResource {
 }
 
 /**
- * Editable display and policy fields for a project private node. Location, ASN, ISP, and carriers are automatically detected and read-only.
+ * Editable display and policy fields for a project private node. Location and ASN are automatically detected and read-only.
  */
 export interface UpdateProjectNodeRequest {
   /**
@@ -1389,7 +1325,7 @@ export interface UpdateProjectNodeRequest {
 }
 
 /**
- * Compact automatically detected node geography and carrier descriptor for map visualization.
+ * Compact automatically detected node geography and routing ASN for map visualization.
  */
 export interface GeoNodeResource {
   id: string;
@@ -1415,15 +1351,6 @@ export interface GeoNodeResource {
   longitude: number | null;
   /** @nullable */
   asn: number | null;
-  /** @nullable */
-  isp_name: string | null;
-  network_type: NetworkType;
-  /**
-   * Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.
-   * @nullable
-   */
-  primary_carrier_code: string | null;
-  carrier_codes: string[];
   capabilities: ProbeType[];
   supports_ipv4: boolean;
   supports_ipv6: boolean;
@@ -1546,10 +1473,10 @@ export interface NodeSelector {
   excluded_countries?: string[];
   /**
    * @maxItems 32
-   * @items.minLength 1
-   * @items.maxLength 64
+   * @items.minimum 1
+   * @items.maximum 4294967295
    */
-  carrier_codes?: string[];
+  asns?: number[];
   selection_strategy?: SelectionStrategy;
   /**
    * Optional node cap clamped by probe type and plan limits.
@@ -1706,11 +1633,6 @@ export interface ProbeRunNodeSnapshot {
   longitude: number | null;
   /** @nullable */
   asn: number | null;
-  /** @nullable */
-  isp_name: string | null;
-  /** @nullable */
-  primary_carrier_code: string | null;
-  carrier_codes: string[];
 }
 
 export type ProbeRunResourceNodes = { [key: string]: ProbeRunNodeSnapshot };
@@ -1791,13 +1713,17 @@ export interface ObservationTimeseriesResponse {
 }
 
 /**
- * Historical aggregate keyed by country, subdivision, and carrier for instant client-side map slicing.
+ * Historical aggregate keyed by country, subdivision, and ASN for instant client-side map slicing.
  */
 export interface ObservationMapBucket {
   country_code: string;
   /** ISO 3166-2 subdivision code (e.g. `CN-GD`), or empty string when unknown. */
   region_code: string;
-  carrier_code: string;
+  /**
+   * Routing ASN at observation time, or null when unknown.
+   * @nullable
+   */
+  asn: number | null;
   node_count: number;
   sample_count: number;
   /**
@@ -1964,9 +1890,7 @@ export type CountryCodeQueryParameter = string;
  */
 export type RegionCodeQueryParameter = string;
 
-export type CarrierCodeQueryParameter = string;
-
-export type NetworkTypeQueryParameter = NetworkType;
+export type ASNQueryParameter = number;
 
 export type ProbeTypeQueryParameter = ProbeType;
 
@@ -2008,14 +1932,10 @@ export type ListNodesParams = {
    */
   region_code?: RegionCodeQueryParameter;
   /**
-   * @minLength 1
-   * @maxLength 64
+   * @minimum 1
+   * @maximum 4294967295
    */
-  carrier_code?: CarrierCodeQueryParameter;
-  /**
-   * Automatically derived network access classification (`eyeball`, `datacenter`, or `education`).
-   */
-  network_type?: NetworkTypeQueryParameter;
+  asn?: ASNQueryParameter;
   /**
    * Supported network probe protocol or diagnostic type.
    */
@@ -2038,14 +1958,6 @@ export type ListNodesParams = {
 
 export type ListGeoNodesParams = {
   schedulable_only?: SchedulableOnlyQueryParameter;
-};
-
-export type ListCarriersParams = {
-  /**
-   * @minLength 2
-   * @maxLength 2
-   */
-  country_code?: CountryCodeQueryParameter;
 };
 
 export type CreateDispatchParams = {

@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,13 +22,12 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { NetworkType } from "./networkType.zod.js";
 import { NodeScope } from "./nodeScope.zod.js";
 import { ProbeType } from "./probeType.zod.js";
 
@@ -49,15 +48,6 @@ export const GeoNodeResource = zod
     latitude: zod.number().nullable(),
     longitude: zod.number().nullable(),
     asn: zod.int().nullable(),
-    isp_name: zod.string().nullable(),
-    network_type: NetworkType,
-    primary_carrier_code: zod
-      .string()
-      .nullable()
-      .describe(
-        "Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.",
-      ),
-    carrier_codes: zod.array(zod.string()),
     capabilities: zod.array(ProbeType),
     supports_ipv4: zod.boolean(),
     supports_ipv6: zod.boolean(),
@@ -65,9 +55,7 @@ export const GeoNodeResource = zod
     online: zod.boolean(),
     schedulable: zod.boolean(),
   })
-  .describe(
-    "Compact automatically detected node geography and carrier descriptor for map visualization.",
-  );
+  .describe("Compact automatically detected node geography and routing ASN for map visualization.");
 
 export type GeoNodeResource = zod.input<typeof GeoNodeResource>;
 export type GeoNodeResourceOutput = zod.output<typeof GeoNodeResource>;

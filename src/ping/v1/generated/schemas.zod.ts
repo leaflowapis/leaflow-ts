@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -73,7 +73,7 @@ export const listNodesQueryCountryCodeMax = 2;
 export const listNodesQueryRegionCodeMin = 2;
 export const listNodesQueryRegionCodeMax = 16;
 
-export const listNodesQueryCarrierCodeMax = 64;
+export const listNodesQueryAsnMax = 4294967295;
 
 export const listNodesQueryTagMax = 128;
 
@@ -105,7 +105,7 @@ export const ListNodesQueryParams = zod.strictObject({
     .max(listNodesQueryRegionCodeMax)
     .optional()
     .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`)."),
-  carrier_code: zod.string().min(1).max(listNodesQueryCarrierCodeMax).optional(),
+  asn: zod.int().min(1).max(listNodesQueryAsnMax).optional(),
   tag: zod
     .string()
     .min(1)
@@ -144,7 +144,7 @@ export const ListNodesQueryParams = zod.strictObject({
 
 /**
  * Returns a compact node catalog with automatically detected coordinates, subdivision codes,
- * carrier codes, and project tags optimized for global and regional probe maps.
+ * ASNs, and project tags optimized for global and regional probe maps.
  * @summary Get compact geographic snapshot of project and optional public nodes
  */
 export const listGeoNodesQueryScopesMax = 3;
@@ -160,7 +160,7 @@ export const ListGeoNodesQueryParams = zod.strictObject({
 });
 
 /**
- * Returns detailed metadata, automatically detected egress IP/ISP/location, capabilities,
+ * Returns detailed metadata, automatically detected egress IP, ASN, location, capabilities,
  * and live connection status for a private node belonging to the current project.
  * @summary Get a project private node
  */
@@ -177,7 +177,7 @@ export const GetNodeParams = zod.strictObject({
 
 /**
  * Updates the display name, custom project tags, or project-side `allow_private_targets`
- * policy of a private node. Geographic location, ASN, ISP, and carriers are automatically
+ * policy of a private node. Geographic location and ASN are automatically
  * detected from the agent's live egress IP and cannot be edited manually. Requires
  * `ping:node.write`.
  * @summary Update a project private node
@@ -209,21 +209,6 @@ export const DeleteNodeParams = zod.strictObject({
     .min(deleteNodePathNodeIdMin)
     .max(deleteNodePathNodeIdMax)
     .describe("Node ULID identifier."),
-});
-
-/**
- * Returns recognized network carriers for filter pickers and map carrier slicing.
- * @summary List network carriers
- */
-export const listCarriersQueryCountryCodeMin = 2;
-export const listCarriersQueryCountryCodeMax = 2;
-
-export const ListCarriersQueryParams = zod.strictObject({
-  country_code: zod
-    .string()
-    .min(listCarriersQueryCountryCodeMin)
-    .max(listCarriersQueryCountryCodeMax)
-    .optional(),
 });
 
 /**
@@ -511,7 +496,7 @@ export const queryObservationTimeseriesQueryCountryCodeMax = 2;
 export const queryObservationTimeseriesQueryRegionCodeMin = 2;
 export const queryObservationTimeseriesQueryRegionCodeMax = 16;
 
-export const queryObservationTimeseriesQueryCarrierCodeMax = 64;
+export const queryObservationTimeseriesQueryAsnMax = 4294967295;
 
 export const queryObservationTimeseriesQueryNodeIdsItemMin = 26;
 export const queryObservationTimeseriesQueryNodeIdsItemMax = 26;
@@ -568,7 +553,7 @@ export const QueryObservationTimeseriesQueryParams = zod.strictObject({
     .max(queryObservationTimeseriesQueryRegionCodeMax)
     .optional()
     .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`)."),
-  carrier_code: zod.string().min(1).max(queryObservationTimeseriesQueryCarrierCodeMax).optional(),
+  asn: zod.int().min(1).max(queryObservationTimeseriesQueryAsnMax).optional(),
   node_ids: zod
     .array(
       zod
@@ -584,9 +569,9 @@ export const QueryObservationTimeseriesQueryParams = zod.strictObject({
 
 /**
  * Aggregates retained samples over `[from, to)` grouped by `(country_code, region_code,
- * carrier_code)` so global and regional probe maps can slice historical latency and
- * availability by carrier without additional requests.
- * @summary Query regional and per-carrier aggregated observation map data
+ * asn)` so global and regional probe maps can slice historical latency and
+ * availability by ASN without additional requests.
+ * @summary Query regional and per-ASN aggregated observation map data
  */
 export const queryObservationMapQueryTargetMax = 2048;
 
@@ -637,7 +622,7 @@ export const QueryObservationMapQueryParams = zod.strictObject({
 
 /**
  * Returns ranked aggregates grouped by the selected dimension over `[from, to)`.
- * @summary Compare latency and availability across nodes, regions, countries, or carriers
+ * @summary Compare latency and availability across nodes, regions, countries, or ASNs
  */
 export const queryObservationBreakdownQueryTargetMax = 2048;
 
@@ -649,7 +634,7 @@ export const queryObservationBreakdownQueryCountryCodeMax = 2;
 export const queryObservationBreakdownQueryRegionCodeMin = 2;
 export const queryObservationBreakdownQueryRegionCodeMax = 16;
 
-export const queryObservationBreakdownQueryCarrierCodeMax = 64;
+export const queryObservationBreakdownQueryAsnMax = 4294967295;
 
 export const queryObservationBreakdownQueryLimitDefault = 50;
 export const queryObservationBreakdownQueryLimitMax = 200;
@@ -657,7 +642,7 @@ export const queryObservationBreakdownQueryLimitMax = 200;
 export const QueryObservationBreakdownQueryParams = zod.strictObject({
   from: zod.iso.datetime({ offset: true }).describe("Inclusive lower timestamp bound (RFC 3339)."),
   to: zod.iso.datetime({ offset: true }).describe("Exclusive upper timestamp bound (RFC 3339)."),
-  group_by: zod.enum(["node", "region", "country", "carrier"]).describe("Grouping dimension."),
+  group_by: zod.enum(["node", "region", "country", "asn"]).describe("Grouping dimension."),
   monitor_id: zod
     .uuid()
     .optional()
@@ -699,7 +684,7 @@ export const QueryObservationBreakdownQueryParams = zod.strictObject({
     .max(queryObservationBreakdownQueryRegionCodeMax)
     .optional()
     .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`)."),
-  carrier_code: zod.string().min(1).max(queryObservationBreakdownQueryCarrierCodeMax).optional(),
+  asn: zod.int().min(1).max(queryObservationBreakdownQueryAsnMax).optional(),
   limit: zod
     .int()
     .min(1)

@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -36,7 +36,6 @@ import { decodeResponse } from "../../../response.js";
 
 import type {
   ApproveProjectEnrollmentRequest,
-  CarrierListResponse,
   CloseDispatchRequest,
   CreateDispatchParams,
   CreateDispatchRequest,
@@ -53,7 +52,6 @@ import type {
   GeoNodeListResponse,
   HeartbeatDispatchRequest,
   HeartbeatDispatchResponse,
-  ListCarriersParams,
   ListGeoNodesParams,
   ListMonitorsParams,
   ListNodeRegistrationsParams,
@@ -217,7 +215,7 @@ export const getListGeoNodesUrl = (params?: ListGeoNodesParams) => {
 
 /**
  * Returns a compact node catalog with automatically detected coordinates, subdivision codes,
- * carrier codes, and project tags optimized for global and regional probe maps.
+ * ASNs, and project tags optimized for global and regional probe maps.
  * @summary Get compact geographic snapshot of project and optional public nodes
  */
 export const listGeoNodes = async (
@@ -261,7 +259,7 @@ export const getGetNodeUrl = (nodeId: string) => {
 };
 
 /**
- * Returns detailed metadata, automatically detected egress IP/ISP/location, capabilities,
+ * Returns detailed metadata, automatically detected egress IP, ASN, location, capabilities,
  * and live connection status for a private node belonging to the current project.
  * @summary Get a project private node
  */
@@ -307,7 +305,7 @@ export const getUpdateNodeUrl = (nodeId: string) => {
 
 /**
  * Updates the display name, custom project tags, or project-side `allow_private_targets`
- * policy of a private node. Geographic location, ASN, ISP, and carriers are automatically
+ * policy of a private node. Geographic location and ASN are automatically
  * detected from the agent's live egress IP and cannot be edited manually. Requires
  * `ping:node.write`.
  * @summary Update a project private node
@@ -394,62 +392,6 @@ export const deleteNode = async (
     undefined,
   )) as deleteNodeResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteNodeResponse;
-};
-
-export type listCarriersResponse200 = {
-  data: CarrierListResponse;
-  status: 200;
-};
-
-export type listCarriersResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listCarriersResponseSuccess = listCarriersResponse200 & {
-  headers: Headers;
-};
-export type listCarriersResponseError = listCarriersResponseDefault & {
-  headers: Headers;
-};
-
-export type listCarriersResponse = listCarriersResponseSuccess | listCarriersResponseError;
-
-export const getListCarriersUrl = (params?: ListCarriersParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://ping.leaflow.cloud/api/v1/carriers?${stringifiedParams}`
-    : `https://ping.leaflow.cloud/api/v1/carriers`;
-};
-
-/**
- * Returns recognized network carriers for filter pickers and map carrier slicing.
- * @summary List network carriers
- */
-export const listCarriers = async (
-  params?: ListCarriersParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listCarriersResponse> => {
-  const res = await (fetchFn ?? fetch)(getListCarriersUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listCarriersResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listCarriersResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listCarriersResponse;
 };
 
 export type listNodeRegistrationsResponse200 = {
@@ -1551,9 +1493,9 @@ export const getQueryObservationMapUrl = (params: QueryObservationMapParams) => 
 
 /**
  * Aggregates retained samples over `[from, to)` grouped by `(country_code, region_code,
- * carrier_code)` so global and regional probe maps can slice historical latency and
- * availability by carrier without additional requests.
- * @summary Query regional and per-carrier aggregated observation map data
+ * asn)` so global and regional probe maps can slice historical latency and
+ * availability by ASN without additional requests.
+ * @summary Query regional and per-ASN aggregated observation map data
  */
 export const queryObservationMap = async (
   params: QueryObservationMapParams,
@@ -1611,7 +1553,7 @@ export const getQueryObservationBreakdownUrl = (params: QueryObservationBreakdow
 
 /**
  * Returns ranked aggregates grouped by the selected dimension over `[from, to)`.
- * @summary Compare latency and availability across nodes, regions, countries, or carriers
+ * @summary Compare latency and availability across nodes, regions, countries, or ASNs
  */
 export const queryObservationBreakdown = async (
   params: QueryObservationBreakdownParams,

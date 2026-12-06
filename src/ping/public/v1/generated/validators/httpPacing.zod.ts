@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,7 +22,7 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
@@ -32,7 +32,7 @@ import * as zod from "zod";
 export const HttpPacing = zod
   .enum(["fast", "slow"])
   .describe(
-    'Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).\nDefaults to `fast` when omitted:\n- `fast`: fan out to all selected nodes concurrently.\n- `slow`: stagger node fan-out in small batches across regions/carriers to avoid triggering target WAF or rate limits.',
+    'Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).\nDefaults to `fast` when omitted:\n- `fast`: fan out to all selected nodes concurrently.\n- `slow`: stagger node fan-out in small batches across regions/ASNs to avoid triggering target WAF or rate limits.',
   );
 
 export type HttpPacing = zod.input<typeof HttpPacing>;

@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,7 +22,7 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
@@ -36,7 +36,6 @@ import type {
   AccountNodeResource,
   AltchaChallenge,
   ApproveAccountEnrollmentRequest,
-  CarrierListResponse,
   CloseDispatchRequest,
   CountryNodeSummaryListResponse,
   CreateAccountNodeRegistrationRequest,
@@ -53,7 +52,6 @@ import type {
   HeartbeatDispatchResponse,
   ListAccountNodeRegistrationsParams,
   ListAccountNodesParams,
-  ListCarriersParams,
   ListGeoNodesParams,
   ListNodesParams,
   PreflightPublicDispatchResponse,
@@ -142,7 +140,7 @@ export const getListNodesUrl = (params?: ListNodesParams) => {
 
 /**
  * Returns cursor-paged public (`official` and `contributed`) probe nodes with automatically
- * detected geographic location, network carrier, and sponsor metadata.
+ * detected geographic location, routing ASN, and sponsor metadata.
  * @summary List public probe nodes
  */
 export const listNodes = async (
@@ -199,8 +197,8 @@ export const getListGeoNodesUrl = (params?: ListGeoNodesParams) => {
 
 /**
  * Returns a compact list of public nodes with automatically detected coordinates, ISO 3166-2
- * subdivision codes, and carrier codes optimized for rendering global and regional probe
- * maps with instant client-side carrier slicing.
+ * subdivision codes, and ASNs optimized for rendering global and regional probe
+ * maps with instant client-side ASN slicing.
  * @summary Get compact geographic snapshot of public probe nodes
  */
 export const listGeoNodes = async (
@@ -261,62 +259,6 @@ export const getNodeSummary = async (
     {},
   )) as getNodeSummaryResponse["data"];
   return { data, status: res.status, headers: res.headers } as getNodeSummaryResponse;
-};
-
-export type listCarriersResponse200 = {
-  data: CarrierListResponse;
-  status: 200;
-};
-
-export type listCarriersResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listCarriersResponseSuccess = listCarriersResponse200 & {
-  headers: Headers;
-};
-export type listCarriersResponseError = listCarriersResponseDefault & {
-  headers: Headers;
-};
-
-export type listCarriersResponse = listCarriersResponseSuccess | listCarriersResponseError;
-
-export const getListCarriersUrl = (params?: ListCarriersParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://api.ping.je/v1/carriers?${stringifiedParams}`
-    : `https://api.ping.je/v1/carriers`;
-};
-
-/**
- * Returns recognized network carriers and their active public node counts.
- * @summary List network carriers
- */
-export const listCarriers = async (
-  params?: ListCarriersParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listCarriersResponse> => {
-  const res = await (fetchFn ?? fetch)(getListCarriersUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listCarriersResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listCarriersResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listCarriersResponse;
 };
 
 export type getChallengeResponse200 = {
@@ -797,7 +739,7 @@ export const getGetAccountNodeUrl = (nodeId: string) => {
 };
 
 /**
- * Returns metadata, automatically detected egress IP/ISP/location details, active taints,
+ * Returns metadata, automatically detected egress IP, ASN, and location, active taints,
  * and live connection status for a contributed node owned by the caller.
  * @summary Get a contributed node owned by the caller
  */
@@ -845,7 +787,7 @@ export const getUpdateAccountNodeUrl = (nodeId: string) => {
 
 /**
  * Updates the display name or optional sponsor attribution of a contributed node.
- * Geographic location, ASN, ISP, and network carriers are automatically detected from the
+ * Geographic location and ASN are automatically detected from the
  * agent's live egress IP and cannot be edited manually.
  * @summary Update contributed node display metadata
  */

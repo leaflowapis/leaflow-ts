@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -34,7 +34,7 @@
  */
 import * as zod from "zod";
 
-export const ObservationGroupBy = zod.enum(["node", "region", "country", "carrier"]);
+export const ObservationGroupBy = zod.enum(["node", "region", "country", "asn"]);
 
 export type ObservationGroupBy = zod.input<typeof ObservationGroupBy>;
 export type ObservationGroupByOutput = zod.output<typeof ObservationGroupBy>;

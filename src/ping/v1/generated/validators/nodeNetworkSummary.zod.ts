@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -33,27 +33,16 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CarrierBrief } from "./carrierBrief.zod.js";
-import { NetworkType } from "./networkType.zod.js";
 
 export const NodeNetworkSummary = zod
   .strictObject({
     asn: zod.int().nullable(),
-    isp_name: zod.string().nullable(),
-    network_type: NetworkType,
-    primary_carrier_code: zod
-      .string()
-      .nullable()
-      .describe(
-        "Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.",
-      ),
-    carriers: zod.array(CarrierBrief),
     supports_ipv4: zod.boolean(),
     supports_ipv6: zod.boolean(),
     supports_http3: zod.boolean(),
   })
   .describe(
-    "Automatically detected ASN, ISP, network type, and carrier classification derived from the node's live egress IP. Read-only.",
+    "Automatically detected routing ASN derived from the node's live egress IP. Read-only.",
   );
 
 export type NodeNetworkSummary = zod.input<typeof NodeNetworkSummary>;

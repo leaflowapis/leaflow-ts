@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -37,7 +37,7 @@ import * as zod from "zod";
 export const HttpPacing = zod
   .enum(["fast", "slow"])
   .describe(
-    'Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).\nDefaults to `fast` when omitted:\n- `fast`: fan out to all selected nodes concurrently.\n- `slow`: stagger node fan-out in small batches across regions/carriers to avoid triggering target WAF or rate limits.',
+    'Dispatch pacing strategy for HTTP probes (`probe_type == "http"` only).\nDefaults to `fast` when omitted:\n- `fast`: fan out to all selected nodes concurrently.\n- `slow`: stagger node fan-out in small batches across regions/ASNs to avoid triggering target WAF or rate limits.',
   );
 
 export type HttpPacing = zod.input<typeof HttpPacing>;

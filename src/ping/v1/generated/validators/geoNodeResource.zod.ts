@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -33,7 +33,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { NetworkType } from "./networkType.zod.js";
 import { NodeScope } from "./nodeScope.zod.js";
 import { ProbeType } from "./probeType.zod.js";
 
@@ -54,15 +53,6 @@ export const GeoNodeResource = zod
     latitude: zod.number().nullable(),
     longitude: zod.number().nullable(),
     asn: zod.int().nullable(),
-    isp_name: zod.string().nullable(),
-    network_type: NetworkType,
-    primary_carrier_code: zod
-      .string()
-      .nullable()
-      .describe(
-        "Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.",
-      ),
-    carrier_codes: zod.array(zod.string()),
     capabilities: zod.array(ProbeType),
     supports_ipv4: zod.boolean(),
     supports_ipv6: zod.boolean(),
@@ -70,9 +60,7 @@ export const GeoNodeResource = zod
     online: zod.boolean(),
     schedulable: zod.boolean(),
   })
-  .describe(
-    "Compact automatically detected node geography and carrier descriptor for map visualization.",
-  );
+  .describe("Compact automatically detected node geography and routing ASN for map visualization.");
 
 export type GeoNodeResource = zod.input<typeof GeoNodeResource>;
 export type GeoNodeResourceOutput = zod.output<typeof GeoNodeResource>;

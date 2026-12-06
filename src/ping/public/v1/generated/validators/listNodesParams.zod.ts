@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,7 +22,7 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
@@ -38,7 +38,7 @@ export const listNodesParamsCountryCodeMax = 2;
 export const listNodesParamsRegionCodeMin = 2;
 export const listNodesParamsRegionCodeMax = 16;
 
-export const listNodesParamsCarrierCodeMax = 64;
+export const listNodesParamsAsnMax = 4294967295;
 
 export const listNodesParamsCursorMax = 1024;
 
@@ -61,13 +61,7 @@ export const ListNodesParams = zod.strictObject({
     .min(listNodesParamsRegionCodeMin)
     .max(listNodesParamsRegionCodeMax)
     .optional(),
-  carrier_code: zod.string().min(1).max(listNodesParamsCarrierCodeMax).optional(),
-  network_type: zod
-    .enum(["eyeball", "datacenter", "education"])
-    .optional()
-    .describe(
-      "Automatically derived network access classification (`eyeball`, `datacenter`, or `education`).",
-    ),
+  asn: zod.int().min(1).max(listNodesParamsAsnMax).optional(),
   probe_type: zod
     .enum([
       "ping",

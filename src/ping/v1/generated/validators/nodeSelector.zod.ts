@@ -19,10 +19,10 @@
  *
  * ## Automatic Network & Location Detection
  *
- * A node's geographic location (`location`), egress IPs, ASN, ISP name, and carrier associations
+ * A node's geographic location (`location`), egress IPs, and ASN
  * (`network`) are automatically determined by the platform from the agent's verified egress IP
  * addresses and refreshed whenever egress IPs change. Neither project members nor node
- * contributors can manually override location, ASN, ISP, or carrier metadata.
+ * contributors can manually override location or ASN.
  *
  * ## Private Targets & Isolation
  *
@@ -67,9 +67,9 @@ export const nodeSelectorExcludedCountriesItemMax = 2;
 
 export const nodeSelectorExcludedCountriesMax = 50;
 
-export const nodeSelectorCarrierCodesItemMax = 64;
+export const nodeSelectorAsnsItemMax = 4294967295;
 
-export const nodeSelectorCarrierCodesMax = 32;
+export const nodeSelectorAsnsMax = 32;
 
 export const nodeSelectorMaxNodesMax = 120;
 
@@ -111,9 +111,9 @@ export const NodeSelector = zod.strictObject({
     )
     .max(nodeSelectorExcludedCountriesMax)
     .optional(),
-  carrier_codes: zod
-    .array(zod.string().min(1).max(nodeSelectorCarrierCodesItemMax))
-    .max(nodeSelectorCarrierCodesMax)
+  asns: zod
+    .array(zod.int().min(1).max(nodeSelectorAsnsItemMax))
+    .max(nodeSelectorAsnsMax)
     .optional(),
   selection_strategy: SelectionStrategy.optional(),
   max_nodes: zod

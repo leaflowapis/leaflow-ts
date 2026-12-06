@@ -6,7 +6,7 @@
  *
  * ## Authentication & Rate Limits
  *
- * - **Directory & Map endpoints (`/v1/nodes*`, `/v1/carriers`)** require no authentication
+ * - **Directory & Map endpoints (`/v1/nodes*`)** require no authentication
  *   (`security: []`).
  * - **Live probing & challenge endpoints (`/v1/challenge`, `/v1/dispatches*`)** accept optional account authentication
  *   (`accessTokenAuth`). Unauthenticated visitors can probe immediately under base IP-scoped
@@ -22,37 +22,24 @@
  *
  * ## Automatic Network & Location Detection
  *
- * Geographic coordinates, administrative subdivisions, ASN, ISP name, and carrier tags are
+ * Geographic coordinates, administrative subdivisions, and ASN are
  * automatically derived from each agent's live egress IP and cannot be edited manually by
  * contributors.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CarrierBrief } from "./carrierBrief.zod.js";
-import { NetworkType } from "./networkType.zod.js";
 
 export const OwnedNodeNetwork = zod
   .strictObject({
     egress_ipv4: zod.string().nullable(),
     egress_ipv6: zod.string().nullable(),
     asn: zod.int().nullable(),
-    isp_name: zod.string().nullable(),
-    network_type: NetworkType,
-    primary_carrier_code: zod
-      .string()
-      .nullable()
-      .describe(
-        "Normalized `<iso2>.<slug>` carrier code (e.g. `cn.telecom`), or `null` when uncategorized.",
-      ),
-    carriers: zod.array(CarrierBrief),
     supports_ipv4: zod.boolean(),
     supports_ipv6: zod.boolean(),
     supports_http3: zod.boolean(),
     detected_at: zod.iso.datetime({ offset: true }).nullable(),
   })
-  .describe(
-    "Automatically detected egress IP, ASN, ISP, network type, and carrier metadata visible to the node owner. Read-only.",
-  );
+  .describe("Automatically detected egress IP and ASN visible to the node owner. Read-only.");
 
 export type OwnedNodeNetwork = zod.input<typeof OwnedNodeNetwork>;
 export type OwnedNodeNetworkOutput = zod.output<typeof OwnedNodeNetwork>;
