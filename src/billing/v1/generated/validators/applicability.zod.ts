@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
+import { ApplicableMeter } from "./applicableMeter.zod.js";
 import { ApplicablePlan } from "./applicablePlan.zod.js";
 import { PriceOption } from "./priceOption.zod.js";
 import { PriceType } from "./priceType.zod.js";
@@ -18,6 +19,10 @@ export const Applicability = zod
     products: zod.array(Product).optional(),
     plans: zod.array(ApplicablePlan).optional(),
     prices: zod.array(PriceOption).optional(),
+    meters: zod
+      .array(ApplicableMeter)
+      .optional()
+      .describe("Meter selectors included in this applicability."),
     price_types: zod
       .array(PriceType)
       .optional()
@@ -40,6 +45,10 @@ export const Applicability = zod
     excluded_products: zod.array(Product).optional(),
     excluded_plans: zod.array(ApplicablePlan).optional(),
     excluded_prices: zod.array(PriceOption).optional(),
+    excluded_meters: zod
+      .array(ApplicableMeter)
+      .optional()
+      .describe("Meter selectors excluded from this applicability."),
   })
   .describe(
     "Covers anything not excluded that matches an inclusion, or anything not excluded when no inclusion is given, subject to the price type, usage type, operation and term conditions. Archived plans and prices stay listed with active false.",

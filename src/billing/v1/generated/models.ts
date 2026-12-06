@@ -786,6 +786,19 @@ export interface PriceOption {
   active: boolean;
 }
 
+export type ApplicableMeterDimensions = { [key: string]: string };
+
+/**
+ * A meter and optional dimension subset referenced by an applicability; empty dimensions matches every reading of that meter.
+ */
+export interface ApplicableMeter {
+  id: string;
+  product_id: string;
+  name: string;
+  active: boolean;
+  dimensions: ApplicableMeterDimensions;
+}
+
 /**
  * The purchase operation covered. `new`: every new purchase, including zero-charge ones; it does not mean the account's first purchase, which `first_purchase_only` restricts. `renew`: renewals. `modify`: configuration or billing-term changes, whether they charge, refund or neither.
  */
@@ -804,6 +817,8 @@ export interface Applicability {
   products?: Product[];
   plans?: ApplicablePlan[];
   prices?: PriceOption[];
+  /** Meter selectors included in this applicability. */
+  meters?: ApplicableMeter[];
   /** The price types covered; empty covers both. */
   price_types?: PriceType[];
   /** The usage types covered; empty covers both. */
@@ -816,6 +831,8 @@ export interface Applicability {
   excluded_products?: Product[];
   excluded_plans?: ApplicablePlan[];
   excluded_prices?: PriceOption[];
+  /** Meter selectors excluded from this applicability. */
+  excluded_meters?: ApplicableMeter[];
 }
 
 export interface CreditGroup {
