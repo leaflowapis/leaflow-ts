@@ -57,6 +57,7 @@ import { Modality } from "./modality.zod.js";
 import { ModelBilling } from "./modelBilling.zod.js";
 import { ModelCapabilities } from "./modelCapabilities.zod.js";
 import { ModelFreeAccess } from "./modelFreeAccess.zod.js";
+import { ModelPricingTier } from "./modelPricingTier.zod.js";
 
 export const ModelResource = zod.strictObject({
   context_length: zod
@@ -107,6 +108,12 @@ export const ModelResource = zod.strictObject({
     .optional()
     .describe(
       "Public limits for keyless free inference when enabled on this model. Null when the model requires an API key or project token.",
+    ),
+  pricing_tiers: zod
+    .array(ModelPricingTier)
+    .optional()
+    .describe(
+      "Active time-of-use metering tiers published for this model. Omitted when the model uses only standard rates.",
     ),
 });
 

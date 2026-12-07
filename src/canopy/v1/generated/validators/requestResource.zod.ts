@@ -64,6 +64,8 @@ export const requestResourceObjectIdMax = 128;
 
 export const requestResourceSourceMax = 64;
 
+export const requestResourcePricingTierMax = 32;
+
 export const RequestResource = zod.strictObject({
   api_key_id: zod
     .uuid()
@@ -166,6 +168,13 @@ export const RequestResource = zod.strictObject({
   started_at: zod.iso.datetime({ offset: true }),
   status: zod.enum(["in_flight", "succeeded", "refused", "upstream_failed", "client_aborted"]),
   stream: zod.boolean(),
+  pricing_tier: zod
+    .string()
+    .max(requestResourcePricingTierMax)
+    .optional()
+    .describe(
+      "Time-of-use pricing tier recorded when the request started (such as `offpeak`); omitted for standard rates.",
+    ),
   upstream_status: zod
     .int()
     .describe("The HTTP status returned upstream. 0 indicates that the request never reached it"),

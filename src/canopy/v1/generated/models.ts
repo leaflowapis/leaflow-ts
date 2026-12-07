@@ -714,6 +714,47 @@ export interface ModelBilling {
   meters: ModelMeter[];
 }
 
+/**
+ * Recurring local half-open time window `[start_minute, end_minute)`. When `start_minute > end_minute`, the window crosses midnight and `weekdays` applies to the starting day.
+ */
+export interface TimeWindow {
+  /**
+   * IANA timezone identifier, such as `Asia/Shanghai` or `UTC`.
+   * @minLength 1
+   * @maxLength 64
+   */
+  timezone: string;
+  /**
+   * Optional ISO weekdays (1=Monday .. 7=Sunday). Omitted when applicable every day.
+   * @items.minimum 1
+   * @items.maximum 7
+   */
+  weekdays?: number[];
+  /**
+   * Inclusive start minute of day (`0..1439`).
+   * @minimum 0
+   * @maximum 1439
+   */
+  start_minute: number;
+  /**
+   * Exclusive end minute of day (`1..1440`).
+   * @minimum 1
+   * @maximum 1440
+   */
+  end_minute: number;
+}
+
+/**
+ * A time-of-use metering tier for a model, pairing its active schedule windows with the Billing dimension templates used during those windows.
+ */
+export interface ModelPricingTier {
+  /** Tier identifier, such as `offpeak`. */
+  tier: string;
+  windows: TimeWindow[];
+  /** Billable kinds and Billing query dimension templates used during these windows. */
+  meters: ModelMeter[];
+}
+
 export interface ModelResource {
   /** The context window. Advisory only; the server does not truncate on its basis */
   context_length: number;
@@ -755,6 +796,8 @@ export interface ModelResource {
   moderation_disabled: boolean;
   /** Public limits for keyless free inference when enabled on this model. Null when the model requires an API key or project token. */
   free_access?: ModelFreeAccess | null;
+  /** Active time-of-use metering tiers published for this model. Omitted when the model uses only standard rates. */
+  pricing_tiers?: ModelPricingTier[];
 }
 
 export interface ModelListResponseBody {
@@ -1144,6 +1187,11 @@ export interface RequestResource {
   started_at: string;
   status: RequestResourceStatus;
   stream: boolean;
+  /**
+   * Time-of-use pricing tier recorded when the request started (such as `offpeak`); omitted for standard rates.
+   * @maxLength 32
+   */
+  pricing_tier?: string;
   /** The HTTP status returned upstream. 0 indicates that the request never reached it */
   upstream_status: number;
   /**
