@@ -1716,7 +1716,7 @@ export type ListProbeRunsParams = {
   limit?: number;
 };
 
-export type QueryObservationTimeseriesParams = {
+export type GetObservationTimeseriesParams = {
   /**
    * Inclusive lower timestamp bound (RFC 3339).
    */
@@ -1775,7 +1775,7 @@ export type QueryObservationTimeseriesParams = {
   node_ids?: NodeIdsQueryParameter;
 };
 
-export type QueryObservationMapParams = {
+export type GetObservationMapParams = {
   /**
    * Inclusive lower timestamp bound (RFC 3339).
    */
@@ -1811,7 +1811,7 @@ export type QueryObservationMapParams = {
   country_code?: CountryCodeQueryParameter;
 };
 
-export type QueryObservationBreakdownParams = {
+export type GetObservationBreakdownParams = {
   /**
    * Inclusive lower timestamp bound (RFC 3339).
    */

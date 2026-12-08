@@ -13,18 +13,20 @@ import * as zod from "zod";
 import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
-export const getDouyinIndexKeywordsHistoryRequestOneKeywordsItemRegExp = new RegExp("^[^,]+$");
-export const getDouyinIndexKeywordsHistoryRequestOneKeywordsMax = 5;
+export const queryDouyinIndexKeywordsHistoryRequestOneKeywordsItemRegExp = new RegExp("^[^,]+$");
+export const queryDouyinIndexKeywordsHistoryRequestOneKeywordsMax = 5;
 
-export const getDouyinIndexKeywordsHistoryRequestTwoKeywordRegExp = new RegExp("^[^,]+$");
+export const queryDouyinIndexKeywordsHistoryRequestTwoKeywordRegExp = new RegExp("^[^,]+$");
 
-export const GetDouyinIndexKeywordsHistoryRequest = zod.union([
+export const QueryDouyinIndexKeywordsHistoryRequest = zod.union([
   zod
     .strictObject({
       keywords: zod
-        .array(zod.string().min(1).regex(getDouyinIndexKeywordsHistoryRequestOneKeywordsItemRegExp))
+        .array(
+          zod.string().min(1).regex(queryDouyinIndexKeywordsHistoryRequestOneKeywordsItemRegExp),
+        )
         .min(1)
-        .max(getDouyinIndexKeywordsHistoryRequestOneKeywordsMax)
+        .max(queryDouyinIndexKeywordsHistoryRequestOneKeywordsMax)
         .describe("One to five keywords, each without a comma. Give keyword or keywords."),
       since: zod
         .string()
@@ -47,7 +49,7 @@ export const GetDouyinIndexKeywordsHistoryRequest = zod.union([
       keyword: zod
         .string()
         .min(1)
-        .regex(getDouyinIndexKeywordsHistoryRequestTwoKeywordRegExp)
+        .regex(queryDouyinIndexKeywordsHistoryRequestTwoKeywordRegExp)
         .describe("One keyword (no comma). Give keyword or keywords."),
       since: zod
         .string()
@@ -67,9 +69,9 @@ export const GetDouyinIndexKeywordsHistoryRequest = zod.union([
     .describe("Provide exactly one of `keywords` or `keyword`."),
 ]);
 
-export type GetDouyinIndexKeywordsHistoryRequest = zod.input<
-  typeof GetDouyinIndexKeywordsHistoryRequest
+export type QueryDouyinIndexKeywordsHistoryRequest = zod.input<
+  typeof QueryDouyinIndexKeywordsHistoryRequest
 >;
-export type GetDouyinIndexKeywordsHistoryRequestOutput = zod.output<
-  typeof GetDouyinIndexKeywordsHistoryRequest
+export type QueryDouyinIndexKeywordsHistoryRequestOutput = zod.output<
+  typeof QueryDouyinIndexKeywordsHistoryRequest
 >;

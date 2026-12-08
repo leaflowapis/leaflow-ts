@@ -40,7 +40,7 @@
  *
  * ## Project slugs
  *
- * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects/by-slug/{slug}` finds the project named by either label.
+ * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects:lookup?slug={slug}` finds the project named by either label.
  *
  * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `metadata.retry_after_seconds` on the error states how many seconds to wait before retrying.
  * OpenAPI spec version: 1.0.0
@@ -437,6 +437,15 @@ export interface LengthAwarePageInvitationResource {
   total: number;
 }
 
+export interface LookupInvitationRequestBody {
+  /**
+   * The token carried by the invitation link
+   * @minLength 1
+   * @maxLength 128
+   */
+  token: string;
+}
+
 export interface AcceptInvitationByTokenRequestBody {
   /**
    * The token carried by the invitation link
@@ -496,17 +505,6 @@ export interface GrantResource {
 export interface ProjectAccessResource {
   grant: GrantResource;
   project: ProjectResource;
-}
-
-export interface LengthAwarePageProjectAccessResource {
-  /** The items in this page */
-  items: ProjectAccessResource[];
-  /** Maximum number of items in this page, echoing the request */
-  limit: number;
-  /** Number of items skipped, echoing the request */
-  offset: number;
-  /** Total number of matches, not only this page */
-  total: number;
 }
 
 export interface CreateProjectRequestBody {
@@ -766,32 +764,11 @@ export type ListMyInvitationsParams = {
   offset?: number;
 };
 
-export type PreviewInvitationByTokenParams = {
+export type LookupProjectParams = {
   /**
-   * The token carried by the invitation link
+   * Custom project slug or project ID label.
    * @minLength 1
-   * @maxLength 128
+   * @maxLength 63
    */
-  token: string;
-};
-
-export type ListProjectsParams = {
-  /**
-   * Items returned in this page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  limit?: number;
-  /**
-   * Items to skip. Defaults to 0; at most 10000.
-   * @minimum 0
-   * @maximum 10000
-   */
-  offset?: number;
-  /**
-   * Matches against name, slug or description, and against the id when it is a complete project id
-   * @maxLength 128
-   */
-  keyword?: string;
-  include_deleted?: boolean;
+  slug: string;
 };

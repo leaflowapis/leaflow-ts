@@ -11,9 +11,15 @@
  */
 import * as zod from "zod";
 
+import { BatchGetDouyinUsersHistoryRequest } from "./validators/batchGetDouyinUsersHistoryRequest.zod.js";
+
+import { BatchGetDouyinXingtuCreatorsRequest } from "./validators/batchGetDouyinXingtuCreatorsRequest.zod.js";
+
+import { BatchGetXUsersRequest } from "./validators/batchGetXUsersRequest.zod.js";
+
 import { CreateWechatChannelsVideoShareLinkRequest } from "./validators/createWechatChannelsVideoShareLinkRequest.zod.js";
 
-import { GetDouyinIndexKeywordsHistoryRequest } from "./validators/getDouyinIndexKeywordsHistoryRequest.zod.js";
+import { QueryDouyinIndexKeywordsHistoryRequest } from "./validators/queryDouyinIndexKeywordsHistoryRequest.zod.js";
 
 import { SearchAlibaba1688ProductsRequest } from "./validators/searchAlibaba1688ProductsRequest.zod.js";
 
@@ -3052,23 +3058,23 @@ export const GetDouyinIndexKeywordAudienceHeader = zod.strictObject({
  * Requires an active OKData enablement. Metered per request.
  * @summary Douyin index: keyword trends
  */
-export const getDouyinIndexKeywordsHistoryHeaderIdempotencyKeyMax = 255;
+export const queryDouyinIndexKeywordsHistoryHeaderIdempotencyKeyMax = 255;
 
-export const getDouyinIndexKeywordsHistoryHeaderIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
+export const queryDouyinIndexKeywordsHistoryHeaderIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
 
-export const GetDouyinIndexKeywordsHistoryHeader = zod.strictObject({
+export const QueryDouyinIndexKeywordsHistoryHeader = zod.strictObject({
   "Idempotency-Key": zod
     .string()
     .min(1)
-    .max(getDouyinIndexKeywordsHistoryHeaderIdempotencyKeyMax)
-    .regex(getDouyinIndexKeywordsHistoryHeaderIdempotencyKeyRegExp)
+    .max(queryDouyinIndexKeywordsHistoryHeaderIdempotencyKeyMax)
+    .regex(queryDouyinIndexKeywordsHistoryHeaderIdempotencyKeyRegExp)
     .optional()
     .describe(
       "Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).\n\nOmit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.\n\nAfter 24 hours, the same key starts a new metered query.",
     ),
 });
 
-export const GetDouyinIndexKeywordsHistoryBody = GetDouyinIndexKeywordsHistoryRequest;
+export const QueryDouyinIndexKeywordsHistoryBody = QueryDouyinIndexKeywordsHistoryRequest;
 
 /**
  * Keywords related to one keyword on Douyin in one week, from 巨量算数: those searched together with it and those that appear with it in videos, each with relevance, its place by relevance, search index and composite index. About 170 in one answer: the searched-together words first, then the in-video ones, each group by rank (1 is the most related; the platform's ranks can skip numbers). An index is the platform’s score, not a count.
@@ -3796,44 +3802,6 @@ export const LookupDouyinUserHistoryHeader = zod.strictObject({
  * Requires an active OKData enablement. Batch lookup accepting up to 5 IDs per request. Metered per request.
  * @summary Douyin account growth (batch)
  */
-export const batchGetDouyinUsersHistoryQueryIdsItemMax = 256;
-
-export const batchGetDouyinUsersHistoryQueryIdsMax = 5;
-
-export const batchGetDouyinUsersHistoryQueryWindowDefault = `7d`;
-export const batchGetDouyinUsersHistoryQueryViewDefault = `standard`;
-export const batchGetDouyinUsersHistoryQueryFieldsItemMax = 128;
-
-export const batchGetDouyinUsersHistoryQueryFieldsMax = 64;
-
-export const BatchGetDouyinUsersHistoryQueryParams = zod.strictObject({
-  ids: zod
-    .array(zod.string().min(1).max(batchGetDouyinUsersHistoryQueryIdsItemMax))
-    .min(1)
-    .max(batchGetDouyinUsersHistoryQueryIdsMax)
-    .describe(
-      "Up to five numeric Douyin IDs (uid). If one is unknown the whole batch fails; ask one at a time to find which.",
-    ),
-  window: zod
-    .enum(["7d", "30d"])
-    .default(batchGetDouyinUsersHistoryQueryWindowDefault)
-    .describe("How many recent days to sum: 7 (the default) or 30."),
-  view: zod
-    .enum(["brief", "compact", "standard", "full"])
-    .default(batchGetDouyinUsersHistoryQueryViewDefault)
-    .describe(
-      "Response detail level. brief returns core identifiers, title, short text excerpt, link, time, and primary counts; compact omits empty fields and truncates long text; standard is the default; full includes platform-specific extras under ext. Does not affect billing.",
-    ),
-  fields: zod
-    .array(zod.string().min(1).max(batchGetDouyinUsersHistoryQueryFieldsItemMax))
-    .min(1)
-    .max(batchGetDouyinUsersHistoryQueryFieldsMax)
-    .optional()
-    .describe(
-      "Optional field paths to retain on each returned object (for example id, text, metrics.likes) to reduce payload size. Does not affect billing.",
-    ),
-});
-
 export const batchGetDouyinUsersHistoryHeaderIdempotencyKeyMax = 255;
 
 export const batchGetDouyinUsersHistoryHeaderIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
@@ -3849,6 +3817,8 @@ export const BatchGetDouyinUsersHistoryHeader = zod.strictObject({
       "Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).\n\nOmit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.\n\nAfter 24 hours, the same key starts a new metered query.",
     ),
 });
+
+export const BatchGetDouyinUsersHistoryBody = BatchGetDouyinUsersHistoryRequest;
 
 /**
  * Find Douyin accounts by keyword, about 30 a page: account ID (the sec_uid douyin.users.get takes), name, avatar, followers, video count and total likes. No bio or verification here; the profile has them.
@@ -4592,37 +4562,6 @@ export const GetDouyinXingtuCreatorHeader = zod.strictObject({
  * Requires an active OKData enablement. Batch lookup accepting up to 50 IDs per request. Metered per request.
  * @summary Douyin Xingtu creator profile (batch)
  */
-export const batchGetDouyinXingtuCreatorsQueryIdsItemMax = 256;
-
-export const batchGetDouyinXingtuCreatorsQueryIdsMax = 50;
-
-export const batchGetDouyinXingtuCreatorsQueryViewDefault = `standard`;
-export const batchGetDouyinXingtuCreatorsQueryFieldsItemMax = 128;
-
-export const batchGetDouyinXingtuCreatorsQueryFieldsMax = 64;
-
-export const BatchGetDouyinXingtuCreatorsQueryParams = zod.strictObject({
-  ids: zod
-    .array(zod.string().min(1).max(batchGetDouyinXingtuCreatorsQueryIdsItemMax))
-    .min(1)
-    .max(batchGetDouyinXingtuCreatorsQueryIdsMax)
-    .describe("Up to 50 Xingtu creator IDs."),
-  view: zod
-    .enum(["brief", "compact", "standard", "full"])
-    .default(batchGetDouyinXingtuCreatorsQueryViewDefault)
-    .describe(
-      "Response detail level. brief returns core identifiers, title, short text excerpt, link, time, and primary counts; compact omits empty fields and truncates long text; standard is the default; full includes platform-specific extras under ext. Does not affect billing.",
-    ),
-  fields: zod
-    .array(zod.string().min(1).max(batchGetDouyinXingtuCreatorsQueryFieldsItemMax))
-    .min(1)
-    .max(batchGetDouyinXingtuCreatorsQueryFieldsMax)
-    .optional()
-    .describe(
-      "Optional field paths to retain on each returned object (for example id, text, metrics.likes) to reduce payload size. Does not affect billing.",
-    ),
-});
-
 export const batchGetDouyinXingtuCreatorsHeaderIdempotencyKeyMax = 255;
 
 export const batchGetDouyinXingtuCreatorsHeaderIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
@@ -4638,6 +4577,8 @@ export const BatchGetDouyinXingtuCreatorsHeader = zod.strictObject({
       "Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).\n\nOmit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.\n\nAfter 24 hours, the same key starts a new metered query.",
     ),
 });
+
+export const BatchGetDouyinXingtuCreatorsBody = BatchGetDouyinXingtuCreatorsRequest;
 
 /**
  * The words Xingtu draws from a few of a Douyin creator's recent videos, by Xingtu creator ID: up to about 20, each with how often it came up (usually single digits). They often come from one or two videos, possibly a sponsored one, so they do not describe the creator's content as a whole; the content mix does.
@@ -12900,37 +12841,6 @@ export const LookupXUserHeader = zod.strictObject({
  * Requires an active OKData enablement. Batch lookup accepting up to 100 IDs per request. Metered per returned item with per-request minimum and cap rules.
  * @summary X account profile (batch)
  */
-export const batchGetXUsersQueryIdsItemMax = 256;
-
-export const batchGetXUsersQueryIdsMax = 100;
-
-export const batchGetXUsersQueryViewDefault = `standard`;
-export const batchGetXUsersQueryFieldsItemMax = 128;
-
-export const batchGetXUsersQueryFieldsMax = 64;
-
-export const BatchGetXUsersQueryParams = zod.strictObject({
-  ids: zod
-    .array(zod.string().min(1).max(batchGetXUsersQueryIdsItemMax))
-    .min(1)
-    .max(batchGetXUsersQueryIdsMax)
-    .describe("Up to 100 numeric account IDs."),
-  view: zod
-    .enum(["brief", "compact", "standard", "full"])
-    .default(batchGetXUsersQueryViewDefault)
-    .describe(
-      "Response detail level. brief returns core identifiers, title, short text excerpt, link, time, and primary counts; compact omits empty fields and truncates long text; standard is the default; full includes platform-specific extras under ext. Does not affect billing.",
-    ),
-  fields: zod
-    .array(zod.string().min(1).max(batchGetXUsersQueryFieldsItemMax))
-    .min(1)
-    .max(batchGetXUsersQueryFieldsMax)
-    .optional()
-    .describe(
-      "Optional field paths to retain on each returned object (for example id, text, metrics.likes) to reduce payload size. Does not affect billing.",
-    ),
-});
-
 export const batchGetXUsersHeaderIdempotencyKeyMax = 255;
 
 export const batchGetXUsersHeaderIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
@@ -12946,6 +12856,8 @@ export const BatchGetXUsersHeader = zod.strictObject({
       "Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).\n\nOmit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.\n\nAfter 24 hours, the same key starts a new metered query.",
     ),
 });
+
+export const BatchGetXUsersBody = BatchGetXUsersRequest;
 
 /**
  * Posts that mention an account, newest first, 20 a page: text, author, time posted, views, likes and reposts.

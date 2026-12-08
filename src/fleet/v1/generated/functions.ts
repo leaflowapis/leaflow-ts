@@ -276,8 +276,6 @@ import type {
   AccountDelegationResource,
   AddMachineGroupMemberRequest,
   ApproveEnrollmentRequest,
-  CallMcpToolRequest,
-  CallMcpToolResponse,
   CallToolRequest,
   CallToolResponse,
   ChangeSubscriptionRequest,
@@ -3539,83 +3537,6 @@ export const sendMcpRequest = async (
     {},
   )) as sendMcpRequestResponse["data"];
   return { data, status: res.status, headers: res.headers } as sendMcpRequestResponse;
-};
-
-export type callMcpToolResponse200 = {
-  data: CallMcpToolResponse;
-  status: 200;
-};
-
-export type callMcpToolResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type callMcpToolResponseSuccess = callMcpToolResponse200 & {
-  headers: Headers;
-};
-export type callMcpToolResponseError = callMcpToolResponseDefault & {
-  headers: Headers;
-};
-
-export type callMcpToolResponse = callMcpToolResponseSuccess | callMcpToolResponseError;
-
-export const getCallMcpToolUrl = (machineId: string, serverName: string, toolName: string) => {
-  return `https://fleet.leaflow.cloud/api/v1/machines/${encodeURIComponent(String(machineId))}/mcp-servers/${encodeURIComponent(String(serverName))}/tools/${encodeURIComponent(String(toolName))}:call`;
-};
-
-/**
- * Calls one tool of one of the caller's servers on the machine and returns its MCP
- * `CallToolResult`. A tool that reports an error, with `isError`, is a successful request. A
- * tool whose name cannot appear in a path is called with `send-mcp-request`. Neither the
- * arguments nor the result is hidden from the platform. Requires `fleet:machines.login` on
- * the machine.
- *
- * Fails as sending a request does, and with `MCP_REQUEST_FAILED` when the server answers
- * with a JSON-RPC error, such as for a tool it does not offer or arguments it does not
- * accept, with the error's `metadata.code` and `metadata.message`.
- * @deprecated
- * @summary Call an MCP tool
- */
-export const callMcpTool = async (
-  machineId: string,
-  serverName: string,
-  toolName: string,
-  callMcpToolRequest: CallMcpToolRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<callMcpToolResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getCallMcpToolUrl(machineId, serverName, toolName), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(callMcpToolRequest),
-  });
-  const data: callMcpToolResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as callMcpToolResponse["data"];
-  return { data, status: res.status, headers: res.headers } as callMcpToolResponse;
 };
 
 export type getPrivilegeAutoApprovalResponse200 = {

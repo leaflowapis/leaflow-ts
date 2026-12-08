@@ -690,7 +690,7 @@ export const batchGetMembers = async (
   };
   const res = await (fetchFn ?? fetch)(getBatchGetMembersUrl(), {
     ...options,
-    method: "POST",
+    method: "QUERY",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
     body: JSON.stringify(batchGetMembersRequestBody),
   });

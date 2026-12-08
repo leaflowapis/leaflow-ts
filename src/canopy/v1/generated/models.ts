@@ -793,7 +793,7 @@ export interface EnablementResource {
    */
   order_id: string | null;
   /**
-   * The Billing plan the service is sold under; null where the service is not sold. Price enabling it with Billing's `preview-checkout-session`, giving this plan with the `recurring` price type, the `metered` usage type and a quantity of 1; token usage is priced per model, at the rates Billing holds for each model's `billing`.
+   * The Billing plan the service is sold under; null where the service is not sold. Price enabling it with Billing's `query-quotes`, giving this plan with the `recurring` price type, the `metered` usage type and a quantity of 1; token usage is priced per model, at the rates Billing holds for each model's `billing`.
    * @nullable
    */
   plan_id: string | null;

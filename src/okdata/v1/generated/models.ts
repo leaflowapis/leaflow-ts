@@ -4090,7 +4090,46 @@ export interface SearchDouyinBackupVideosRequest {
   fields?: Fields;
 }
 
-export type GetDouyinIndexKeywordsHistoryRequest =
+/**
+ * How many recent days to sum: 7 (the default) or 30.
+ */
+export type BatchGetDouyinUsersHistoryRequestWindow =
+  (typeof BatchGetDouyinUsersHistoryRequestWindow)[keyof typeof BatchGetDouyinUsersHistoryRequestWindow];
+
+export const BatchGetDouyinUsersHistoryRequestWindow = {
+  "7d": "7d",
+  "30d": "30d",
+} as const;
+
+export interface BatchGetDouyinUsersHistoryRequest {
+  /**
+   * Up to five numeric Douyin IDs (uid). If one is unknown the whole batch fails; ask one at a time to find which.
+   * @minItems 1
+   * @maxItems 5
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  ids: string[];
+  /** How many recent days to sum: 7 (the default) or 30. */
+  window?: BatchGetDouyinUsersHistoryRequestWindow;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface BatchGetDouyinXingtuCreatorsRequest {
+  /**
+   * Up to 50 Xingtu creator IDs.
+   * @minItems 1
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  ids: string[];
+  view?: View;
+  fields?: Fields;
+}
+
+export type QueryDouyinIndexKeywordsHistoryRequest =
   | {
       /**
        * One to five keywords, each without a comma. Give keyword or keywords.
@@ -5256,6 +5295,19 @@ export interface SearchWeiboUsersRequest {
    * @minLength 1
    */
   cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface BatchGetXUsersRequest {
+  /**
+   * Up to 100 numeric account IDs.
+   * @minItems 1
+   * @maxItems 100
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  ids: string[];
   view?: View;
   fields?: Fields;
 }
@@ -7174,7 +7226,7 @@ export type GetDouyinIndexKeywordAudienceHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type GetDouyinIndexKeywordsHistoryHeaders = {
+export type QueryDouyinIndexKeywordsHistoryHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -7584,31 +7636,6 @@ export type LookupDouyinUserHistoryHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type BatchGetDouyinUsersHistoryParams = {
-  /**
-   * Up to five numeric Douyin IDs (uid). If one is unknown the whole batch fails; ask one at a time to find which.
-   * @minItems 1
-   * @maxItems 5
-   * @items.minLength 1
-   * @items.maxLength 256
-   */
-  ids: string[];
-  /**
-   * How many recent days to sum: 7 (the default) or 30.
-   */
-  window?: BatchGetDouyinUsersHistoryWindow;
-  view?: View;
-  fields?: Fields;
-};
-
-export type BatchGetDouyinUsersHistoryWindow =
-  (typeof BatchGetDouyinUsersHistoryWindow)[keyof typeof BatchGetDouyinUsersHistoryWindow];
-
-export const BatchGetDouyinUsersHistoryWindow = {
-  "7d": "7d",
-  "30d": "30d",
-} as const;
-
 export type BatchGetDouyinUsersHistoryHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
@@ -7958,19 +7985,6 @@ export type GetDouyinXingtuCreatorHeaders = {
    * @pattern ^[!-~]+$
    */
   "Idempotency-Key"?: string;
-};
-
-export type BatchGetDouyinXingtuCreatorsParams = {
-  /**
-   * Up to 50 Xingtu creator IDs.
-   * @minItems 1
-   * @maxItems 50
-   * @items.minLength 1
-   * @items.maxLength 256
-   */
-  ids: string[];
-  view?: View;
-  fields?: Fields;
 };
 
 export type BatchGetDouyinXingtuCreatorsHeaders = {
@@ -11837,19 +11851,6 @@ export type LookupXUserHeaders = {
    * @pattern ^[!-~]+$
    */
   "Idempotency-Key"?: string;
-};
-
-export type BatchGetXUsersParams = {
-  /**
-   * Up to 100 numeric account IDs.
-   * @minItems 1
-   * @maxItems 100
-   * @items.minLength 1
-   * @items.maxLength 256
-   */
-  ids: string[];
-  view?: View;
-  fields?: Fields;
 };
 
 export type BatchGetXUsersHeaders = {

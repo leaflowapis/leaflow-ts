@@ -13,23 +13,19 @@ import * as zod from "zod";
 import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
-export const batchGetDouyinXingtuCreatorsParamsIdsItemMax = 256;
+export const batchGetXUsersRequestIdsItemMax = 256;
 
-export const batchGetDouyinXingtuCreatorsParamsIdsMax = 50;
+export const batchGetXUsersRequestIdsMax = 100;
 
-export const BatchGetDouyinXingtuCreatorsParams = zod.strictObject({
+export const BatchGetXUsersRequest = zod.strictObject({
   ids: zod
-    .array(zod.string().min(1).max(batchGetDouyinXingtuCreatorsParamsIdsItemMax))
+    .array(zod.string().min(1).max(batchGetXUsersRequestIdsItemMax))
     .min(1)
-    .max(batchGetDouyinXingtuCreatorsParamsIdsMax)
-    .describe("Up to 50 Xingtu creator IDs."),
+    .max(batchGetXUsersRequestIdsMax)
+    .describe("Up to 100 numeric account IDs."),
   view: View.optional(),
   fields: Fields.optional(),
 });
 
-export type BatchGetDouyinXingtuCreatorsParams = zod.input<
-  typeof BatchGetDouyinXingtuCreatorsParams
->;
-export type BatchGetDouyinXingtuCreatorsParamsOutput = zod.output<
-  typeof BatchGetDouyinXingtuCreatorsParams
->;
+export type BatchGetXUsersRequest = zod.input<typeof BatchGetXUsersRequest>;
+export type BatchGetXUsersRequestOutput = zod.output<typeof BatchGetXUsersRequest>;

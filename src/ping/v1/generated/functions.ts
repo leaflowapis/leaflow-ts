@@ -50,6 +50,9 @@ import type {
   FindEnrollmentParams,
   FindEnrollmentResponse,
   GeoNodeListResponse,
+  GetObservationBreakdownParams,
+  GetObservationMapParams,
+  GetObservationTimeseriesParams,
   HeartbeatDispatchRequest,
   HeartbeatDispatchResponse,
   ListGeoNodesParams,
@@ -70,9 +73,6 @@ import type {
   ProbeRunResource,
   ProbeRunSummary,
   ProjectNodeResource,
-  QueryObservationBreakdownParams,
-  QueryObservationMapParams,
-  QueryObservationTimeseriesParams,
   UpdateMonitorRequest,
   UpdateProbeRunRequest,
   UpdateProjectNodeRequest,
@@ -1394,28 +1394,28 @@ export const deleteProbeRun = async (
   return { data, status: res.status, headers: res.headers } as deleteProbeRunResponse;
 };
 
-export type queryObservationTimeseriesResponse200 = {
+export type getObservationTimeseriesResponse200 = {
   data: ObservationTimeseriesResponse;
   status: 200;
 };
 
-export type queryObservationTimeseriesResponseDefault = {
+export type getObservationTimeseriesResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type queryObservationTimeseriesResponseSuccess = queryObservationTimeseriesResponse200 & {
+export type getObservationTimeseriesResponseSuccess = getObservationTimeseriesResponse200 & {
   headers: Headers;
 };
-export type queryObservationTimeseriesResponseError = queryObservationTimeseriesResponseDefault & {
+export type getObservationTimeseriesResponseError = getObservationTimeseriesResponseDefault & {
   headers: Headers;
 };
 
-export type queryObservationTimeseriesResponse =
-  | queryObservationTimeseriesResponseSuccess
-  | queryObservationTimeseriesResponseError;
+export type getObservationTimeseriesResponse =
+  | getObservationTimeseriesResponseSuccess
+  | getObservationTimeseriesResponseError;
 
-export const getQueryObservationTimeseriesUrl = (params: QueryObservationTimeseriesParams) => {
+export const getGetObservationTimeseriesUrl = (params: GetObservationTimeseriesParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1437,45 +1437,45 @@ export const getQueryObservationTimeseriesUrl = (params: QueryObservationTimeser
  * scheduled monitors in the current project.
  * @summary Query aggregated latency and availability time series
  */
-export const queryObservationTimeseries = async (
-  params: QueryObservationTimeseriesParams,
+export const getObservationTimeseries = async (
+  params: GetObservationTimeseriesParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<queryObservationTimeseriesResponse> => {
-  const res = await (fetchFn ?? fetch)(getQueryObservationTimeseriesUrl(params), {
+): Promise<getObservationTimeseriesResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetObservationTimeseriesUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: queryObservationTimeseriesResponse["data"] = (await decodeResponse(
+  const data: getObservationTimeseriesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as queryObservationTimeseriesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as queryObservationTimeseriesResponse;
+  )) as getObservationTimeseriesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getObservationTimeseriesResponse;
 };
 
-export type queryObservationMapResponse200 = {
+export type getObservationMapResponse200 = {
   data: ObservationMapResponse;
   status: 200;
 };
 
-export type queryObservationMapResponseDefault = {
+export type getObservationMapResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type queryObservationMapResponseSuccess = queryObservationMapResponse200 & {
+export type getObservationMapResponseSuccess = getObservationMapResponse200 & {
   headers: Headers;
 };
-export type queryObservationMapResponseError = queryObservationMapResponseDefault & {
+export type getObservationMapResponseError = getObservationMapResponseDefault & {
   headers: Headers;
 };
 
-export type queryObservationMapResponse =
-  | queryObservationMapResponseSuccess
-  | queryObservationMapResponseError;
+export type getObservationMapResponse =
+  | getObservationMapResponseSuccess
+  | getObservationMapResponseError;
 
-export const getQueryObservationMapUrl = (params: QueryObservationMapParams) => {
+export const getGetObservationMapUrl = (params: GetObservationMapParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1497,45 +1497,45 @@ export const getQueryObservationMapUrl = (params: QueryObservationMapParams) => 
  * availability by ASN without additional requests.
  * @summary Query regional and per-ASN aggregated observation map data
  */
-export const queryObservationMap = async (
-  params: QueryObservationMapParams,
+export const getObservationMap = async (
+  params: GetObservationMapParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<queryObservationMapResponse> => {
-  const res = await (fetchFn ?? fetch)(getQueryObservationMapUrl(params), {
+): Promise<getObservationMapResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetObservationMapUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: queryObservationMapResponse["data"] = (await decodeResponse(
+  const data: getObservationMapResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as queryObservationMapResponse["data"];
-  return { data, status: res.status, headers: res.headers } as queryObservationMapResponse;
+  )) as getObservationMapResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getObservationMapResponse;
 };
 
-export type queryObservationBreakdownResponse200 = {
+export type getObservationBreakdownResponse200 = {
   data: ObservationBreakdownResponse;
   status: 200;
 };
 
-export type queryObservationBreakdownResponseDefault = {
+export type getObservationBreakdownResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type queryObservationBreakdownResponseSuccess = queryObservationBreakdownResponse200 & {
+export type getObservationBreakdownResponseSuccess = getObservationBreakdownResponse200 & {
   headers: Headers;
 };
-export type queryObservationBreakdownResponseError = queryObservationBreakdownResponseDefault & {
+export type getObservationBreakdownResponseError = getObservationBreakdownResponseDefault & {
   headers: Headers;
 };
 
-export type queryObservationBreakdownResponse =
-  | queryObservationBreakdownResponseSuccess
-  | queryObservationBreakdownResponseError;
+export type getObservationBreakdownResponse =
+  | getObservationBreakdownResponseSuccess
+  | getObservationBreakdownResponseError;
 
-export const getQueryObservationBreakdownUrl = (params: QueryObservationBreakdownParams) => {
+export const getGetObservationBreakdownUrl = (params: GetObservationBreakdownParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1555,21 +1555,21 @@ export const getQueryObservationBreakdownUrl = (params: QueryObservationBreakdow
  * Returns ranked aggregates grouped by the selected dimension over `[from, to)`.
  * @summary Compare latency and availability across nodes, regions, countries, or ASNs
  */
-export const queryObservationBreakdown = async (
-  params: QueryObservationBreakdownParams,
+export const getObservationBreakdown = async (
+  params: GetObservationBreakdownParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<queryObservationBreakdownResponse> => {
-  const res = await (fetchFn ?? fetch)(getQueryObservationBreakdownUrl(params), {
+): Promise<getObservationBreakdownResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetObservationBreakdownUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: queryObservationBreakdownResponse["data"] = (await decodeResponse(
+  const data: getObservationBreakdownResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as queryObservationBreakdownResponse["data"];
-  return { data, status: res.status, headers: res.headers } as queryObservationBreakdownResponse;
+  )) as getObservationBreakdownResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getObservationBreakdownResponse;
 };
 
 export type listMonitorsResponse200 = {

@@ -40,7 +40,7 @@
  *
  * ## Project slugs
  *
- * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects/by-slug/{slug}` finds the project named by either label.
+ * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects:lookup?slug={slug}` finds the project named by either label.
  *
  * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `metadata.retry_after_seconds` on the error states how many seconds to wait before retrying.
  * OpenAPI spec version: 1.0.0
@@ -56,6 +56,8 @@ import { CreateProjectRequestBody } from "./validators/createProjectRequestBody.
 import { CreateSSHKeyRequestBody } from "./validators/createSSHKeyRequestBody.zod.js";
 
 import { ExchangeServiceAccountTokenRequestBody } from "./validators/exchangeServiceAccountTokenRequestBody.zod.js";
+
+import { LookupInvitationRequestBody } from "./validators/lookupInvitationRequestBody.zod.js";
 
 import { RenameSSHKeyRequestBody } from "./validators/renameSSHKeyRequestBody.zod.js";
 
@@ -248,22 +250,14 @@ export const ListMyInvitationsQueryParams = zod.strictObject({
 });
 
 /**
- * No token required: whoever follows the link in an invitation email has usually not signed in, and may hold no account at all.
+ * No access token required: whoever follows the link in an invitation email has usually not signed in, and may hold no account at all. The invitation token is passed in the JSON request body so it is never recorded in URL logs.
  *
  * The recipient address is masked (`t***@example.com`).
  *
  * A token that does not exist, one already redeemed, one revoked and one expired all answer the same 404.
- * @summary Preview an invitation by its token
+ * @summary Look up an invitation by its token
  */
-export const previewInvitationByTokenQueryTokenMax = 128;
-
-export const PreviewInvitationByTokenQueryParams = zod.strictObject({
-  token: zod
-    .string()
-    .min(1)
-    .max(previewInvitationByTokenQueryTokenMax)
-    .describe("The token carried by the invitation link"),
-});
+export const LookupInvitationBody = LookupInvitationRequestBody;
 
 /**
  * A token that does not match, and an invitation that no longer stands, answer the same way.
@@ -277,45 +271,6 @@ export const AcceptInvitationByTokenBody = AcceptInvitationByTokenRequestBody;
  */
 export const AcceptInvitationParams = zod.strictObject({
   invitationId: zod.uuid(),
-});
-
-/**
- * Superseded by `QUERY /account/v1/projects`, which filters by status and pages by page number. Projects whose deletion has finished are excluded unless `include_deleted` is true; projects being deleted are included.
- * @deprecated
- * @summary List the projects the caller belongs to
- */
-export const listProjectsQueryLimitDefault = 50;
-export const listProjectsQueryLimitMax = 200;
-
-export const listProjectsQueryOffsetDefault = 0;
-export const listProjectsQueryOffsetMin = 0;
-export const listProjectsQueryOffsetMax = 10000;
-
-export const listProjectsQueryKeywordMax = 128;
-
-export const listProjectsQueryIncludeDeletedDefault = false;
-
-export const ListProjectsQueryParams = zod.strictObject({
-  limit: zod
-    .int()
-    .min(1)
-    .max(listProjectsQueryLimitMax)
-    .default(listProjectsQueryLimitDefault)
-    .describe("Items returned in this page. Defaults to 50; at most 200."),
-  offset: zod
-    .int()
-    .min(listProjectsQueryOffsetMin)
-    .max(listProjectsQueryOffsetMax)
-    .default(listProjectsQueryOffsetDefault)
-    .describe("Items to skip. Defaults to 0; at most 10000."),
-  keyword: zod
-    .string()
-    .max(listProjectsQueryKeywordMax)
-    .optional()
-    .describe(
-      "Matches against name, slug or description, and against the id when it is a complete project id",
-    ),
-  include_deleted: zod.boolean().default(listProjectsQueryIncludeDeletedDefault),
 });
 
 /**
@@ -346,12 +301,16 @@ export const SearchProjectsBody = SearchProjectsRequestBody;
  * - 404 `PROJECT_NOT_FOUND` when no project holds the slug;
  * - 403 `PROJECT_MEMBERSHIP_REQUIRED` when the caller is not a member of the project;
  * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/project-slugs/{slug}/availability`.
- * @summary Get a project by its slug
+ * @summary Look up a project by its slug
  */
-export const getProjectBySlugPathSlugMax = 63;
+export const lookupProjectQuerySlugMax = 63;
 
-export const GetProjectBySlugParams = zod.strictObject({
-  slug: zod.string().min(1).max(getProjectBySlugPathSlugMax),
+export const LookupProjectQueryParams = zod.strictObject({
+  slug: zod
+    .string()
+    .min(1)
+    .max(lookupProjectQuerySlugMax)
+    .describe("Custom project slug or project ID label."),
 });
 
 /**
@@ -371,7 +330,7 @@ export const GetProjectParams = zod.strictObject({
  * Fails with:
  *
  * - 400 `PROJECT_SLUG_INVALID` when the value does not follow the format of a custom slug;
- * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/projects/by-slug/{slug}`.
+ * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/projects:lookup`.
  * @summary Check whether a custom slug can be chosen
  */
 export const getProjectSlugAvailabilityPathSlugMax = 63;

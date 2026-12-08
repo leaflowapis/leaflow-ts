@@ -40,7 +40,7 @@
  *
  * ## Project slugs
  *
- * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects/by-slug/{slug}` finds the project named by either label.
+ * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects:lookup?slug={slug}` finds the project named by either label.
  *
  * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `metadata.retry_after_seconds` on the error states how many seconds to wait before retrying.
  * OpenAPI spec version: 1.0.0
@@ -63,15 +63,14 @@ import type {
   InvitationPreviewResource,
   LengthAwarePageAuthorizedApplicationResource,
   LengthAwarePageInvitationResource,
-  LengthAwarePageProjectAccessResource,
   LengthAwarePageSSHKeyResource,
   ListAuthorizedApplicationsParams,
   ListMyInvitationsParams,
-  ListProjectsParams,
   ListSshKeysParams,
   LocaleOptionsResource,
+  LookupInvitationRequestBody,
+  LookupProjectParams,
   OAuthTokenResponseBody,
-  PreviewInvitationByTokenParams,
   ProjectAccessList,
   ProjectAccessResource,
   ProjectSlugAvailabilityResource,
@@ -1162,66 +1161,75 @@ export const listMyInvitations = async (
   return { data, status: res.status, headers: res.headers } as listMyInvitationsResponse;
 };
 
-export type previewInvitationByTokenResponse200 = {
+export type lookupInvitationResponse200 = {
   data: InvitationPreviewResource;
   status: 200;
 };
 
-export type previewInvitationByTokenResponseDefault = {
+export type lookupInvitationResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type previewInvitationByTokenResponseSuccess = previewInvitationByTokenResponse200 & {
+export type lookupInvitationResponseSuccess = lookupInvitationResponse200 & {
   headers: Headers;
 };
-export type previewInvitationByTokenResponseError = previewInvitationByTokenResponseDefault & {
+export type lookupInvitationResponseError = lookupInvitationResponseDefault & {
   headers: Headers;
 };
 
-export type previewInvitationByTokenResponse =
-  | previewInvitationByTokenResponseSuccess
-  | previewInvitationByTokenResponseError;
+export type lookupInvitationResponse =
+  | lookupInvitationResponseSuccess
+  | lookupInvitationResponseError;
 
-export const getPreviewInvitationByTokenUrl = (params: PreviewInvitationByTokenParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/invitations/by-token?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/invitations/by-token`;
+export const getLookupInvitationUrl = () => {
+  return `https://account.leaflow.cloud/account/v1/invitations:lookup`;
 };
 
 /**
- * No token required: whoever follows the link in an invitation email has usually not signed in, and may hold no account at all.
+ * No access token required: whoever follows the link in an invitation email has usually not signed in, and may hold no account at all. The invitation token is passed in the JSON request body so it is never recorded in URL logs.
  *
  * The recipient address is masked (`t***@example.com`).
  *
  * A token that does not exist, one already redeemed, one revoked and one expired all answer the same 404.
- * @summary Preview an invitation by its token
+ * @summary Look up an invitation by its token
  */
-export const previewInvitationByToken = async (
-  params: PreviewInvitationByTokenParams,
+export const lookupInvitation = async (
+  lookupInvitationRequestBody: LookupInvitationRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<previewInvitationByTokenResponse> => {
-  const res = await (fetchFn ?? fetch)(getPreviewInvitationByTokenUrl(params), {
+): Promise<lookupInvitationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getLookupInvitationUrl(), {
     ...options,
-    method: "GET",
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(lookupInvitationRequestBody),
   });
-  const data: previewInvitationByTokenResponse["data"] = (await decodeResponse(
+  const data: lookupInvitationResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as previewInvitationByTokenResponse["data"];
-  return { data, status: res.status, headers: res.headers } as previewInvitationByTokenResponse;
+  )) as lookupInvitationResponse["data"];
+  return { data, status: res.status, headers: res.headers } as lookupInvitationResponse;
 };
 
 export type acceptInvitationByTokenResponse200 = {
@@ -1335,63 +1343,6 @@ export const acceptInvitation = async (
     {},
   )) as acceptInvitationResponse["data"];
   return { data, status: res.status, headers: res.headers } as acceptInvitationResponse;
-};
-
-export type listProjectsResponse200 = {
-  data: LengthAwarePageProjectAccessResource;
-  status: 200;
-};
-
-export type listProjectsResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listProjectsResponseSuccess = listProjectsResponse200 & {
-  headers: Headers;
-};
-export type listProjectsResponseError = listProjectsResponseDefault & {
-  headers: Headers;
-};
-
-export type listProjectsResponse = listProjectsResponseSuccess | listProjectsResponseError;
-
-export const getListProjectsUrl = (params?: ListProjectsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/projects?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/projects`;
-};
-
-/**
- * Superseded by `QUERY /account/v1/projects`, which filters by status and pages by page number. Projects whose deletion has finished are excluded unless `include_deleted` is true; projects being deleted are included.
- * @deprecated
- * @summary List the projects the caller belongs to
- */
-export const listProjects = async (
-  params?: ListProjectsParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listProjectsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListProjectsUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listProjectsResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listProjectsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listProjectsResponse;
 };
 
 export type searchProjectsResponse200 = {
@@ -1531,29 +1482,39 @@ export const createProject = async (
   return { data, status: res.status, headers: res.headers } as createProjectResponse;
 };
 
-export type getProjectBySlugResponse200 = {
+export type lookupProjectResponse200 = {
   data: ProjectAccessResource;
   status: 200;
 };
 
-export type getProjectBySlugResponseDefault = {
+export type lookupProjectResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getProjectBySlugResponseSuccess = getProjectBySlugResponse200 & {
+export type lookupProjectResponseSuccess = lookupProjectResponse200 & {
   headers: Headers;
 };
-export type getProjectBySlugResponseError = getProjectBySlugResponseDefault & {
+export type lookupProjectResponseError = lookupProjectResponseDefault & {
   headers: Headers;
 };
 
-export type getProjectBySlugResponse =
-  | getProjectBySlugResponseSuccess
-  | getProjectBySlugResponseError;
+export type lookupProjectResponse = lookupProjectResponseSuccess | lookupProjectResponseError;
 
-export const getGetProjectBySlugUrl = (slug: string) => {
-  return `https://account.leaflow.cloud/account/v1/projects/by-slug/${encodeURIComponent(String(slug))}`;
+export const getLookupProjectUrl = (params: LookupProjectParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://account.leaflow.cloud/account/v1/projects:lookup?${stringifiedParams}`
+    : `https://account.leaflow.cloud/account/v1/projects:lookup`;
 };
 
 /**
@@ -1565,23 +1526,23 @@ export const getGetProjectBySlugUrl = (slug: string) => {
  * - 404 `PROJECT_NOT_FOUND` when no project holds the slug;
  * - 403 `PROJECT_MEMBERSHIP_REQUIRED` when the caller is not a member of the project;
  * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/project-slugs/{slug}/availability`.
- * @summary Get a project by its slug
+ * @summary Look up a project by its slug
  */
-export const getProjectBySlug = async (
-  slug: string,
+export const lookupProject = async (
+  params: LookupProjectParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getProjectBySlugResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetProjectBySlugUrl(slug), {
+): Promise<lookupProjectResponse> => {
+  const res = await (fetchFn ?? fetch)(getLookupProjectUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: getProjectBySlugResponse["data"] = (await decodeResponse(
+  const data: lookupProjectResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getProjectBySlugResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getProjectBySlugResponse;
+  )) as lookupProjectResponse["data"];
+  return { data, status: res.status, headers: res.headers } as lookupProjectResponse;
 };
 
 export type getProjectResponse200 = {
@@ -1662,7 +1623,7 @@ export const getGetProjectSlugAvailabilityUrl = (slug: string) => {
  * Fails with:
  *
  * - 400 `PROJECT_SLUG_INVALID` when the value does not follow the format of a custom slug;
- * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/projects/by-slug/{slug}`.
+ * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/projects:lookup`.
  * @summary Check whether a custom slug can be chosen
  */
 export const getProjectSlugAvailability = async (

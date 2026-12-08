@@ -1666,32 +1666,6 @@ export interface ToolActivityList {
 }
 
 /**
- * The tool's arguments, as its `input_schema` describes them
- */
-export type CallMcpToolRequestArguments = { [key: string]: unknown };
-
-export interface CallMcpToolRequest {
-  /** The tool's arguments, as its `input_schema` describes them */
-  arguments?: CallMcpToolRequestArguments;
-  /**
-   * How long to wait for the result
-   * @minimum 1
-   * @maximum 300
-   */
-  timeout_seconds?: number;
-}
-
-/**
- * The tool's MCP `CallToolResult`, with `content`, `structuredContent` and `isError`
- */
-export type CallMcpToolResponseResult = { [key: string]: unknown };
-
-export interface CallMcpToolResponse {
-  /** The tool's MCP `CallToolResult`, with `content`, `structuredContent` and `isError` */
-  result: CallMcpToolResponseResult;
-}
-
-/**
  * How the caller's privilege requests on the machine are decided without asking them:
  * - `automatic_review`, recommended: a large language model reviews each request from what
  *   the machine reports about it, chiefly the command line, and approves or denies it with

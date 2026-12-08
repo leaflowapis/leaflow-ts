@@ -24,11 +24,11 @@ import type {
   AdvertiserPageResponse,
   AudienceResponse,
   BatchGetDouyinUsersHistoryHeaders,
-  BatchGetDouyinUsersHistoryParams,
+  BatchGetDouyinUsersHistoryRequest,
   BatchGetDouyinXingtuCreatorsHeaders,
-  BatchGetDouyinXingtuCreatorsParams,
+  BatchGetDouyinXingtuCreatorsRequest,
   BatchGetXUsersHeaders,
-  BatchGetXUsersParams,
+  BatchGetXUsersRequest,
   BrandHistoryResponse,
   BrandMetricsResponse,
   CapabilityListResponseBody,
@@ -79,8 +79,6 @@ import type {
   GetDouyinIndexCreatorMetricsParams,
   GetDouyinIndexKeywordAudienceHeaders,
   GetDouyinIndexKeywordAudienceParams,
-  GetDouyinIndexKeywordsHistoryHeaders,
-  GetDouyinIndexKeywordsHistoryRequest,
   GetDouyinLiveRoomHeaders,
   GetDouyinLiveRoomParams,
   GetDouyinLiveStreamerMetricsHeaders,
@@ -635,6 +633,8 @@ import type {
   ProductListResponse,
   ProductPageResponse,
   ProductResponse,
+  QueryDouyinIndexKeywordsHistoryHeaders,
+  QueryDouyinIndexKeywordsHistoryRequest,
   RequestListResponseBody,
   RequestRecord,
   ReviewPageResponse,
@@ -5674,30 +5674,30 @@ export const getDouyinIndexKeywordAudience = async (
   } as getDouyinIndexKeywordAudienceResponse;
 };
 
-export type getDouyinIndexKeywordsHistoryResponse200 = {
+export type queryDouyinIndexKeywordsHistoryResponse200 = {
   data: KeywordHistoryListResponse;
   status: 200;
 };
 
-export type getDouyinIndexKeywordsHistoryResponseDefault = {
+export type queryDouyinIndexKeywordsHistoryResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getDouyinIndexKeywordsHistoryResponseSuccess =
-  getDouyinIndexKeywordsHistoryResponse200 & {
+export type queryDouyinIndexKeywordsHistoryResponseSuccess =
+  queryDouyinIndexKeywordsHistoryResponse200 & {
     headers: Headers;
   };
-export type getDouyinIndexKeywordsHistoryResponseError =
-  getDouyinIndexKeywordsHistoryResponseDefault & {
+export type queryDouyinIndexKeywordsHistoryResponseError =
+  queryDouyinIndexKeywordsHistoryResponseDefault & {
     headers: Headers;
   };
 
-export type getDouyinIndexKeywordsHistoryResponse =
-  | getDouyinIndexKeywordsHistoryResponseSuccess
-  | getDouyinIndexKeywordsHistoryResponseError;
+export type queryDouyinIndexKeywordsHistoryResponse =
+  | queryDouyinIndexKeywordsHistoryResponseSuccess
+  | queryDouyinIndexKeywordsHistoryResponseError;
 
-export const getGetDouyinIndexKeywordsHistoryUrl = () => {
+export const getQueryDouyinIndexKeywordsHistoryUrl = () => {
   return `https://okdata.leaflow.cloud/api/v1/douyin/index/keywords/history`;
 };
 
@@ -5707,12 +5707,12 @@ export const getGetDouyinIndexKeywordsHistoryUrl = () => {
  * Requires an active OKData enablement. Metered per request.
  * @summary Douyin index: keyword trends
  */
-export const getDouyinIndexKeywordsHistory = async (
-  getDouyinIndexKeywordsHistoryRequest: GetDouyinIndexKeywordsHistoryRequest,
-  headers?: GetDouyinIndexKeywordsHistoryHeaders,
+export const queryDouyinIndexKeywordsHistory = async (
+  queryDouyinIndexKeywordsHistoryRequest: QueryDouyinIndexKeywordsHistoryRequest,
+  headers?: QueryDouyinIndexKeywordsHistoryHeaders,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getDouyinIndexKeywordsHistoryResponse> => {
+): Promise<queryDouyinIndexKeywordsHistoryResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -5732,22 +5732,22 @@ export const getDouyinIndexKeywordsHistory = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getGetDouyinIndexKeywordsHistoryUrl(), {
+  const res = await (fetchFn ?? fetch)(getQueryDouyinIndexKeywordsHistoryUrl(), {
     ...options,
     method: "QUERY",
     headers: { "Content-Type": "application/json", ...headers, ...getHeaders(options?.headers) },
-    body: JSON.stringify(getDouyinIndexKeywordsHistoryRequest),
+    body: JSON.stringify(queryDouyinIndexKeywordsHistoryRequest),
   });
-  const data: getDouyinIndexKeywordsHistoryResponse["data"] = (await decodeResponse(
+  const data: queryDouyinIndexKeywordsHistoryResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getDouyinIndexKeywordsHistoryResponse["data"];
+  )) as queryDouyinIndexKeywordsHistoryResponse["data"];
   return {
     data,
     status: res.status,
     headers: res.headers,
-  } as getDouyinIndexKeywordsHistoryResponse;
+  } as queryDouyinIndexKeywordsHistoryResponse;
 };
 
 export type listDouyinRelatedIndexKeywordsResponse200 = {
@@ -7040,29 +7040,8 @@ export type batchGetDouyinUsersHistoryResponse =
   | batchGetDouyinUsersHistoryResponseSuccess
   | batchGetDouyinUsersHistoryResponseError;
 
-export const getBatchGetDouyinUsersHistoryUrl = (params: BatchGetDouyinUsersHistoryParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["ids", "fields"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://okdata.leaflow.cloud/api/v1/douyin/users:batchGetHistory?${stringifiedParams}`
-    : `https://okdata.leaflow.cloud/api/v1/douyin/users:batchGetHistory`;
+export const getBatchGetDouyinUsersHistoryUrl = () => {
+  return `https://okdata.leaflow.cloud/api/v1/douyin/users:batchGetHistory`;
 };
 
 /**
@@ -7072,7 +7051,7 @@ export const getBatchGetDouyinUsersHistoryUrl = (params: BatchGetDouyinUsersHist
  * @summary Douyin account growth (batch)
  */
 export const batchGetDouyinUsersHistory = async (
-  params: BatchGetDouyinUsersHistoryParams,
+  batchGetDouyinUsersHistoryRequest: BatchGetDouyinUsersHistoryRequest,
   headers?: BatchGetDouyinUsersHistoryHeaders,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
@@ -7096,10 +7075,11 @@ export const batchGetDouyinUsersHistory = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getBatchGetDouyinUsersHistoryUrl(params), {
+  const res = await (fetchFn ?? fetch)(getBatchGetDouyinUsersHistoryUrl(), {
     ...options,
-    method: "GET",
-    headers: { ...headers, ...getHeaders(options?.headers) },
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...headers, ...getHeaders(options?.headers) },
+    body: JSON.stringify(batchGetDouyinUsersHistoryRequest),
   });
   const data: batchGetDouyinUsersHistoryResponse["data"] = (await decodeResponse(
     res,
@@ -8488,29 +8468,8 @@ export type batchGetDouyinXingtuCreatorsResponse =
   | batchGetDouyinXingtuCreatorsResponseSuccess
   | batchGetDouyinXingtuCreatorsResponseError;
 
-export const getBatchGetDouyinXingtuCreatorsUrl = (params: BatchGetDouyinXingtuCreatorsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["ids", "fields"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://okdata.leaflow.cloud/api/v1/douyin/xingtu/creators:batchGet?${stringifiedParams}`
-    : `https://okdata.leaflow.cloud/api/v1/douyin/xingtu/creators:batchGet`;
+export const getBatchGetDouyinXingtuCreatorsUrl = () => {
+  return `https://okdata.leaflow.cloud/api/v1/douyin/xingtu/creators:batchGet`;
 };
 
 /**
@@ -8520,7 +8479,7 @@ export const getBatchGetDouyinXingtuCreatorsUrl = (params: BatchGetDouyinXingtuC
  * @summary Douyin Xingtu creator profile (batch)
  */
 export const batchGetDouyinXingtuCreators = async (
-  params: BatchGetDouyinXingtuCreatorsParams,
+  batchGetDouyinXingtuCreatorsRequest: BatchGetDouyinXingtuCreatorsRequest,
   headers?: BatchGetDouyinXingtuCreatorsHeaders,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
@@ -8544,10 +8503,11 @@ export const batchGetDouyinXingtuCreators = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getBatchGetDouyinXingtuCreatorsUrl(params), {
+  const res = await (fetchFn ?? fetch)(getBatchGetDouyinXingtuCreatorsUrl(), {
     ...options,
-    method: "GET",
-    headers: { ...headers, ...getHeaders(options?.headers) },
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...headers, ...getHeaders(options?.headers) },
+    body: JSON.stringify(batchGetDouyinXingtuCreatorsRequest),
   });
   const data: batchGetDouyinXingtuCreatorsResponse["data"] = (await decodeResponse(
     res,
@@ -23311,29 +23271,8 @@ export type batchGetXUsersResponseError = batchGetXUsersResponseDefault & {
 
 export type batchGetXUsersResponse = batchGetXUsersResponseSuccess | batchGetXUsersResponseError;
 
-export const getBatchGetXUsersUrl = (params: BatchGetXUsersParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["ids", "fields"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://okdata.leaflow.cloud/api/v1/x/users:batchGet?${stringifiedParams}`
-    : `https://okdata.leaflow.cloud/api/v1/x/users:batchGet`;
+export const getBatchGetXUsersUrl = () => {
+  return `https://okdata.leaflow.cloud/api/v1/x/users:batchGet`;
 };
 
 /**
@@ -23343,7 +23282,7 @@ export const getBatchGetXUsersUrl = (params: BatchGetXUsersParams) => {
  * @summary X account profile (batch)
  */
 export const batchGetXUsers = async (
-  params: BatchGetXUsersParams,
+  batchGetXUsersRequest: BatchGetXUsersRequest,
   headers?: BatchGetXUsersHeaders,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
@@ -23367,10 +23306,11 @@ export const batchGetXUsers = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getBatchGetXUsersUrl(params), {
+  const res = await (fetchFn ?? fetch)(getBatchGetXUsersUrl(), {
     ...options,
-    method: "GET",
-    headers: { ...headers, ...getHeaders(options?.headers) },
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...headers, ...getHeaders(options?.headers) },
+    body: JSON.stringify(batchGetXUsersRequest),
   });
   const data: batchGetXUsersResponse["data"] = (await decodeResponse(
     res,

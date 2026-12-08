@@ -13,28 +13,23 @@ import * as zod from "zod";
 import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
-export const batchGetDouyinUsersHistoryParamsIdsItemMax = 256;
+export const batchGetDouyinXingtuCreatorsRequestIdsItemMax = 256;
 
-export const batchGetDouyinUsersHistoryParamsIdsMax = 5;
+export const batchGetDouyinXingtuCreatorsRequestIdsMax = 50;
 
-export const batchGetDouyinUsersHistoryParamsWindowDefault = `7d`;
-export const BatchGetDouyinUsersHistoryParams = zod.strictObject({
+export const BatchGetDouyinXingtuCreatorsRequest = zod.strictObject({
   ids: zod
-    .array(zod.string().min(1).max(batchGetDouyinUsersHistoryParamsIdsItemMax))
+    .array(zod.string().min(1).max(batchGetDouyinXingtuCreatorsRequestIdsItemMax))
     .min(1)
-    .max(batchGetDouyinUsersHistoryParamsIdsMax)
-    .describe(
-      "Up to five numeric Douyin IDs (uid). If one is unknown the whole batch fails; ask one at a time to find which.",
-    ),
-  window: zod
-    .enum(["7d", "30d"])
-    .default(batchGetDouyinUsersHistoryParamsWindowDefault)
-    .describe("How many recent days to sum: 7 (the default) or 30."),
+    .max(batchGetDouyinXingtuCreatorsRequestIdsMax)
+    .describe("Up to 50 Xingtu creator IDs."),
   view: View.optional(),
   fields: Fields.optional(),
 });
 
-export type BatchGetDouyinUsersHistoryParams = zod.input<typeof BatchGetDouyinUsersHistoryParams>;
-export type BatchGetDouyinUsersHistoryParamsOutput = zod.output<
-  typeof BatchGetDouyinUsersHistoryParams
+export type BatchGetDouyinXingtuCreatorsRequest = zod.input<
+  typeof BatchGetDouyinXingtuCreatorsRequest
+>;
+export type BatchGetDouyinXingtuCreatorsRequestOutput = zod.output<
+  typeof BatchGetDouyinXingtuCreatorsRequest
 >;

@@ -275,8 +275,6 @@ import { AddMachineGroupMemberRequest } from "./validators/addMachineGroupMember
 
 import { ApproveEnrollmentRequest } from "./validators/approveEnrollmentRequest.zod.js";
 
-import { CallMcpToolRequest } from "./validators/callMcpToolRequest.zod.js";
-
 import { CallToolRequest } from "./validators/callToolRequest.zod.js";
 
 import { ChangeSubscriptionRequest } from "./validators/changeSubscriptionRequest.zod.js";
@@ -1380,35 +1378,6 @@ export const SendMcpRequestParams = zod.strictObject({
 });
 
 export const SendMcpRequestBody = SendMcpRequestRequest;
-
-/**
- * Calls one tool of one of the caller's servers on the machine and returns its MCP
- * `CallToolResult`. A tool that reports an error, with `isError`, is a successful request. A
- * tool whose name cannot appear in a path is called with `send-mcp-request`. Neither the
- * arguments nor the result is hidden from the platform. Requires `fleet:machines.login` on
- * the machine.
- *
- * Fails as sending a request does, and with `MCP_REQUEST_FAILED` when the server answers
- * with a JSON-RPC error, such as for a tool it does not offer or arguments it does not
- * accept, with the error's `metadata.code` and `metadata.message`.
- * @deprecated
- * @summary Call an MCP tool
- */
-export const callMcpToolPathServerNameRegExp = new RegExp("^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$");
-export const callMcpToolPathToolNameMax = 128;
-
-export const CallMcpToolParams = zod.strictObject({
-  machineId: zod.uuid(),
-  serverName: zod
-    .string()
-    .regex(callMcpToolPathServerNameRegExp)
-    .describe(
-      "The server's key in `mcpServers`: a letter or digit, then up to 63 letters, digits, `_`\nor `-`, without `__`, since the tools of all servers are named `<server>__<tool>` together",
-    ),
-  toolName: zod.string().min(1).max(callMcpToolPathToolNameMax),
-});
-
-export const CallMcpToolBody = CallMcpToolRequest;
 
 /**
  * Returns the caller's automatic approval of their privilege requests on the machine. Fails

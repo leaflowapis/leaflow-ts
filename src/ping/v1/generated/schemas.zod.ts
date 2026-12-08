@@ -486,24 +486,24 @@ export const DeleteProbeRunParams = zod.strictObject({
  * scheduled monitors in the current project.
  * @summary Query aggregated latency and availability time series
  */
-export const queryObservationTimeseriesQueryTargetMax = 2048;
+export const getObservationTimeseriesQueryTargetMax = 2048;
 
-export const queryObservationTimeseriesQueryScopesMax = 3;
+export const getObservationTimeseriesQueryScopesMax = 3;
 
-export const queryObservationTimeseriesQueryCountryCodeMin = 2;
-export const queryObservationTimeseriesQueryCountryCodeMax = 2;
+export const getObservationTimeseriesQueryCountryCodeMin = 2;
+export const getObservationTimeseriesQueryCountryCodeMax = 2;
 
-export const queryObservationTimeseriesQueryRegionCodeMin = 2;
-export const queryObservationTimeseriesQueryRegionCodeMax = 16;
+export const getObservationTimeseriesQueryRegionCodeMin = 2;
+export const getObservationTimeseriesQueryRegionCodeMax = 16;
 
-export const queryObservationTimeseriesQueryAsnMax = 4294967295;
+export const getObservationTimeseriesQueryAsnMax = 4294967295;
 
-export const queryObservationTimeseriesQueryNodeIdsItemMin = 26;
-export const queryObservationTimeseriesQueryNodeIdsItemMax = 26;
+export const getObservationTimeseriesQueryNodeIdsItemMin = 26;
+export const getObservationTimeseriesQueryNodeIdsItemMax = 26;
 
-export const queryObservationTimeseriesQueryNodeIdsMax = 50;
+export const getObservationTimeseriesQueryNodeIdsMax = 50;
 
-export const QueryObservationTimeseriesQueryParams = zod.strictObject({
+export const GetObservationTimeseriesQueryParams = zod.strictObject({
   from: zod.iso.datetime({ offset: true }).describe("Inclusive lower timestamp bound (RFC 3339)."),
   to: zod.iso.datetime({ offset: true }).describe("Exclusive upper timestamp bound (RFC 3339)."),
   bucket: zod
@@ -519,7 +519,7 @@ export const QueryObservationTimeseriesQueryParams = zod.strictObject({
   target: zod
     .string()
     .min(1)
-    .max(queryObservationTimeseriesQueryTargetMax)
+    .max(getObservationTimeseriesQueryTargetMax)
     .optional()
     .describe("Exact canonical target filter."),
   probe_type: zod
@@ -539,30 +539,30 @@ export const QueryObservationTimeseriesQueryParams = zod.strictObject({
   scopes: zod
     .array(NodeScope)
     .min(1)
-    .max(queryObservationTimeseriesQueryScopesMax)
+    .max(getObservationTimeseriesQueryScopesMax)
     .optional()
     .describe("Filter by one or more node scopes (comma-separated, e.g. `project,official`)."),
   country_code: zod
     .string()
-    .min(queryObservationTimeseriesQueryCountryCodeMin)
-    .max(queryObservationTimeseriesQueryCountryCodeMax)
+    .min(getObservationTimeseriesQueryCountryCodeMin)
+    .max(getObservationTimeseriesQueryCountryCodeMax)
     .optional(),
   region_code: zod
     .string()
-    .min(queryObservationTimeseriesQueryRegionCodeMin)
-    .max(queryObservationTimeseriesQueryRegionCodeMax)
+    .min(getObservationTimeseriesQueryRegionCodeMin)
+    .max(getObservationTimeseriesQueryRegionCodeMax)
     .optional()
     .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`)."),
-  asn: zod.int().min(1).max(queryObservationTimeseriesQueryAsnMax).optional(),
+  asn: zod.int().min(1).max(getObservationTimeseriesQueryAsnMax).optional(),
   node_ids: zod
     .array(
       zod
         .string()
-        .min(queryObservationTimeseriesQueryNodeIdsItemMin)
-        .max(queryObservationTimeseriesQueryNodeIdsItemMax),
+        .min(getObservationTimeseriesQueryNodeIdsItemMin)
+        .max(getObservationTimeseriesQueryNodeIdsItemMax),
     )
     .min(1)
-    .max(queryObservationTimeseriesQueryNodeIdsMax)
+    .max(getObservationTimeseriesQueryNodeIdsMax)
     .optional()
     .describe("Comma-separated node ULIDs to include (at most 50)."),
 });
@@ -573,14 +573,14 @@ export const QueryObservationTimeseriesQueryParams = zod.strictObject({
  * availability by ASN without additional requests.
  * @summary Query regional and per-ASN aggregated observation map data
  */
-export const queryObservationMapQueryTargetMax = 2048;
+export const getObservationMapQueryTargetMax = 2048;
 
-export const queryObservationMapQueryScopesMax = 3;
+export const getObservationMapQueryScopesMax = 3;
 
-export const queryObservationMapQueryCountryCodeMin = 2;
-export const queryObservationMapQueryCountryCodeMax = 2;
+export const getObservationMapQueryCountryCodeMin = 2;
+export const getObservationMapQueryCountryCodeMax = 2;
 
-export const QueryObservationMapQueryParams = zod.strictObject({
+export const GetObservationMapQueryParams = zod.strictObject({
   from: zod.iso.datetime({ offset: true }).describe("Inclusive lower timestamp bound (RFC 3339)."),
   to: zod.iso.datetime({ offset: true }).describe("Exclusive upper timestamp bound (RFC 3339)."),
   monitor_id: zod
@@ -590,7 +590,7 @@ export const QueryObservationMapQueryParams = zod.strictObject({
   target: zod
     .string()
     .min(1)
-    .max(queryObservationMapQueryTargetMax)
+    .max(getObservationMapQueryTargetMax)
     .optional()
     .describe("Exact canonical target filter."),
   probe_type: zod
@@ -610,13 +610,13 @@ export const QueryObservationMapQueryParams = zod.strictObject({
   scopes: zod
     .array(NodeScope)
     .min(1)
-    .max(queryObservationMapQueryScopesMax)
+    .max(getObservationMapQueryScopesMax)
     .optional()
     .describe("Filter by one or more node scopes (comma-separated, e.g. `project,official`)."),
   country_code: zod
     .string()
-    .min(queryObservationMapQueryCountryCodeMin)
-    .max(queryObservationMapQueryCountryCodeMax)
+    .min(getObservationMapQueryCountryCodeMin)
+    .max(getObservationMapQueryCountryCodeMax)
     .optional(),
 });
 
@@ -624,22 +624,22 @@ export const QueryObservationMapQueryParams = zod.strictObject({
  * Returns ranked aggregates grouped by the selected dimension over `[from, to)`.
  * @summary Compare latency and availability across nodes, regions, countries, or ASNs
  */
-export const queryObservationBreakdownQueryTargetMax = 2048;
+export const getObservationBreakdownQueryTargetMax = 2048;
 
-export const queryObservationBreakdownQueryScopesMax = 3;
+export const getObservationBreakdownQueryScopesMax = 3;
 
-export const queryObservationBreakdownQueryCountryCodeMin = 2;
-export const queryObservationBreakdownQueryCountryCodeMax = 2;
+export const getObservationBreakdownQueryCountryCodeMin = 2;
+export const getObservationBreakdownQueryCountryCodeMax = 2;
 
-export const queryObservationBreakdownQueryRegionCodeMin = 2;
-export const queryObservationBreakdownQueryRegionCodeMax = 16;
+export const getObservationBreakdownQueryRegionCodeMin = 2;
+export const getObservationBreakdownQueryRegionCodeMax = 16;
 
-export const queryObservationBreakdownQueryAsnMax = 4294967295;
+export const getObservationBreakdownQueryAsnMax = 4294967295;
 
-export const queryObservationBreakdownQueryLimitDefault = 50;
-export const queryObservationBreakdownQueryLimitMax = 200;
+export const getObservationBreakdownQueryLimitDefault = 50;
+export const getObservationBreakdownQueryLimitMax = 200;
 
-export const QueryObservationBreakdownQueryParams = zod.strictObject({
+export const GetObservationBreakdownQueryParams = zod.strictObject({
   from: zod.iso.datetime({ offset: true }).describe("Inclusive lower timestamp bound (RFC 3339)."),
   to: zod.iso.datetime({ offset: true }).describe("Exclusive upper timestamp bound (RFC 3339)."),
   group_by: zod.enum(["node", "region", "country", "asn"]).describe("Grouping dimension."),
@@ -650,7 +650,7 @@ export const QueryObservationBreakdownQueryParams = zod.strictObject({
   target: zod
     .string()
     .min(1)
-    .max(queryObservationBreakdownQueryTargetMax)
+    .max(getObservationBreakdownQueryTargetMax)
     .optional()
     .describe("Exact canonical target filter."),
   probe_type: zod
@@ -670,26 +670,26 @@ export const QueryObservationBreakdownQueryParams = zod.strictObject({
   scopes: zod
     .array(NodeScope)
     .min(1)
-    .max(queryObservationBreakdownQueryScopesMax)
+    .max(getObservationBreakdownQueryScopesMax)
     .optional()
     .describe("Filter by one or more node scopes (comma-separated, e.g. `project,official`)."),
   country_code: zod
     .string()
-    .min(queryObservationBreakdownQueryCountryCodeMin)
-    .max(queryObservationBreakdownQueryCountryCodeMax)
+    .min(getObservationBreakdownQueryCountryCodeMin)
+    .max(getObservationBreakdownQueryCountryCodeMax)
     .optional(),
   region_code: zod
     .string()
-    .min(queryObservationBreakdownQueryRegionCodeMin)
-    .max(queryObservationBreakdownQueryRegionCodeMax)
+    .min(getObservationBreakdownQueryRegionCodeMin)
+    .max(getObservationBreakdownQueryRegionCodeMax)
     .optional()
     .describe("ISO 3166-2 subdivision code (e.g. `CN-GD`)."),
-  asn: zod.int().min(1).max(queryObservationBreakdownQueryAsnMax).optional(),
+  asn: zod.int().min(1).max(getObservationBreakdownQueryAsnMax).optional(),
   limit: zod
     .int()
     .min(1)
-    .max(queryObservationBreakdownQueryLimitMax)
-    .default(queryObservationBreakdownQueryLimitDefault)
+    .max(getObservationBreakdownQueryLimitMax)
+    .default(getObservationBreakdownQueryLimitDefault)
     .describe("Items returned in this page. Defaults to 50; at most 200."),
 });
 

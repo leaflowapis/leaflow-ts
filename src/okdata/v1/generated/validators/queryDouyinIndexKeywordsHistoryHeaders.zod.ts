@@ -11,22 +11,22 @@
  */
 import * as zod from "zod";
 
-export const getDouyinIndexKeywordsHistoryHeadersIdempotencyKeyMax = 255;
+export const queryDouyinIndexKeywordsHistoryHeadersIdempotencyKeyMax = 255;
 
-export const getDouyinIndexKeywordsHistoryHeadersIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
+export const queryDouyinIndexKeywordsHistoryHeadersIdempotencyKeyRegExp = new RegExp("^[!-~]+$");
 
-export const GetDouyinIndexKeywordsHistoryHeaders = zod.strictObject({
+export const QueryDouyinIndexKeywordsHistoryHeaders = zod.strictObject({
   "Idempotency-Key": zod
     .string()
     .min(1)
-    .max(getDouyinIndexKeywordsHistoryHeadersIdempotencyKeyMax)
-    .regex(getDouyinIndexKeywordsHistoryHeadersIdempotencyKeyRegExp)
+    .max(queryDouyinIndexKeywordsHistoryHeadersIdempotencyKeyMax)
+    .regex(queryDouyinIndexKeywordsHistoryHeadersIdempotencyKeyRegExp)
     .optional(),
 });
 
-export type GetDouyinIndexKeywordsHistoryHeaders = zod.input<
-  typeof GetDouyinIndexKeywordsHistoryHeaders
+export type QueryDouyinIndexKeywordsHistoryHeaders = zod.input<
+  typeof QueryDouyinIndexKeywordsHistoryHeaders
 >;
-export type GetDouyinIndexKeywordsHistoryHeadersOutput = zod.output<
-  typeof GetDouyinIndexKeywordsHistoryHeaders
+export type QueryDouyinIndexKeywordsHistoryHeadersOutput = zod.output<
+  typeof QueryDouyinIndexKeywordsHistoryHeaders
 >;
