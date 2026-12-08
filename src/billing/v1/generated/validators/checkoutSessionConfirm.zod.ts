@@ -7,10 +7,12 @@
  */
 import * as zod from "zod";
 import { Money } from "./money.zod.js";
+import { PaymentBehavior } from "./paymentBehavior.zod.js";
 
 export const checkoutSessionConfirmExpectedAmountTwoRegExp = new RegExp(
   "^[0-9]{1,15}([.][0-9]{1,10})?$",
 );
+export const checkoutSessionConfirmPaymentBehaviorDefault = `default_incomplete`;
 
 export const CheckoutSessionConfirm = zod.strictObject({
   expected_revision: zod
@@ -29,6 +31,7 @@ export const CheckoutSessionConfirm = zod.strictObject({
     .describe(
       "Immediate changes and items added to an existing subscription only. The session's `proration_date` as\nread; it must be a whole second, not in the future and at most 10 minutes old, otherwise the request is\nrefused with `BILLING_CHANGE_INVALID`. Defaults to the time of the request.",
     ),
+  payment_behavior: PaymentBehavior.default(checkoutSessionConfirmPaymentBehaviorDefault),
 });
 
 export type CheckoutSessionConfirm = zod.input<typeof CheckoutSessionConfirm>;

@@ -3025,6 +3025,20 @@ export interface CheckoutSessionCreate {
   early_cancellation_policy?: EarlyCancellationPolicy;
 }
 
+/**
+ * How the issued invoice is handled upon confirmation. `default_incomplete` issues the invoice and leaves
+ * non-zero payment for a subsequent payment call (zero-total invoices are paid immediately).
+ * `error_if_incomplete` pays the issued invoice from eligible credit grants and available account balance
+ * in the same transaction; insufficient funds fail atomically with `BILLING_INSUFFICIENT_FUNDS` and leave
+ * the session open without creating an unpaid order or redeeming discounts or trial grants.
+ */
+export type PaymentBehavior = (typeof PaymentBehavior)[keyof typeof PaymentBehavior];
+
+export const PaymentBehavior = {
+  default_incomplete: "default_incomplete",
+  error_if_incomplete: "error_if_incomplete",
+} as const;
+
 export interface CheckoutSessionConfirm {
   /**
    * The revision returned with the session being confirmed.
@@ -3039,6 +3053,7 @@ export interface CheckoutSessionConfirm {
    * refused with `BILLING_CHANGE_INVALID`. Defaults to the time of the request.
    */
   proration_date?: string;
+  payment_behavior?: PaymentBehavior;
 }
 
 /**
