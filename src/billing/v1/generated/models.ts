@@ -2025,6 +2025,35 @@ export interface UsageChargeBreakdown {
 }
 
 /**
+ * Up to 100 metered usage slices to break down in one read-only snapshot, with at most 1000 measured entries across the batch.
+ */
+export interface BatchUsageChargeBreakdownRequest {
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  requests: UsageChargeBreakdownRequest[];
+}
+
+/**
+ * Outcome for the corresponding entry in `requests`, in request order. Exactly one of `breakdown` or `error` is present.
+ */
+export interface BatchUsageChargeBreakdownEntry {
+  /**
+   * Zero-based index into `requests`.
+   * @minimum 0
+   */
+  index: number;
+  breakdown?: UsageChargeBreakdown;
+  error?: Error;
+}
+
+export interface BatchUsageChargeBreakdownResponse {
+  /** One entry per request in `requests`, in request order, including per-entry errors. */
+  items: BatchUsageChargeBreakdownEntry[];
+}
+
+/**
  * `pending`: the order has not been accepted. `provisioning`: the owning service accepted the order and is delivering. `active`: delivery was confirmed; payment alone does not make a subscription active. `trialing`: in a free trial, in service, with its licensed items not charged until `trial_end`; metered usage is charged as usual. `suspended`: service is stopped while a lien restricts its use. `canceled`: cancellation of every item completed, or an undelivered purchase was canceled or failed. `terminated`: an operator or the owning service ended it immediately.
  */
 export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];

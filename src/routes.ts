@@ -2091,6 +2091,15 @@ export const routes = [
   {
     service: "billing",
     contract: "billing",
+    method: "QUERY",
+    path: "/api/v1/usage-charges:batchBreakdown",
+    operationId: "batch-get-usage-charge-breakdowns",
+    securityScheme: "AccessToken",
+    upstreamUrl: "https://billing.leaflow.cloud",
+  },
+  {
+    service: "billing",
+    contract: "billing",
     method: "GET",
     path: "/api/v1/subscriptions",
     operationId: "list-subscriptions",

@@ -11,6 +11,8 @@ import { ActiveResourceStatus } from "./validators/activeResourceStatus.zod.js";
 
 import { AllowanceStatus } from "./validators/allowanceStatus.zod.js";
 
+import { BatchUsageChargeBreakdownRequest } from "./validators/batchUsageChargeBreakdownRequest.zod.js";
+
 import { BillingAccountCreate } from "./validators/billingAccountCreate.zod.js";
 
 import { BillingAccountStatus } from "./validators/billingAccountStatus.zod.js";
@@ -1194,6 +1196,18 @@ export const ListUsageChargesQueryParams = zod.strictObject({
  * @summary Break down usage charges
  */
 export const GetUsageChargeBreakdownBody = UsageChargeBreakdownRequest;
+
+/**
+ * Calculates cost breakdowns for up to 100 metered usage slices (at most 1000 measured entries in total) in a
+ * single read-only snapshot, returning one outcome per request in request order, including per-entry errors.
+ * Nothing is stored or charged. Each entry follows the same pricing, allowance, discount, tax, and funding rules
+ * as `get-usage-charge-breakdown` and is authorized independently.
+ *
+ * Refused at the batch level with 400 `BILLING_USAGE_BREAKDOWN_INVALID` when `requests` is empty, exceeds 100
+ * entries, or contains more than 1000 total measured items across the batch.
+ * @summary Batch break down usage charges
+ */
+export const BatchGetUsageChargeBreakdownsBody = BatchUsageChargeBreakdownRequest;
 
 /**
  * Subscriptions paid by your billing accounts; members of a project list its subscriptions with `project_ids`. Each subscription includes its items. Deleted subscriptions are not listed.

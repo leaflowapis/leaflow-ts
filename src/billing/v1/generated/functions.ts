@@ -12,6 +12,8 @@ import type {
   AccountDeletionReadiness,
   ActiveResourceList,
   AllowanceList,
+  BatchUsageChargeBreakdownRequest,
+  BatchUsageChargeBreakdownResponse,
   BillingAccount,
   BillingAccountCreate,
   BillingAccountList,
@@ -3307,6 +3309,85 @@ export const getUsageChargeBreakdown = async (
     {},
   )) as getUsageChargeBreakdownResponse["data"];
   return { data, status: res.status, headers: res.headers } as getUsageChargeBreakdownResponse;
+};
+
+export type batchGetUsageChargeBreakdownsResponse200 = {
+  data: BatchUsageChargeBreakdownResponse;
+  status: 200;
+};
+
+export type batchGetUsageChargeBreakdownsResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type batchGetUsageChargeBreakdownsResponseSuccess =
+  batchGetUsageChargeBreakdownsResponse200 & {
+    headers: Headers;
+  };
+export type batchGetUsageChargeBreakdownsResponseError =
+  batchGetUsageChargeBreakdownsResponseDefault & {
+    headers: Headers;
+  };
+
+export type batchGetUsageChargeBreakdownsResponse =
+  | batchGetUsageChargeBreakdownsResponseSuccess
+  | batchGetUsageChargeBreakdownsResponseError;
+
+export const getBatchGetUsageChargeBreakdownsUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/usage-charges:batchBreakdown`;
+};
+
+/**
+ * Calculates cost breakdowns for up to 100 metered usage slices (at most 1000 measured entries in total) in a
+ * single read-only snapshot, returning one outcome per request in request order, including per-entry errors.
+ * Nothing is stored or charged. Each entry follows the same pricing, allowance, discount, tax, and funding rules
+ * as `get-usage-charge-breakdown` and is authorized independently.
+ *
+ * Refused at the batch level with 400 `BILLING_USAGE_BREAKDOWN_INVALID` when `requests` is empty, exceeds 100
+ * entries, or contains more than 1000 total measured items across the batch.
+ * @summary Batch break down usage charges
+ */
+export const batchGetUsageChargeBreakdowns = async (
+  batchUsageChargeBreakdownRequest: BatchUsageChargeBreakdownRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<batchGetUsageChargeBreakdownsResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getBatchGetUsageChargeBreakdownsUrl(), {
+    ...options,
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(batchUsageChargeBreakdownRequest),
+  });
+  const data: batchGetUsageChargeBreakdownsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as batchGetUsageChargeBreakdownsResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as batchGetUsageChargeBreakdownsResponse;
 };
 
 export type listSubscriptionsResponse200 = {
