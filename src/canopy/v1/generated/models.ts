@@ -1028,6 +1028,66 @@ export interface RequestTaskResource {
   expires_at: string | null;
 }
 
+/**
+ * Billable usage kind within Canopy, matching the meter definitions on models.
+ */
+export type RequestBillingItemKind =
+  (typeof RequestBillingItemKind)[keyof typeof RequestBillingItemKind];
+
+export const RequestBillingItemKind = {
+  input: "input",
+  output: "output",
+  cache_read: "cache_read",
+  cache_write: "cache_write",
+  reasoning: "reasoning",
+  audio_input: "audio_input",
+  audio_output: "audio_output",
+  audio_cache_read: "audio_cache_read",
+  images: "images",
+  input_images: "input_images",
+  audio_characters: "audio_characters",
+  audio_seconds: "audio_seconds",
+  video_seconds: "video_seconds",
+  rerank_units: "rerank_units",
+} as const;
+
+export type RequestBillingItemDimensions = { [key: string]: string };
+
+/**
+ * One metered usage entry emitted to Billing for this request.
+ */
+export interface RequestBillingItem {
+  /** Billable usage kind within Canopy, matching the meter definitions on models. */
+  kind: RequestBillingItemKind;
+  meter_lookup_key: string;
+  unit: string;
+  dimensions: RequestBillingItemDimensions;
+  /** Positive decimal string reported to Billing. */
+  quantity: string;
+}
+
+/**
+ * Billing metering coordinates for a billed request. Carries no monetary amounts; pass `subscription_item_id`, `occurred_at`, and `items` to Billing's usage charge breakdown endpoint.
+ */
+export interface RequestBilling {
+  product_id: string;
+  subscription_id: string;
+  subscription_item_id: string;
+  /** UTC timestamp reported to Billing for this request. */
+  occurred_at: string;
+  /**
+   * When Billing accepted the reported usage. Null while pending or rejected.
+   * @nullable
+   */
+  metered_at: string | null;
+  /**
+   * Final Billing rejection reason when the usage was rejected; null otherwise.
+   * @nullable
+   */
+  rejection: string | null;
+  items: RequestBillingItem[];
+}
+
 export interface RequestResource {
   /**
    * Null for a request that did not come through one of the project's API keys.
@@ -1133,6 +1193,8 @@ export interface RequestResource {
   /** Media quantities and their rate dimensions. Null for a token-only request. */
   media?: MediaUsage | null;
   media_details?: MediaUsageDetails;
+  /** Billing metering coordinates reported for this request so clients can query Billing for its cost breakdown. Null when the request is not billed (such as keyless free traffic, requests in flight, or when billing is disabled). */
+  billing?: RequestBilling | null;
 }
 
 export interface RequestList {

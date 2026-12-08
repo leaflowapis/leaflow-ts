@@ -1778,6 +1778,253 @@ export interface UsageChargeList {
 }
 
 /**
+ * Settlement state of the usage slice: `unsettled` while awaiting settlement, `settled` once rated into a usage
+ * charge, `invoiced` once included on a finalized invoice, and `unpriced` when no rate was effective at
+ * `occurred_at`. At the response level, priced items aggregate in precedence order `unsettled`, then `settled`,
+ * then `invoiced`, ignoring `unpriced` items unless every item is `unpriced`.
+ */
+export type UsageChargeBreakdownStatus =
+  (typeof UsageChargeBreakdownStatus)[keyof typeof UsageChargeBreakdownStatus];
+
+export const UsageChargeBreakdownStatus = {
+  unsettled: "unsettled",
+  settled: "settled",
+  invoiced: "invoiced",
+  unpriced: "unpriced",
+} as const;
+
+/**
+ * Dimension values matching every key declared on the meter.
+ */
+export type UsageChargeBreakdownInputDimensions = { [key: string]: string };
+
+/**
+ * One measured usage entry on the subscription item. Give either `meter_id` or `meter_lookup_key`, never both.
+ */
+export interface UsageChargeBreakdownInput {
+  meter_id?: string;
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  meter_lookup_key?: string;
+  /** Dimension values matching every key declared on the meter. */
+  dimensions?: UsageChargeBreakdownInputDimensions;
+  /**
+   * Optional resource identifier for resource-scoped metered usage. Omit or leave empty when unscoped.
+   * @maxLength 255
+   */
+  resource_id?: string;
+  /**
+   * Decimal string. Positive.
+   * @pattern ^[0-9]{1,28}([.][0-9]{1,10})?$
+   */
+  quantity: string;
+  /**
+   * For a duration meter, how long the quantity was held (at most 31 days); the measured quantity is `quantity` times this duration.
+   * @minimum 1
+   * @maximum 2678400
+   */
+  duration_seconds?: number;
+}
+
+/**
+ * One metered subscription item, the instant the usage occurred, and the measured quantities to break down.
+ */
+export interface UsageChargeBreakdownRequest {
+  subscription_item_id: string;
+  /** UTC timestamp at which the usage occurred. */
+  occurred_at: string;
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  items: UsageChargeBreakdownInput[];
+}
+
+/**
+ * Monetary waterfall for the usage slice. Fields are null when unpriced or while allowance coverage is pending settlement.
+ */
+export interface UsageChargeBreakdownAmounts {
+  /** Gross catalog amount for `gross` quantity before allowances, discounts, and tax. */
+  list_amount: Money | null;
+  /** Amount offset by usage allowances (`list_amount` minus `subtotal`). */
+  allowance_amount: Money | null;
+  /** Rated amount after allowances, before discounts and tax. */
+  subtotal: Money | null;
+  /** Discount reduction applied before tax. */
+  discount_amount: Money | null;
+  /** Tax attributed to this usage; zero until invoiced or when untaxed. */
+  tax_amount: Money | null;
+  /** `subtotal` minus `discount_amount` plus `tax_amount`. */
+  total: Money | null;
+}
+
+/**
+ * Payment source attribution once invoiced and paid. Null until invoice payment settles.
+ */
+export interface UsageChargeBreakdownFunding {
+  /** Portion settled by credit grants. */
+  credit_applied: Money;
+  /** Portion settled from account balance. */
+  balance_applied: Money;
+  /** Portion collected via a payment gateway. */
+  gateway_amount: Money;
+  /** True when payment sources were allocated proportionally across a mixed-funding invoice line. */
+  prorated: boolean;
+}
+
+/**
+ * Pricing terms matched for the item at `occurred_at`. Null when `status` is `unpriced`.
+ */
+export interface UsageChargeBreakdownPricing {
+  price_id: string;
+  billing_scheme: BillingScheme;
+  /** Single unit price when one `per_unit` rate applies across the slice; null for tiered pricing or when multiple rates apply. */
+  unit_amount: Money | null;
+  /**
+   * Quantity that `unit_amount` prices; null with `unit_amount`.
+   * @nullable
+   */
+  unit_quantity: string | null;
+  /** True when pricing was derived proportionally from tiered windows, standalone tiered evaluation, or multiple rates. */
+  prorated: boolean;
+}
+
+/**
+ * Measured, allowance-covered, and billable quantities for the item.
+ */
+export interface UsageChargeBreakdownQuantity {
+  /** Measured quantity before allowances. */
+  gross: string;
+  /**
+   * Quantity covered by allowances; null while unsettled with matching active allowances.
+   * @nullable
+   */
+  deducted: string | null;
+  /**
+   * Quantity charged (`gross` minus `deducted`); null when `deducted` is null.
+   * @nullable
+   */
+  billable: string | null;
+  /** True when allowance coverage was allocated proportionally across a partially covered settlement window. */
+  prorated: boolean;
+}
+
+/**
+ * Account discount applied to the item.
+ */
+export interface UsageChargeBreakdownDiscount {
+  id: string;
+  coupon_id: string;
+  /**
+   * Percentage discount when known.
+   * @nullable
+   */
+  percent_off: string | null;
+  amount: Money;
+}
+
+/**
+ * Settled usage charge covering `occurred_at`.
+ */
+export interface UsageChargeBreakdownCharge {
+  id: string;
+  window_start: string;
+  /** Exclusive. */
+  window_end: string;
+}
+
+export type StatementStatus = (typeof StatementStatus)[keyof typeof StatementStatus];
+
+export const StatementStatus = {
+  open: "open",
+  closed: "closed",
+} as const;
+
+/**
+ * `interim`: a closing before the period's usage is final, currently operator-triggered and also used by historical hourly billing, without minimum charges. `final`: the normal first closing after the period ended and its late usage was settled, applying the period's minimum charges. `supplement`: a closing after the final one, for usage priced late. An open statement is still being accumulated.
+ */
+export type StatementType = (typeof StatementType)[keyof typeof StatementType];
+
+export const StatementType = {
+  interim: "interim",
+  final: "final",
+  supplement: "supplement",
+} as const;
+
+/**
+ * Statement into which the settled usage charge was collected.
+ */
+export interface UsageChargeBreakdownStatement {
+  id: string;
+  status: StatementStatus;
+  type: StatementType;
+}
+
+/**
+ * Invoice line into which the usage charge was billed.
+ */
+export interface UsageChargeBreakdownInvoiceItem {
+  id: string;
+}
+
+/**
+ * Invoice containing the billed usage line items.
+ */
+export interface UsageChargeBreakdownInvoice {
+  id: string;
+  number: string;
+  status: InvoiceStatus;
+  items: UsageChargeBreakdownInvoiceItem[];
+}
+
+export type UsageChargeBreakdownItemDimensions = { [key: string]: string };
+
+/**
+ * Cost breakdown for one item of the request.
+ */
+export interface UsageChargeBreakdownItem {
+  /**
+   * Zero-based request item index.
+   * @minimum 0
+   */
+  index: number;
+  meter: ObjectIdentity;
+  unit: string;
+  dimensions: UsageChargeBreakdownItemDimensions;
+  /** Resource identifier when resource-scoped; omitted when unscoped. */
+  resource_id?: string;
+  status: UsageChargeBreakdownStatus;
+  pricing: UsageChargeBreakdownPricing | null;
+  quantity: UsageChargeBreakdownQuantity;
+  amounts: UsageChargeBreakdownAmounts;
+  discounts: UsageChargeBreakdownDiscount[];
+  funding: UsageChargeBreakdownFunding | null;
+  usage_charges: UsageChargeBreakdownCharge[];
+  statements: UsageChargeBreakdownStatement[];
+  invoices: UsageChargeBreakdownInvoice[];
+}
+
+/**
+ * Cost breakdown for the requested metered usage slice, per item and in total.
+ */
+export interface UsageChargeBreakdown {
+  billing_account_id: number;
+  subscription_id: string;
+  subscription_item_id: string;
+  occurred_at: string;
+  currency: string;
+  status: UsageChargeBreakdownStatus;
+  /** True when any item's pricing, allowance coverage, or payment source attribution was allocated proportionally. */
+  prorated: boolean;
+  amounts: UsageChargeBreakdownAmounts;
+  funding: UsageChargeBreakdownFunding | null;
+  /** One per request item, in request order. */
+  items: UsageChargeBreakdownItem[];
+}
+
+/**
  * `pending`: the order has not been accepted. `provisioning`: the owning service accepted the order and is delivering. `active`: delivery was confirmed; payment alone does not make a subscription active. `trialing`: in a free trial, in service, with its licensed items not charged until `trial_end`; metered usage is charged as usual. `suspended`: service is stopped while a lien restricts its use. `canceled`: cancellation of every item completed, or an undelivered purchase was canceled or failed. `terminated`: an operator or the owning service ended it immediately.
  */
 export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
@@ -4354,24 +4601,6 @@ export interface MonthlyStatementList {
   items: MonthlyStatement[];
   pagination: OffsetPagination;
 }
-
-export type StatementStatus = (typeof StatementStatus)[keyof typeof StatementStatus];
-
-export const StatementStatus = {
-  open: "open",
-  closed: "closed",
-} as const;
-
-/**
- * `interim`: a closing before the period's usage is final, currently operator-triggered and also used by historical hourly billing, without minimum charges. `final`: the normal first closing after the period ended and its late usage was settled, applying the period's minimum charges. `supplement`: a closing after the final one, for usage priced late. An open statement is still being accumulated.
- */
-export type StatementType = (typeof StatementType)[keyof typeof StatementType];
-
-export const StatementType = {
-  interim: "interim",
-  final: "final",
-  supplement: "supplement",
-} as const;
 
 /**
  * An account's consumption for one UTC calendar month up to one closing. Usage remains in the open statement while it is being priced, so its estimate participates in balance and arrears checks. The normal closing is after month end and the late-usage window, when one usage invoice is issued for the month and collected from credits and balance. A closed statement does not change.

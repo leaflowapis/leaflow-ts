@@ -85,6 +85,8 @@ import { TransactionType } from "./validators/transactionType.zod.js";
 
 import { TrialGrantStatus } from "./validators/trialGrantStatus.zod.js";
 
+import { UsageChargeBreakdownRequest } from "./validators/usageChargeBreakdownRequest.zod.js";
+
 import { UsageEstimateRequest } from "./validators/usageEstimateRequest.zod.js";
 
 import { WithdrawalCreate } from "./validators/withdrawalCreate.zod.js";
@@ -1170,6 +1172,28 @@ export const ListUsageChargesQueryParams = zod.strictObject({
   meter_id: zod.uuid().optional(),
   statement_id: zod.uuid().optional(),
 });
+
+/**
+ * Calculates the cost breakdown of a metered usage slice on a subscription item at `occurred_at`, per item and in
+ * total. Nothing is stored or charged. Settled items return the recorded window's unit rate and allowance
+ * coverage; invoiced items also include finalized discounts, tax, and net payment source splits once paid; items
+ * not yet settled are evaluated against the historical rate and account discounts effective at `occurred_at`.
+ * Items that had no effective rate at `occurred_at` return `unpriced` with null amounts rather than zero.
+ *
+ * Open to the owner of the billing account that covers `occurred_at` and to members of the subscription's project
+ * with the project permission `billing:finance.manage` when that project is currently assigned to the same
+ * account.
+ *
+ * Refused with:
+ *
+ * - 400 `BILLING_USAGE_BREAKDOWN_INVALID` when any input field is invalid (`meta.field`), the subscription item is
+ *   not metered, `occurred_at` is outside the item's active service period or project assignment, a duration
+ *   exceeds 31 days or crosses a rate-rule or discount boundary, or `duration_seconds` is given for a
+ *   non-duration meter;
+ * - 404 `BILLING_SUBSCRIPTION_ITEM_NOT_FOUND` when `subscription_item_id` does not exist.
+ * @summary Break down usage charges
+ */
+export const GetUsageChargeBreakdownBody = UsageChargeBreakdownRequest;
 
 /**
  * Subscriptions paid by your billing accounts; members of a project list its subscriptions with `project_ids`. Each subscription includes its items. Deleted subscriptions are not listed.

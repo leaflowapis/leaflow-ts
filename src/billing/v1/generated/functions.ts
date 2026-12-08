@@ -141,6 +141,8 @@ import type {
   TransactionList,
   TrialGrant,
   TrialGrantList,
+  UsageChargeBreakdown,
+  UsageChargeBreakdownRequest,
   UsageChargeList,
   UsageEstimate,
   UsageEstimateRequest,
@@ -3222,6 +3224,89 @@ export const listUsageCharges = async (
     {},
   )) as listUsageChargesResponse["data"];
   return { data, status: res.status, headers: res.headers } as listUsageChargesResponse;
+};
+
+export type getUsageChargeBreakdownResponse200 = {
+  data: UsageChargeBreakdown;
+  status: 200;
+};
+
+export type getUsageChargeBreakdownResponseDefault = {
+  data: ErrorResponse;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getUsageChargeBreakdownResponseSuccess = getUsageChargeBreakdownResponse200 & {
+  headers: Headers;
+};
+export type getUsageChargeBreakdownResponseError = getUsageChargeBreakdownResponseDefault & {
+  headers: Headers;
+};
+
+export type getUsageChargeBreakdownResponse =
+  | getUsageChargeBreakdownResponseSuccess
+  | getUsageChargeBreakdownResponseError;
+
+export const getGetUsageChargeBreakdownUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/usage-charges:breakdown`;
+};
+
+/**
+ * Calculates the cost breakdown of a metered usage slice on a subscription item at `occurred_at`, per item and in
+ * total. Nothing is stored or charged. Settled items return the recorded window's unit rate and allowance
+ * coverage; invoiced items also include finalized discounts, tax, and net payment source splits once paid; items
+ * not yet settled are evaluated against the historical rate and account discounts effective at `occurred_at`.
+ * Items that had no effective rate at `occurred_at` return `unpriced` with null amounts rather than zero.
+ *
+ * Open to the owner of the billing account that covers `occurred_at` and to members of the subscription's project
+ * with the project permission `billing:finance.manage` when that project is currently assigned to the same
+ * account.
+ *
+ * Refused with:
+ *
+ * - 400 `BILLING_USAGE_BREAKDOWN_INVALID` when any input field is invalid (`meta.field`), the subscription item is
+ *   not metered, `occurred_at` is outside the item's active service period or project assignment, a duration
+ *   exceeds 31 days or crosses a rate-rule or discount boundary, or `duration_seconds` is given for a
+ *   non-duration meter;
+ * - 404 `BILLING_SUBSCRIPTION_ITEM_NOT_FOUND` when `subscription_item_id` does not exist.
+ * @summary Break down usage charges
+ */
+export const getUsageChargeBreakdown = async (
+  usageChargeBreakdownRequest: UsageChargeBreakdownRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getUsageChargeBreakdownResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getGetUsageChargeBreakdownUrl(), {
+    ...options,
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(usageChargeBreakdownRequest),
+  });
+  const data: getUsageChargeBreakdownResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getUsageChargeBreakdownResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getUsageChargeBreakdownResponse;
 };
 
 export type listSubscriptionsResponse200 = {

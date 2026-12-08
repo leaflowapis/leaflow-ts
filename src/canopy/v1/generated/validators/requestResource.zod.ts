@@ -56,6 +56,7 @@ import * as zod from "zod";
 import { MediaUsage } from "./mediaUsage.zod.js";
 import { MediaUsageDetails } from "./mediaUsageDetails.zod.js";
 import { ReasoningDiagnostics } from "./reasoningDiagnostics.zod.js";
+import { RequestBilling } from "./requestBilling.zod.js";
 import { RequestTaskResource } from "./requestTaskResource.zod.js";
 
 export const requestResourceObjectTypeMax = 32;
@@ -195,6 +196,12 @@ export const RequestResource = zod.strictObject({
     .optional()
     .describe("Media quantities and their rate dimensions. Null for a token-only request."),
   media_details: MediaUsageDetails.optional(),
+  billing: zod
+    .union([RequestBilling, zod.null()])
+    .optional()
+    .describe(
+      "Billing metering coordinates reported for this request so clients can query Billing for its cost breakdown. Null when the request is not billed (such as keyless free traffic, requests in flight, or when billing is disabled).",
+    ),
 });
 
 export type RequestResource = zod.input<typeof RequestResource>;
