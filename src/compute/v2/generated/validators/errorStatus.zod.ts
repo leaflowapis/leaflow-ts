@@ -12,12 +12,12 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
- * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. `PATCH` changes descriptive fields only.
+ * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
  *
  * ## Identifiers
  *
- * Compute resource IDs, also those in error `meta`, use the TypeID prefix declared in their schema; UUID text is not accepted for them. Project, order, subscription and Billing Plan identifiers are UUIDs.
+ * Compute resource IDs, also those in error `metadata`, use the TypeID prefix declared in their schema; UUID text is not accepted for them. Project, order, subscription and Billing Plan identifiers are UUIDs.
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
@@ -27,7 +27,9 @@ export const ErrorStatus = zod.strictObject({
   code: zod.int().describe("The HTTP status code of the response."),
   status: zod
     .string()
-    .describe("The canonical name of the status, such as `INVALID_ARGUMENT` or `UNAVAILABLE`."),
+    .describe(
+      "The canonical Google API status name matching `google.rpc.Code`: `CANCELLED`,\n`UNKNOWN`, `INVALID_ARGUMENT`, `DEADLINE_EXCEEDED`, `NOT_FOUND`, `ALREADY_EXISTS`,\n`PERMISSION_DENIED`, `RESOURCE_EXHAUSTED`, `FAILED_PRECONDITION`, `ABORTED`,\n`OUT_OF_RANGE`, `UNIMPLEMENTED`, `INTERNAL`, `UNAVAILABLE`, `DATA_LOSS`, or\n`UNAUTHENTICATED`.",
+    ),
   message: zod
     .string()
     .describe(

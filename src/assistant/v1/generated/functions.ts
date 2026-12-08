@@ -59,7 +59,7 @@ import type {
   DecideToolCallsRequestBody,
   DecideWorkflowRunRequestBody,
   DeleteMemoryParams,
-  ErrorResponse,
+  Error,
   ExportFormResponseBody,
   FileListResponseBody,
   FileResource,
@@ -225,7 +225,7 @@ export type listGroupsResponse200 = {
 };
 
 export type listGroupsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -284,7 +284,7 @@ export type createGroupResponse201 = {
 };
 
 export type createGroupResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -350,7 +350,7 @@ export type getGroupResponse200 = {
 };
 
 export type getGroupResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -393,7 +393,7 @@ export type updateGroupResponse200 = {
 };
 
 export type updateGroupResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -458,7 +458,7 @@ export type deleteGroupResponse204 = {
 };
 
 export type deleteGroupResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -503,7 +503,7 @@ export type rotateGroupWebhookTokenResponse200 = {
 };
 
 export type rotateGroupWebhookTokenResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -549,7 +549,7 @@ export type listAgentsResponse200 = {
 };
 
 export type listAgentsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -609,7 +609,7 @@ export type createAgentResponse201 = {
 };
 
 export type createAgentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -675,7 +675,7 @@ export type getAgentResponse200 = {
 };
 
 export type getAgentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -718,7 +718,7 @@ export type updateAgentResponse200 = {
 };
 
 export type updateAgentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -785,7 +785,7 @@ export type deleteAgentResponse204 = {
 };
 
 export type deleteAgentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -830,7 +830,7 @@ export type rotateAgentWebhookTokenResponse200 = {
 };
 
 export type rotateAgentWebhookTokenResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -876,7 +876,7 @@ export type createPlanResponse201 = {
 };
 
 export type createPlanResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -942,7 +942,7 @@ export type searchPlansResponse200 = {
 };
 
 export type searchPlansResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1007,7 +1007,7 @@ export type getPlanResponse200 = {
 };
 
 export type getPlanResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1050,7 +1050,7 @@ export type updatePlanResponse200 = {
 };
 
 export type updatePlanResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1118,7 +1118,7 @@ export type deletePlanResponse204 = {
 };
 
 export type deletePlanResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1161,7 +1161,7 @@ export type createPlanCollabTicketResponse200 = {
 };
 
 export type createPlanCollabTicketResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1208,7 +1208,7 @@ export type listPlanRevisionsResponse200 = {
 };
 
 export type listPlanRevisionsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1267,7 +1267,7 @@ export type getPlanRevisionResponse200 = {
 };
 
 export type getPlanRevisionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1311,7 +1311,7 @@ export type restorePlanRevisionResponse200 = {
 };
 
 export type restorePlanRevisionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1359,7 +1359,7 @@ export type listAnnotationsResponse200 = {
 };
 
 export type listAnnotationsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1414,7 +1414,7 @@ export type createAnnotationResponse201 = {
 };
 
 export type createAnnotationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1480,7 +1480,7 @@ export type updateAnnotationResponse200 = {
 };
 
 export type updateAnnotationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1547,7 +1547,7 @@ export type deleteAnnotationResponse204 = {
 };
 
 export type deleteAnnotationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1592,7 +1592,7 @@ export type replyAnnotationResponse200 = {
 };
 
 export type replyAnnotationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1657,7 +1657,7 @@ export type listWorkflowsResponse200 = {
 };
 
 export type listWorkflowsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1714,7 +1714,7 @@ export type createWorkflowResponse201 = {
 };
 
 export type createWorkflowResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1778,7 +1778,7 @@ export type getWorkflowResponse200 = {
 };
 
 export type getWorkflowResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1821,7 +1821,7 @@ export type updateWorkflowResponse200 = {
 };
 
 export type updateWorkflowResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1886,7 +1886,7 @@ export type deleteWorkflowResponse204 = {
 };
 
 export type deleteWorkflowResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1929,7 +1929,7 @@ export type publishWorkflowResponse200 = {
 };
 
 export type publishWorkflowResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1997,7 +1997,7 @@ export type simulateWorkflowResponse200 = {
 };
 
 export type simulateWorkflowResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2064,7 +2064,7 @@ export type listWorkflowRevisionsResponse200 = {
 };
 
 export type listWorkflowRevisionsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2109,7 +2109,7 @@ export type getWorkflowRevisionResponse200 = {
 };
 
 export type getWorkflowRevisionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2155,7 +2155,7 @@ export type rollbackWorkflowRevisionResponse200 = {
 };
 
 export type rollbackWorkflowRevisionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2225,7 +2225,7 @@ export type listWorkflowRunsResponse200 = {
 };
 
 export type listWorkflowRunsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2282,7 +2282,7 @@ export type submitWorkflowRunResponse201 = {
 };
 
 export type submitWorkflowRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -2352,7 +2352,7 @@ export type getWorkflowRunResponse200 = {
 };
 
 export type getWorkflowRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2395,7 +2395,7 @@ export type resubmitWorkflowRunResponse200 = {
 };
 
 export type resubmitWorkflowRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2462,7 +2462,7 @@ export type decideWorkflowRunResponse200 = {
 };
 
 export type decideWorkflowRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2529,7 +2529,7 @@ export type cancelWorkflowRunResponse200 = {
 };
 
 export type cancelWorkflowRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2596,7 +2596,7 @@ export type listFormsResponse200 = {
 };
 
 export type listFormsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2651,7 +2651,7 @@ export type createFormResponse201 = {
 };
 
 export type createFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -2715,7 +2715,7 @@ export type getFormResponse200 = {
 };
 
 export type getFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2758,7 +2758,7 @@ export type updateFormResponse200 = {
 };
 
 export type updateFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2823,7 +2823,7 @@ export type deleteFormResponse204 = {
 };
 
 export type deleteFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2866,7 +2866,7 @@ export type closeFormResponse200 = {
 };
 
 export type closeFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2909,7 +2909,7 @@ export type remindFormResponse200 = {
 };
 
 export type remindFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2952,7 +2952,7 @@ export type exportFormResponse200 = {
 };
 
 export type exportFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2995,7 +2995,7 @@ export type submitFormResponse200 = {
 };
 
 export type submitFormResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3060,7 +3060,7 @@ export type returnFormSubmissionResponse200 = {
 };
 
 export type returnFormSubmissionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3128,7 +3128,7 @@ export type createThreadResponse201 = {
 };
 
 export type createThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -3201,7 +3201,7 @@ export type searchThreadsResponse200 = {
 };
 
 export type searchThreadsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3274,7 +3274,7 @@ export type getCompanionThreadResponse200 = {
 };
 
 export type getCompanionThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3321,7 +3321,7 @@ export type getThreadResponse200 = {
 };
 
 export type getThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3367,7 +3367,7 @@ export type updateThreadResponse200 = {
 };
 
 export type updateThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3441,7 +3441,7 @@ export type deleteThreadResponse204 = {
 };
 
 export type deleteThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3489,7 +3489,7 @@ export type interruptThreadResponse204 = {
 };
 
 export type interruptThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3537,7 +3537,7 @@ export type resumeThreadResponse202 = {
 };
 
 export type resumeThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -3606,7 +3606,7 @@ export type compactThreadResponse202 = {
 };
 
 export type compactThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -3655,7 +3655,7 @@ export type revertThreadResponse200 = {
 };
 
 export type revertThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3723,7 +3723,7 @@ export type markThreadReadResponse204 = {
 };
 
 export type markThreadReadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3767,7 +3767,7 @@ export type listThreadItemsResponse200 = {
 };
 
 export type listThreadItemsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3838,7 +3838,7 @@ export type getThreadItemResponse200 = {
 };
 
 export type getThreadItemResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3883,7 +3883,7 @@ export type listThreadMessagesResponse200 = {
 };
 
 export type listThreadMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3949,7 +3949,7 @@ export type sendMessageResponse202 = {
 };
 
 export type sendMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -4019,7 +4019,7 @@ export type decideToolCallsResponse204 = {
 };
 
 export type decideToolCallsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4090,7 +4090,7 @@ export type answerQuestionResponse204 = {
 };
 
 export type answerQuestionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4160,7 +4160,7 @@ export type submitSecretInputResponse200 = {
 };
 
 export type submitSecretInputResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4233,7 +4233,7 @@ export type backgroundToolCallResponse204 = {
 };
 
 export type backgroundToolCallResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4283,7 +4283,7 @@ export type listThreadCommandsResponse200 = {
 };
 
 export type listThreadCommandsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4343,7 +4343,7 @@ export type stopThreadCommandResponse204 = {
 };
 
 export type stopThreadCommandResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4415,7 +4415,7 @@ export type submitToolResultResponse204 = {
 };
 
 export type submitToolResultResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4487,7 +4487,7 @@ export type listThreadTurnsResponse200 = {
 };
 
 export type listThreadTurnsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4551,7 +4551,7 @@ export type createTaskResponse201 = {
 };
 
 export type createTaskResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -4618,7 +4618,7 @@ export type searchTasksResponse200 = {
 };
 
 export type searchTasksResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4684,7 +4684,7 @@ export type batchCreateTasksResponse201 = {
 };
 
 export type batchCreateTasksResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -4751,7 +4751,7 @@ export type getTaskResponse200 = {
 };
 
 export type getTaskResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4794,7 +4794,7 @@ export type updateTaskResponse200 = {
 };
 
 export type updateTaskResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4859,7 +4859,7 @@ export type deleteTaskResponse204 = {
 };
 
 export type deleteTaskResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4902,7 +4902,7 @@ export type createScheduleResponse201 = {
 };
 
 export type createScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -4968,7 +4968,7 @@ export type searchSchedulesResponse200 = {
 };
 
 export type searchSchedulesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5033,7 +5033,7 @@ export type getScheduleResponse200 = {
 };
 
 export type getScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5076,7 +5076,7 @@ export type updateScheduleResponse200 = {
 };
 
 export type updateScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5141,7 +5141,7 @@ export type deleteScheduleResponse204 = {
 };
 
 export type deleteScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -5184,7 +5184,7 @@ export type runScheduleResponse202 = {
 };
 
 export type runScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -5227,7 +5227,7 @@ export type pauseScheduleResponse200 = {
 };
 
 export type pauseScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5270,7 +5270,7 @@ export type resumeScheduleResponse200 = {
 };
 
 export type resumeScheduleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5313,7 +5313,7 @@ export type cancelScheduleRunResponse200 = {
 };
 
 export type cancelScheduleRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5358,7 +5358,7 @@ export type listScheduleRunsResponse200 = {
 };
 
 export type listScheduleRunsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5416,7 +5416,7 @@ export type getScheduleRunResponse200 = {
 };
 
 export type getScheduleRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5460,7 +5460,7 @@ export type createTriggerResponse201 = {
 };
 
 export type createTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -5526,7 +5526,7 @@ export type searchTriggersResponse200 = {
 };
 
 export type searchTriggersResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5591,7 +5591,7 @@ export type getTriggerResponse200 = {
 };
 
 export type getTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5634,7 +5634,7 @@ export type updateTriggerResponse200 = {
 };
 
 export type updateTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5699,7 +5699,7 @@ export type deleteTriggerResponse204 = {
 };
 
 export type deleteTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -5742,7 +5742,7 @@ export type runTriggerResponse202 = {
 };
 
 export type runTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -5785,7 +5785,7 @@ export type pauseTriggerResponse200 = {
 };
 
 export type pauseTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5828,7 +5828,7 @@ export type resumeTriggerResponse200 = {
 };
 
 export type resumeTriggerResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5871,7 +5871,7 @@ export type cancelTriggerRunResponse200 = {
 };
 
 export type cancelTriggerRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5916,7 +5916,7 @@ export type listTriggerRunsResponse200 = {
 };
 
 export type listTriggerRunsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -5972,7 +5972,7 @@ export type getTriggerRunResponse200 = {
 };
 
 export type getTriggerRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6016,7 +6016,7 @@ export type getSettingsResponse200 = {
 };
 
 export type getSettingsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6060,7 +6060,7 @@ export type updateSettingsResponse200 = {
 };
 
 export type updateSettingsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6129,7 +6129,7 @@ export type uploadFileResponse201 = {
 };
 
 export type uploadFileResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -6211,7 +6211,7 @@ export type searchFilesResponse200 = {
 };
 
 export type searchFilesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6284,7 +6284,7 @@ export type getFileResponse200 = {
 };
 
 export type getFileResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6332,7 +6332,7 @@ export type updateFileResponse200 = {
 };
 
 export type updateFileResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6399,7 +6399,7 @@ export type deleteFileResponse204 = {
 };
 
 export type deleteFileResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -6445,7 +6445,7 @@ export type downloadFileResponse200 = {
 };
 
 export type downloadFileResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6491,7 +6491,7 @@ export type getUploadConfigurationResponse200 = {
 };
 
 export type getUploadConfigurationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6535,7 +6535,7 @@ export type createUploadResponse200 = {
 };
 
 export type createUploadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6599,7 +6599,7 @@ export type listUploadsResponse200 = {
 };
 
 export type listUploadsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6641,7 +6641,7 @@ export type getUploadResponse200 = {
 };
 
 export type getUploadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6684,7 +6684,7 @@ export type updateUploadResponse200 = {
 };
 
 export type updateUploadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6749,7 +6749,7 @@ export type deleteUploadResponse200 = {
 };
 
 export type deleteUploadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6792,7 +6792,7 @@ export type cancelUploadResponse200 = {
 };
 
 export type cancelUploadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6835,7 +6835,7 @@ export type completeUploadResponse200 = {
 };
 
 export type completeUploadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6900,7 +6900,7 @@ export type putUploadPartResponse200 = {
 };
 
 export type putUploadPartResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -6984,7 +6984,7 @@ export type listMemoriesResponse200 = {
 };
 
 export type listMemoriesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7043,7 +7043,7 @@ export type deleteMemoryResponse204 = {
 };
 
 export type deleteMemoryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -7101,7 +7101,7 @@ export type listSkillsResponse200 = {
 };
 
 export type listSkillsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7148,7 +7148,7 @@ export type putSkillResponse200 = {
 };
 
 export type putSkillResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7218,7 +7218,7 @@ export type getSkillResponse200 = {
 };
 
 export type getSkillResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7262,7 +7262,7 @@ export type setSkillEnabledResponse200 = {
 };
 
 export type setSkillEnabledResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7332,7 +7332,7 @@ export type deleteSkillResponse204 = {
 };
 
 export type deleteSkillResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -7376,7 +7376,7 @@ export type listBindingsResponse200 = {
 };
 
 export type listBindingsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7432,7 +7432,7 @@ export type getBindingResponse200 = {
 };
 
 export type getBindingResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7475,7 +7475,7 @@ export type deleteBindingResponse204 = {
 };
 
 export type deleteBindingResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -7518,7 +7518,7 @@ export type listChannelsResponse200 = {
 };
 
 export type listChannelsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7573,7 +7573,7 @@ export type createChannelResponse201 = {
 };
 
 export type createChannelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -7638,7 +7638,7 @@ export type getChannelResponse200 = {
 };
 
 export type getChannelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7681,7 +7681,7 @@ export type updateChannelResponse200 = {
 };
 
 export type updateChannelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7747,7 +7747,7 @@ export type deleteChannelResponse204 = {
 };
 
 export type deleteChannelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -7791,7 +7791,7 @@ export type createBindingCodeResponse201 = {
 };
 
 export type createBindingCodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -7837,7 +7837,7 @@ export type listChannelRejectionsResponse200 = {
 };
 
 export type listChannelRejectionsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7899,7 +7899,7 @@ export type rotateChannelSecretResponse200 = {
 };
 
 export type rotateChannelSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -7967,7 +7967,7 @@ export type checkSenderResponse200 = {
 };
 
 export type checkSenderResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -8024,7 +8024,7 @@ export type beginWeixinLoginResponse201 = {
 };
 
 export type beginWeixinLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -8070,7 +8070,7 @@ export type listPlatformsResponse200 = {
 };
 
 export type listPlatformsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -8113,7 +8113,7 @@ export type getWeixinLoginResponse200 = {
 };
 
 export type getWeixinLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -8157,7 +8157,7 @@ export type submitWeixinVerifyCodeResponse200 = {
 };
 
 export type submitWeixinVerifyCodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -8225,7 +8225,7 @@ export type renewThreadPresenceResponse204 = {
 };
 
 export type renewThreadPresenceResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 

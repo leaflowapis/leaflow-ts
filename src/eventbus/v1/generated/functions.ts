@@ -103,34 +103,62 @@ import type {
   UpdateNamespaceRequest,
 } from "./models.js";
 
+export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
+export type HTTPStatusCode2xx = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207;
+export type HTTPStatusCode3xx = 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308;
+export type HTTPStatusCode4xx =
+  | 400
+  | 401
+  | 402
+  | 403
+  | 404
+  | 405
+  | 406
+  | 407
+  | 408
+  | 409
+  | 410
+  | 411
+  | 412
+  | 413
+  | 414
+  | 415
+  | 416
+  | 417
+  | 418
+  | 419
+  | 420
+  | 421
+  | 422
+  | 423
+  | 424
+  | 426
+  | 428
+  | 429
+  | 431
+  | 451;
+export type HTTPStatusCode5xx = 500 | 501 | 502 | 503 | 504 | 505 | 507 | 511;
+export type HTTPStatusCodes =
+  | HTTPStatusCode1xx
+  | HTTPStatusCode2xx
+  | HTTPStatusCode3xx
+  | HTTPStatusCode4xx
+  | HTTPStatusCode5xx;
+
 export type listNamespacesResponse200 = {
   data: NamespaceList;
   status: 200;
 };
 
-export type listNamespacesResponse400 = {
+export type listNamespacesResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type listNamespacesResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type listNamespacesResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type listNamespacesResponseSuccess = listNamespacesResponse200 & {
   headers: Headers;
 };
-export type listNamespacesResponseError = (
-  | listNamespacesResponse400
-  | listNamespacesResponse401
-  | listNamespacesResponse503
-) & {
+export type listNamespacesResponseError = listNamespacesResponseDefault & {
   headers: Headers;
 };
 
@@ -168,7 +196,7 @@ export const listNamespaces = async (
   });
   const data: listNamespacesResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "400": "json", "401": "json", "503": "json" },
+    { "200": "json", default: "json" },
     {},
   )) as listNamespacesResponse["data"];
   return { data, status: res.status, headers: res.headers } as listNamespacesResponse;
@@ -179,41 +207,15 @@ export type createNamespaceResponse201 = {
   status: 201;
 };
 
-export type createNamespaceResponse400 = {
+export type createNamespaceResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type createNamespaceResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type createNamespaceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type createNamespaceResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type createNamespaceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
 export type createNamespaceResponseSuccess = createNamespaceResponse201 & {
   headers: Headers;
 };
-export type createNamespaceResponseError = (
-  | createNamespaceResponse400
-  | createNamespaceResponse401
-  | createNamespaceResponse403
-  | createNamespaceResponse409
-  | createNamespaceResponse503
-) & {
+export type createNamespaceResponseError = createNamespaceResponseDefault & {
   headers: Headers;
 };
 
@@ -226,6 +228,11 @@ export const getCreateNamespaceUrl = () => {
 /**
  * Creates a namespace in the current project. Its name is a single segment, unique within the
  * project; names reserved for the platform are rejected.
+ *
+ * Errors:
+ *
+ * - 403: The name is reserved for the platform.
+ * - 409: A namespace with this name already exists in the project.
  * @summary Create a namespace
  */
 export const createNamespace = async (
@@ -260,7 +267,7 @@ export const createNamespace = async (
   });
   const data: createNamespaceResponse["data"] = (await decodeResponse(
     res,
-    { "201": "json", "400": "json", "401": "json", "403": "json", "409": "json", "503": "json" },
+    { "201": "json", default: "json" },
     {},
   )) as createNamespaceResponse["data"];
   return { data, status: res.status, headers: res.headers } as createNamespaceResponse;
@@ -271,29 +278,15 @@ export type getNamespaceResponse200 = {
   status: 200;
 };
 
-export type getNamespaceResponse401 = {
+export type getNamespaceResponseDefault = {
   data: Error;
-  status: 401;
-};
-
-export type getNamespaceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getNamespaceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getNamespaceResponseSuccess = getNamespaceResponse200 & {
   headers: Headers;
 };
-export type getNamespaceResponseError = (
-  | getNamespaceResponse401
-  | getNamespaceResponse404
-  | getNamespaceResponse503
-) & {
+export type getNamespaceResponseError = getNamespaceResponseDefault & {
   headers: Headers;
 };
 
@@ -305,6 +298,8 @@ export const getGetNamespaceUrl = (namespaceName: string) => {
 
 /**
  * Returns a platform namespace or one of the project's own.
+ *
+ * Returns 404: Namespace not found.
  * @summary Get a namespace
  */
 export const getNamespace = async (
@@ -318,7 +313,7 @@ export const getNamespace = async (
   });
   const data: getNamespaceResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "401": "json", "404": "json", "503": "json" },
+    { "200": "json", default: "json" },
     {},
   )) as getNamespaceResponse["data"];
   return { data, status: res.status, headers: res.headers } as getNamespaceResponse;
@@ -329,41 +324,15 @@ export type updateNamespaceResponse200 = {
   status: 200;
 };
 
-export type updateNamespaceResponse400 = {
+export type updateNamespaceResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type updateNamespaceResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type updateNamespaceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type updateNamespaceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type updateNamespaceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type updateNamespaceResponseSuccess = updateNamespaceResponse200 & {
   headers: Headers;
 };
-export type updateNamespaceResponseError = (
-  | updateNamespaceResponse400
-  | updateNamespaceResponse401
-  | updateNamespaceResponse403
-  | updateNamespaceResponse404
-  | updateNamespaceResponse503
-) & {
+export type updateNamespaceResponseError = updateNamespaceResponseDefault & {
   headers: Headers;
 };
 
@@ -378,6 +347,11 @@ export const getUpdateNamespaceUrl = (namespaceName: string) => {
  * present in the request are changed. While a namespace is archived, its events cannot be
  * created, published or subscribed to; restoring it lifts that. Platform namespaces cannot be
  * changed.
+ *
+ * Errors:
+ *
+ * - 403: The namespace is a platform namespace.
+ * - 404: Namespace not found.
  * @summary Update a namespace
  */
 export const updateNamespace = async (
@@ -413,7 +387,7 @@ export const updateNamespace = async (
   });
   const data: updateNamespaceResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "400": "json", "401": "json", "403": "json", "404": "json", "503": "json" },
+    { "200": "json", default: "json" },
     {},
   )) as updateNamespaceResponse["data"];
   return { data, status: res.status, headers: res.headers } as updateNamespaceResponse;
@@ -424,41 +398,15 @@ export type deleteNamespaceResponse204 = {
   status: 204;
 };
 
-export type deleteNamespaceResponse401 = {
+export type deleteNamespaceResponseDefault = {
   data: Error;
-  status: 401;
-};
-
-export type deleteNamespaceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type deleteNamespaceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type deleteNamespaceResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type deleteNamespaceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 204>;
 };
 
 export type deleteNamespaceResponseSuccess = deleteNamespaceResponse204 & {
   headers: Headers;
 };
-export type deleteNamespaceResponseError = (
-  | deleteNamespaceResponse401
-  | deleteNamespaceResponse403
-  | deleteNamespaceResponse404
-  | deleteNamespaceResponse409
-  | deleteNamespaceResponse503
-) & {
+export type deleteNamespaceResponseError = deleteNamespaceResponseDefault & {
   headers: Headers;
 };
 
@@ -472,6 +420,12 @@ export const getDeleteNamespaceUrl = (namespaceName: string) => {
  * Deletes one of the project's namespaces together with every event and version in it.
  * Publishing or subscribing to those events fails from then on. Platform namespaces cannot be
  * deleted.
+ *
+ * Errors:
+ *
+ * - 403: The namespace is a platform namespace.
+ * - 404: Namespace not found.
+ * - 409: An event was created in the namespace while it was being deleted; retry.
  * @summary Delete a namespace
  */
 export const deleteNamespace = async (
@@ -485,7 +439,7 @@ export const deleteNamespace = async (
   });
   const data: deleteNamespaceResponse["data"] = (await decodeResponse(
     res,
-    { "204": "json", "401": "json", "403": "json", "404": "json", "409": "json", "503": "json" },
+    { "204": "json", default: "json" },
     undefined,
   )) as deleteNamespaceResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteNamespaceResponse;
@@ -496,35 +450,15 @@ export type listEventsResponse200 = {
   status: 200;
 };
 
-export type listEventsResponse400 = {
+export type listEventsResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type listEventsResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type listEventsResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type listEventsResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type listEventsResponseSuccess = listEventsResponse200 & {
   headers: Headers;
 };
-export type listEventsResponseError = (
-  | listEventsResponse400
-  | listEventsResponse401
-  | listEventsResponse403
-  | listEventsResponse503
-) & {
+export type listEventsResponseError = listEventsResponseDefault & {
   headers: Headers;
 };
 
@@ -561,7 +495,7 @@ export const listEvents = async (
   });
   const data: listEventsResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "400": "json", "401": "json", "403": "json", "503": "json" },
+    { "200": "json", default: "json" },
     {},
   )) as listEventsResponse["data"];
   return { data, status: res.status, headers: res.headers } as listEventsResponse;
@@ -572,47 +506,15 @@ export type createEventResponse201 = {
   status: 201;
 };
 
-export type createEventResponse400 = {
+export type createEventResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type createEventResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type createEventResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type createEventResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type createEventResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type createEventResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
 export type createEventResponseSuccess = createEventResponse201 & {
   headers: Headers;
 };
-export type createEventResponseError = (
-  | createEventResponse400
-  | createEventResponse401
-  | createEventResponse403
-  | createEventResponse404
-  | createEventResponse409
-  | createEventResponse503
-) & {
+export type createEventResponseError = createEventResponseDefault & {
   headers: Headers;
 };
 
@@ -625,6 +527,11 @@ export const getCreateEventUrl = () => {
 /**
  * Creates an event with its first version in one of the project's namespaces. The first
  * segment of the name is that namespace, followed by at least a resource and an action.
+ *
+ * Errors:
+ *
+ * - 404: The project has no namespace named by the first segment.
+ * - 409: An event with this name already exists in the project.
  * @summary Create an event definition
  */
 export const createEvent = async (
@@ -659,15 +566,7 @@ export const createEvent = async (
   });
   const data: createEventResponse["data"] = (await decodeResponse(
     res,
-    {
-      "201": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "201": "json", default: "json" },
     {},
   )) as createEventResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEventResponse;
@@ -678,35 +577,15 @@ export type getEventResponse200 = {
   status: 200;
 };
 
-export type getEventResponse401 = {
+export type getEventResponseDefault = {
   data: Error;
-  status: 401;
-};
-
-export type getEventResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type getEventResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getEventResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getEventResponseSuccess = getEventResponse200 & {
   headers: Headers;
 };
-export type getEventResponseError = (
-  | getEventResponse401
-  | getEventResponse403
-  | getEventResponse404
-  | getEventResponse503
-) & {
+export type getEventResponseError = getEventResponseDefault & {
   headers: Headers;
 };
 
@@ -718,6 +597,8 @@ export const getGetEventUrl = (eventName: string) => {
 
 /**
  * Returns the event and every version, newest first.
+ *
+ * Returns 404: Event not found.
  * @summary Get an event definition
  */
 export const getEvent = async (
@@ -731,7 +612,7 @@ export const getEvent = async (
   });
   const data: getEventResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "401": "json", "403": "json", "404": "json", "503": "json" },
+    { "200": "json", default: "json" },
     {},
   )) as getEventResponse["data"];
   return { data, status: res.status, headers: res.headers } as getEventResponse;
@@ -742,47 +623,15 @@ export type updateEventResponse200 = {
   status: 200;
 };
 
-export type updateEventResponse400 = {
+export type updateEventResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type updateEventResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type updateEventResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type updateEventResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type updateEventResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type updateEventResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type updateEventResponseSuccess = updateEventResponse200 & {
   headers: Headers;
 };
-export type updateEventResponseError = (
-  | updateEventResponse400
-  | updateEventResponse401
-  | updateEventResponse403
-  | updateEventResponse404
-  | updateEventResponse409
-  | updateEventResponse503
-) & {
+export type updateEventResponseError = updateEventResponseDefault & {
   headers: Headers;
 };
 
@@ -795,6 +644,8 @@ export const getUpdateEventUrl = (eventName: string) => {
 /**
  * Changes the description, tags, or status. Only the fields present in the request are
  * changed. An archived event stops accepting new messages; existing versions remain readable.
+ *
+ * Returns 404: Event not found.
  * @summary Update an event definition
  */
 export const updateEvent = async (
@@ -830,15 +681,7 @@ export const updateEvent = async (
   });
   const data: updateEventResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as updateEventResponse["data"];
   return { data, status: res.status, headers: res.headers } as updateEventResponse;
@@ -849,47 +692,15 @@ export type createEventVersionResponse201 = {
   status: 201;
 };
 
-export type createEventVersionResponse400 = {
+export type createEventVersionResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type createEventVersionResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type createEventVersionResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type createEventVersionResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type createEventVersionResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type createEventVersionResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
 export type createEventVersionResponseSuccess = createEventVersionResponse201 & {
   headers: Headers;
 };
-export type createEventVersionResponseError = (
-  | createEventVersionResponse400
-  | createEventVersionResponse401
-  | createEventVersionResponse403
-  | createEventVersionResponse404
-  | createEventVersionResponse409
-  | createEventVersionResponse503
-) & {
+export type createEventVersionResponseError = createEventVersionResponseDefault & {
   headers: Headers;
 };
 
@@ -905,6 +716,11 @@ export const getCreateEventVersionUrl = (eventName: string) => {
  * Adds a version to an existing event. The version number must be greater than every existing
  * version. A version number's schema may gain optional properties, but it may not remove or
  * change existing ones; use a new version for a breaking change.
+ *
+ * Errors:
+ *
+ * - 404: Event not found.
+ * - 409: The version already exists or conflicts with an earlier version.
  * @summary Add an event version
  */
 export const createEventVersion = async (
@@ -940,15 +756,7 @@ export const createEventVersion = async (
   });
   const data: createEventVersionResponse["data"] = (await decodeResponse(
     res,
-    {
-      "201": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "201": "json", default: "json" },
     {},
   )) as createEventVersionResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEventVersionResponse;
@@ -959,35 +767,15 @@ export type getEventVersionResponse200 = {
   status: 200;
 };
 
-export type getEventVersionResponse401 = {
+export type getEventVersionResponseDefault = {
   data: Error;
-  status: 401;
-};
-
-export type getEventVersionResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type getEventVersionResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getEventVersionResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getEventVersionResponseSuccess = getEventVersionResponse200 & {
   headers: Headers;
 };
-export type getEventVersionResponseError = (
-  | getEventVersionResponse401
-  | getEventVersionResponse403
-  | getEventVersionResponse404
-  | getEventVersionResponse503
-) & {
+export type getEventVersionResponseError = getEventVersionResponseDefault & {
   headers: Headers;
 };
 
@@ -999,6 +787,8 @@ export const getGetEventVersionUrl = (eventName: string, version: number) => {
 
 /**
  * Returns one version of an event.
+ *
+ * Returns 404: Event or version not found.
  * @summary Get an event version
  */
 export const getEventVersion = async (
@@ -1013,7 +803,7 @@ export const getEventVersion = async (
   });
   const data: getEventVersionResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "401": "json", "403": "json", "404": "json", "503": "json" },
+    { "200": "json", default: "json" },
     {},
   )) as getEventVersionResponse["data"];
   return { data, status: res.status, headers: res.headers } as getEventVersionResponse;
@@ -1024,47 +814,15 @@ export type publishEventsResponse202 = {
   status: 202;
 };
 
-export type publishEventsResponse400 = {
+export type publishEventsResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type publishEventsResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type publishEventsResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type publishEventsResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type publishEventsResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type publishEventsResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type publishEventsResponseSuccess = publishEventsResponse202 & {
   headers: Headers;
 };
-export type publishEventsResponseError = (
-  | publishEventsResponse400
-  | publishEventsResponse401
-  | publishEventsResponse403
-  | publishEventsResponse404
-  | publishEventsResponse409
-  | publishEventsResponse503
-) & {
+export type publishEventsResponseError = publishEventsResponseDefault & {
   headers: Headers;
 };
 
@@ -1079,6 +837,13 @@ export const getPublishEventsUrl = () => {
  * is rejected, none is published. The response carries the identity of each message in request
  * order; it does not mean a consumer received it. Only events defined by the current project can
  * be published here.
+ *
+ * Errors:
+ *
+ * - 400: A payload does not match its version's schema.
+ * - 403: Current permission denied, or the event is in a platform namespace.
+ * - 404: Event or version not found.
+ * - 409: The event or version is archived.
  * @summary Publish event messages
  */
 export const publishEvents = async (
@@ -1113,15 +878,7 @@ export const publishEvents = async (
   });
   const data: publishEventsResponse["data"] = (await decodeResponse(
     res,
-    {
-      "202": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "202": "json", default: "json" },
     {},
   )) as publishEventsResponse["data"];
   return { data, status: res.status, headers: res.headers } as publishEventsResponse;
@@ -1132,41 +889,15 @@ export type createRealtimeTicketResponse201 = {
   status: 201;
 };
 
-export type createRealtimeTicketResponse400 = {
+export type createRealtimeTicketResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type createRealtimeTicketResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type createRealtimeTicketResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type createRealtimeTicketResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type createRealtimeTicketResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
 export type createRealtimeTicketResponseSuccess = createRealtimeTicketResponse201 & {
   headers: Headers;
 };
-export type createRealtimeTicketResponseError = (
-  | createRealtimeTicketResponse400
-  | createRealtimeTicketResponse401
-  | createRealtimeTicketResponse403
-  | createRealtimeTicketResponse404
-  | createRealtimeTicketResponse503
-) & {
+export type createRealtimeTicketResponseError = createRealtimeTicketResponseDefault & {
   headers: Headers;
 };
 
@@ -1186,6 +917,12 @@ export const getCreateRealtimeTicketUrl = () => {
  * covered as far as the caller's current permissions allow, which may be limited to some
  * resources or to none. The caller must still be a member of the project. The ticket lives no
  * longer than the scoped token it was created with. It is not a bearer token for other APIs.
+ *
+ * Errors:
+ *
+ * - 400: The request names no events, too many events, or the same event twice.
+ * - 403: The caller is no longer a member of the project, or an event cannot be subscribed to from a browser.
+ * - 404: An event was not found.
  * @summary Create a realtime ticket
  */
 export const createRealtimeTicket = async (
@@ -1220,7 +957,7 @@ export const createRealtimeTicket = async (
   });
   const data: createRealtimeTicketResponse["data"] = (await decodeResponse(
     res,
-    { "201": "json", "400": "json", "401": "json", "403": "json", "404": "json", "503": "json" },
+    { "201": "json", default: "json" },
     {},
   )) as createRealtimeTicketResponse["data"];
   return { data, status: res.status, headers: res.headers } as createRealtimeTicketResponse;
@@ -1231,43 +968,18 @@ export type createAccountRealtimeTicketResponse201 = {
   status: 201;
 };
 
-export type createAccountRealtimeTicketResponse400 = {
+export type createAccountRealtimeTicketResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type createAccountRealtimeTicketResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type createAccountRealtimeTicketResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type createAccountRealtimeTicketResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type createAccountRealtimeTicketResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
 export type createAccountRealtimeTicketResponseSuccess = createAccountRealtimeTicketResponse201 & {
   headers: Headers;
 };
-export type createAccountRealtimeTicketResponseError = (
-  | createAccountRealtimeTicketResponse400
-  | createAccountRealtimeTicketResponse401
-  | createAccountRealtimeTicketResponse403
-  | createAccountRealtimeTicketResponse404
-  | createAccountRealtimeTicketResponse503
-) & {
-  headers: Headers;
-};
+export type createAccountRealtimeTicketResponseError =
+  createAccountRealtimeTicketResponseDefault & {
+    headers: Headers;
+  };
 
 export type createAccountRealtimeTicketResponse =
   | createAccountRealtimeTicketResponseSuccess
@@ -1281,6 +993,12 @@ export const getCreateAccountRealtimeTicketUrl = () => {
  * Issues a short-lived ticket for a caller who has not selected a project, or belongs to none. Only
  * platform events are accepted, and the ticket covers only messages sent to the caller outside
  * any project or to no recipient. The ticket cannot publish. The ticket lives no longer than the token it was created with.
+ *
+ * Errors:
+ *
+ * - 400: The request names no events, too many events, or the same event twice.
+ * - 403: The caller is no longer a member of the project, or an event cannot be subscribed to from a browser without a project.
+ * - 404: An event was not found.
  * @summary Create an account realtime ticket
  */
 export const createAccountRealtimeTicket = async (
@@ -1315,7 +1033,7 @@ export const createAccountRealtimeTicket = async (
   });
   const data: createAccountRealtimeTicketResponse["data"] = (await decodeResponse(
     res,
-    { "201": "json", "400": "json", "401": "json", "403": "json", "404": "json", "503": "json" },
+    { "201": "json", default: "json" },
     {},
   )) as createAccountRealtimeTicketResponse["data"];
   return { data, status: res.status, headers: res.headers } as createAccountRealtimeTicketResponse;

@@ -36,7 +36,7 @@ import { decodeResponse } from "../../../response.js";
 import type {
   AuditLog,
   AuditLogListResponse,
-  ErrorResponse,
+  Error,
   ListAccountAuditLogsParams,
   ListAuditLogsParams,
 } from "./models.js";
@@ -89,7 +89,7 @@ export type listAuditLogsResponse200 = {
 };
 
 export type listAuditLogsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -146,7 +146,7 @@ export type getAuditLogResponse200 = {
 };
 
 export type getAuditLogResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -191,7 +191,7 @@ export type listAccountAuditLogsResponse200 = {
 };
 
 export type listAccountAuditLogsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -250,7 +250,7 @@ export type getAccountAuditLogResponse200 = {
 };
 
 export type getAccountAuditLogResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

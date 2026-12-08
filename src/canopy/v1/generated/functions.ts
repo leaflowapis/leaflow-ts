@@ -62,7 +62,6 @@ import type {
   AudioTranslationRequest,
   ChatCompletion,
   ChatCompletionRequest,
-  ConflictResponse,
   CreateAPIKeyRequestBody,
   CreateEnablementResponseBody,
   CreateSystemOneHeaders,
@@ -72,7 +71,7 @@ import type {
   EmbeddingRequest,
   EmbeddingResponse,
   EnablementResource,
-  ErrorResponse,
+  Error,
   GetUsageSummaryParams,
   GetUsageTimelineParams,
   GetVideoContentHeaders,
@@ -1478,7 +1477,7 @@ export type listApiKeysResponse200 = {
 };
 
 export type listApiKeysResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1533,7 +1532,7 @@ export type createApiKeyResponse201 = {
 };
 
 export type createApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1602,7 +1601,7 @@ export type getApiKeyResponse200 = {
 };
 
 export type getApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1645,7 +1644,7 @@ export type updateApiKeyResponse200 = {
 };
 
 export type updateApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1717,7 +1716,7 @@ export type disableApiKeyResponse200 = {
 };
 
 export type disableApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1761,7 +1760,7 @@ export type enableApiKeyResponse200 = {
 };
 
 export type enableApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1805,7 +1804,7 @@ export type revokeApiKeyResponse200 = {
 };
 
 export type revokeApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1853,7 +1852,7 @@ export type getRateLimitResponse200 = {
 };
 
 export type getRateLimitResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1906,7 +1905,7 @@ export type listModelsResponse200 = {
 };
 
 export type listModelsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1970,7 +1969,7 @@ export type lookupModelResponse200 = {
 };
 
 export type lookupModelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2026,7 +2025,7 @@ export type getModelResponse200 = {
 };
 
 export type getModelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2070,7 +2069,7 @@ export type listRequestsResponse200 = {
 };
 
 export type listRequestsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2132,7 +2131,7 @@ export type getRequestResponse200 = {
 };
 
 export type getRequestResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2175,7 +2174,7 @@ export type getEnablementResponse200 = {
 };
 
 export type getEnablementResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2219,23 +2218,15 @@ export type createEnablementResponse202 = {
   status: 202;
 };
 
-export type createEnablementResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createEnablementResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createEnablementResponseSuccess = createEnablementResponse202 & {
   headers: Headers;
 };
-export type createEnablementResponseError = (
-  | createEnablementResponse409
-  | createEnablementResponseDefault
-) & {
+export type createEnablementResponseError = createEnablementResponseDefault & {
   headers: Headers;
 };
 
@@ -2263,7 +2254,7 @@ export const createEnablement = async (
   });
   const data: createEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
@@ -2274,23 +2265,15 @@ export type deleteEnablementResponse200 = {
   status: 200;
 };
 
-export type deleteEnablementResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteEnablementResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200 | 409>;
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type deleteEnablementResponseSuccess = deleteEnablementResponse200 & {
   headers: Headers;
 };
-export type deleteEnablementResponseError = (
-  | deleteEnablementResponse409
-  | deleteEnablementResponseDefault
-) & {
+export type deleteEnablementResponseError = deleteEnablementResponseDefault & {
   headers: Headers;
 };
 
@@ -2318,7 +2301,7 @@ export const deleteEnablement = async (
   });
   const data: deleteEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "409": "json", default: "json" },
+    { "200": "json", default: "json" },
     {},
   )) as deleteEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteEnablementResponse;
@@ -2330,7 +2313,7 @@ export type listUsageByApiKeyResponse200 = {
 };
 
 export type listUsageByApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2388,7 +2371,7 @@ export type listUsageByModelResponse200 = {
 };
 
 export type listUsageByModelResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2445,7 +2428,7 @@ export type listUsageBySourceResponse200 = {
 };
 
 export type listUsageBySourceResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2503,7 +2486,7 @@ export type getUsageSummaryResponse200 = {
 };
 
 export type getUsageSummaryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2561,7 +2544,7 @@ export type getUsageTimelineResponse200 = {
 };
 
 export type getUsageTimelineResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2621,7 +2604,7 @@ export type listUsageByApiKeyTimelineResponse200 = {
 };
 
 export type listUsageByApiKeyTimelineResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2679,7 +2662,7 @@ export type listUsageBySourceTimelineResponse200 = {
 };
 
 export type listUsageBySourceTimelineResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

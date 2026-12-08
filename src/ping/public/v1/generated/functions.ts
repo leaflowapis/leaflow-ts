@@ -45,7 +45,7 @@ import type {
   CreatePublicDispatchRequest,
   DispatchSamplesResponse,
   EnrollmentResource,
-  ErrorResponse,
+  Error,
   FindAccountEnrollmentParams,
   FindEnrollmentResponse,
   HeartbeatDispatchRequest,
@@ -109,7 +109,7 @@ export type listNodesResponse200 = {
 };
 
 export type listNodesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -166,7 +166,7 @@ export type listGeoNodesResponse200 = {
 };
 
 export type listGeoNodesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -224,7 +224,7 @@ export type getNodeSummaryResponse200 = {
 };
 
 export type getNodeSummaryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -272,7 +272,7 @@ export type getChallengeResponse204 = {
 };
 
 export type getChallengeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200 | 204>;
 };
 
@@ -318,7 +318,7 @@ export type preflightDispatchResponse200 = {
 };
 
 export type preflightDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -388,7 +388,7 @@ export type createDispatchResponse200 = {
 };
 
 export type createDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -478,7 +478,7 @@ export type heartbeatDispatchResponse200 = {
 };
 
 export type heartbeatDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -548,7 +548,7 @@ export type closeDispatchResponse204 = {
 };
 
 export type closeDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -615,7 +615,7 @@ export type getDispatchSamplesResponse200 = {
 };
 
 export type getDispatchSamplesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -663,7 +663,7 @@ export type listAccountNodesResponse200 = {
 };
 
 export type listAccountNodesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -721,7 +721,7 @@ export type getAccountNodeResponse200 = {
 };
 
 export type getAccountNodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -766,7 +766,7 @@ export type updateAccountNodeResponse200 = {
 };
 
 export type updateAccountNodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -836,7 +836,7 @@ export type deleteAccountNodeResponse204 = {
 };
 
 export type deleteAccountNodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -883,7 +883,7 @@ export type listAccountNodeRegistrationsResponse200 = {
 };
 
 export type listAccountNodeRegistrationsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -943,7 +943,7 @@ export type createAccountNodeRegistrationResponse201 = {
 };
 
 export type createAccountNodeRegistrationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1018,7 +1018,7 @@ export type getAccountNodeRegistrationResponse200 = {
 };
 
 export type getAccountNodeRegistrationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1064,7 +1064,7 @@ export type deleteAccountNodeRegistrationResponse204 = {
 };
 
 export type deleteAccountNodeRegistrationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1117,7 +1117,7 @@ export type findAccountEnrollmentResponse200 = {
 };
 
 export type findAccountEnrollmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1177,7 +1177,7 @@ export type approveAccountEnrollmentResponse201 = {
 };
 
 export type approveAccountEnrollmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1246,7 +1246,7 @@ export type denyAccountEnrollmentResponse200 = {
 };
 
 export type denyAccountEnrollmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

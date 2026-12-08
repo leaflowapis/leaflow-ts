@@ -12,12 +12,12 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
- * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. `PATCH` changes descriptive fields only.
+ * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
  *
  * ## Identifiers
  *
- * Compute resource IDs, also those in error `meta`, use the TypeID prefix declared in their schema; UUID text is not accepted for them. Project, order, subscription and Billing Plan identifiers are UUIDs.
+ * Compute resource IDs, also those in error `metadata`, use the TypeID prefix declared in their schema; UUID text is not accepted for them. Project, order, subscription and Billing Plan identifiers are UUIDs.
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
@@ -392,7 +392,7 @@ export const GetElasticIpParams = zod.strictObject({
 /**
  * Immediately releases the elastic IP after disassociating it. The elastic IP is `deleting` until the release is complete. Deleting the association or replacing it alone does not release the address.
  *
- * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the elastic IP (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the elastic IP to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while release is in progress returns the same `cancellation_id`.
  * @summary Release an elastic IP
@@ -837,7 +837,7 @@ export const ListInstancesQueryParams = zod.strictObject({
  *
  * Instances of one request succeed or fail individually. Each instance, with its boot volume, network interface and elastic IP, is created or fails as a whole. Instances that were created are kept; each failed instance ends `failed` with `provisioning_failed`, its part of the order is refunded, and the order then ends `partially_completed`. An instance is delivered whole or not at all: when the customer cancels any of its order items before the order is accepted, it is not created, its remaining items are canceled and refunded, and it ends `failed` with `order_canceled`. Each instance is named after this request with a number appended.
  *
- * The network is checked before the Checkout Session is created, and a request it refuses orders and charges nothing. It is refused with `VIRTUAL_PRIVATE_CLOUD_UNAVAILABLE` when the virtual private cloud's `status` is not `available`, `VIRTUAL_PRIVATE_CLOUD_SUBNET_UNAVAILABLE` or `SECURITY_GROUP_UNAVAILABLE` when the subnet or a security group is not ready, `SECURITY_GROUP_OTHER_VIRTUAL_PRIVATE_CLOUD` when a security group belongs to another virtual private cloud, and `NETWORK_INTERFACE_UNAVAILABLE` when the port's `status` is not `available`. `meta` names the resource.
+ * The network is checked before the Checkout Session is created, and a request it refuses orders and charges nothing. It is refused with `VIRTUAL_PRIVATE_CLOUD_UNAVAILABLE` when the virtual private cloud's `status` is not `available`, `VIRTUAL_PRIVATE_CLOUD_SUBNET_UNAVAILABLE` or `SECURITY_GROUP_UNAVAILABLE` when the subnet or a security group is not ready, `SECURITY_GROUP_OTHER_VIRTUAL_PRIVATE_CLOUD` when a security group belongs to another virtual private cloud, and `NETWORK_INTERFACE_UNAVAILABLE` when the port's `status` is not `available`. `metadata` names the resource.
  *
  * Each instance is `pending` from the moment the Checkout Session is created until it is delivered or the checkout or order ends. Every other operation on it is refused with `COMPUTE_RESOURCE_BUSY` meanwhile, and its release with `COMPUTE_PURCHASE_PENDING` while its purchase awaits checkout or payment.
  * @summary Create instances
@@ -907,7 +907,7 @@ export const UpdateInstanceBody = UpdateInstanceRequestBody;
  * that image first.
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment;
- * `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created
+ * `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created
  * one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the instance and attached volumes deleted with it (those in its
@@ -940,7 +940,7 @@ export const DeleteInstanceParams = zod.strictObject({
 });
 
 /**
- * Changes the instance's type **cold**, through a change of its subscription item purchased in Billing: the instance has to be stopped, and is refused with 409 `INSTANCE_RESIZE_REQUIRES_STOP` otherwise. Its operating system is not booted for the change, and it is still stopped once the change is applied; start it when you are ready. If refused with 409 `INSTANCE_SHELVED`, start the instance once and stop it again. A target type that cannot hold what the instance already uses is refused before anything is ordered: fewer network interfaces than are attached with 409 `INSTANCE_RESIZE_NETWORK_INTERFACES_EXCEED`, fewer elastic IPs than are associated with 409 `INSTANCE_RESIZE_ELASTIC_IPS_EXCEED`, and less purchasable bandwidth than an associated elastic IP has with 409 `INSTANCE_BANDWIDTH_CEILING` naming it in `meta.elastic_ip_id`. The request returns 202 with the instance and the Checkout Session for the change, including for metered terms. The instance keeps its usage type and period, priced with the target type's matching option; a target type without that option is refused with 409 `BILLING_OPTION_UNAVAILABLE`. During a free trial that began with a trial grant, the subscription has to stay within the plans and quantities of the trial offer, otherwise Billing refuses with 422 `BILLING_TRIAL_OFFER_EXCEEDED`. The resize starts once Billing accepts the order. Do not submit the change again after paying. After an uncertain response, look the Checkout Session up in Billing before submitting again.
+ * Changes the instance's type **cold**, through a change of its subscription item purchased in Billing: the instance has to be stopped, and is refused with 409 `INSTANCE_RESIZE_REQUIRES_STOP` otherwise. Its operating system is not booted for the change, and it is still stopped once the change is applied; start it when you are ready. If refused with 409 `INSTANCE_SHELVED`, start the instance once and stop it again. A target type that cannot hold what the instance already uses is refused before anything is ordered: fewer network interfaces than are attached with 409 `INSTANCE_RESIZE_NETWORK_INTERFACES_EXCEED`, fewer elastic IPs than are associated with 409 `INSTANCE_RESIZE_ELASTIC_IPS_EXCEED`, and less purchasable bandwidth than an associated elastic IP has with 409 `INSTANCE_BANDWIDTH_CEILING` naming it in `metadata.elastic_ip_id`. The request returns 202 with the instance and the Checkout Session for the change, including for metered terms. The instance keeps its usage type and period, priced with the target type's matching option; a target type without that option is refused with 409 `BILLING_OPTION_UNAVAILABLE`. During a free trial that began with a trial grant, the subscription has to stay within the plans and quantities of the trial offer, otherwise Billing refuses with 422 `BILLING_TRIAL_OFFER_EXCEEDED`. The resize starts once Billing accepts the order. Do not submit the change again after paying. After an uncertain response, look the Checkout Session up in Billing before submitting again.
  *
  * The instance is `resizing` until the resize is applied, its Checkout Session expires or its order is canceled, so other operations and a second resize are refused with `COMPUTE_RESOURCE_BUSY` meanwhile. It keeps its current type until the resize is applied; the new type takes effect, and is billed from then on, when `instance_type_id` shows it. If checkout is not completed, the order is not accepted or the resize fails, the instance keeps its current type and Billing shows the outcome. A completed resize is final and cannot be reverted; to return to the previous type, submit another resize.
  * @summary Resize an instance
@@ -1953,7 +1953,7 @@ export const UpdatePrivateImageBody = UpdatePrivateImageRequestBody;
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the private image (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the image to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a private image
@@ -3159,7 +3159,7 @@ export const UpdateVolumeBackupBody = UpdateVolumeBackupRequestBody;
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the volume backup (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the backup to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume backup
@@ -3279,7 +3279,7 @@ export const UpdateVolumeSnapshotBody = UpdateVolumeSnapshotRequestBody;
 /**
  * Immediately deletes this snapshot. Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the snapshot (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the snapshot to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a snapshot
@@ -3496,7 +3496,7 @@ export const UpdateVolumeBody = UpdateVolumeRequestBody;
 /**
  * Immediately deletes the volume. Deletion is rejected while the volume is attached, or while snapshots created from it still exist.
  *
- * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the volume (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the volume to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume

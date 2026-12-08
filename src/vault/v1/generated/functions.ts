@@ -51,7 +51,7 @@ import type {
   CreateTlsCertificateRequest,
   DockerRegistrySecretListResponse,
   DockerRegistrySecretResource,
-  ErrorResponse,
+  Error,
   KvSecretListResponse,
   KvSecretResource,
   ListApiKeysParams,
@@ -141,7 +141,7 @@ export type listSecretsResponse200 = {
 };
 
 export type listSecretsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -196,7 +196,7 @@ export type lookupSecretResponse200 = {
 };
 
 export type lookupSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -251,7 +251,7 @@ export type deleteSecretResponse204 = {
 };
 
 export type deleteSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -294,7 +294,7 @@ export type listLoginsResponse200 = {
 };
 
 export type listLoginsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -349,7 +349,7 @@ export type createLoginResponse201 = {
 };
 
 export type createLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -413,7 +413,7 @@ export type getLoginResponse200 = {
 };
 
 export type getLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -456,7 +456,7 @@ export type updateLoginResponse200 = {
 };
 
 export type updateLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -521,7 +521,7 @@ export type deleteLoginResponse204 = {
 };
 
 export type deleteLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -564,7 +564,7 @@ export type revealLoginResponse200 = {
 };
 
 export type revealLoginResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -607,7 +607,7 @@ export type generateLoginTotpResponse200 = {
 };
 
 export type generateLoginTotpResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -652,7 +652,7 @@ export type listBasicAuthsResponse200 = {
 };
 
 export type listBasicAuthsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -707,7 +707,7 @@ export type createBasicAuthResponse201 = {
 };
 
 export type createBasicAuthResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -771,7 +771,7 @@ export type getBasicAuthResponse200 = {
 };
 
 export type getBasicAuthResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -814,7 +814,7 @@ export type updateBasicAuthResponse200 = {
 };
 
 export type updateBasicAuthResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -879,7 +879,7 @@ export type deleteBasicAuthResponse204 = {
 };
 
 export type deleteBasicAuthResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -922,7 +922,7 @@ export type revealBasicAuthResponse200 = {
 };
 
 export type revealBasicAuthResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -965,7 +965,7 @@ export type listApiKeysResponse200 = {
 };
 
 export type listApiKeysResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1020,7 +1020,7 @@ export type createApiKeyResponse201 = {
 };
 
 export type createApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1084,7 +1084,7 @@ export type getApiKeyResponse200 = {
 };
 
 export type getApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1127,7 +1127,7 @@ export type updateApiKeyResponse200 = {
 };
 
 export type updateApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1192,7 +1192,7 @@ export type deleteApiKeyResponse204 = {
 };
 
 export type deleteApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1235,7 +1235,7 @@ export type revealApiKeyResponse200 = {
 };
 
 export type revealApiKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1278,7 +1278,7 @@ export type listKvSecretsResponse200 = {
 };
 
 export type listKvSecretsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1333,7 +1333,7 @@ export type createKvSecretResponse201 = {
 };
 
 export type createKvSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1397,7 +1397,7 @@ export type getKvSecretResponse200 = {
 };
 
 export type getKvSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1440,7 +1440,7 @@ export type updateKvSecretResponse200 = {
 };
 
 export type updateKvSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1505,7 +1505,7 @@ export type deleteKvSecretResponse204 = {
 };
 
 export type deleteKvSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1548,7 +1548,7 @@ export type revealKvSecretResponse200 = {
 };
 
 export type revealKvSecretResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1591,7 +1591,7 @@ export type listSshKeysResponse200 = {
 };
 
 export type listSshKeysResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1646,7 +1646,7 @@ export type createSshKeyResponse201 = {
 };
 
 export type createSshKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1710,7 +1710,7 @@ export type getSshKeyResponse200 = {
 };
 
 export type getSshKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1753,7 +1753,7 @@ export type updateSshKeyResponse200 = {
 };
 
 export type updateSshKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1818,7 +1818,7 @@ export type deleteSshKeyResponse204 = {
 };
 
 export type deleteSshKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1861,7 +1861,7 @@ export type revealSshKeyResponse200 = {
 };
 
 export type revealSshKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1904,7 +1904,7 @@ export type listTlsCertificatesResponse200 = {
 };
 
 export type listTlsCertificatesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1961,7 +1961,7 @@ export type createTlsCertificateResponse201 = {
 };
 
 export type createTlsCertificateResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -2027,7 +2027,7 @@ export type getTlsCertificateResponse200 = {
 };
 
 export type getTlsCertificateResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2072,7 +2072,7 @@ export type updateTlsCertificateResponse200 = {
 };
 
 export type updateTlsCertificateResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2139,7 +2139,7 @@ export type deleteTlsCertificateResponse204 = {
 };
 
 export type deleteTlsCertificateResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2184,7 +2184,7 @@ export type revealTlsCertificateResponse200 = {
 };
 
 export type revealTlsCertificateResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2229,7 +2229,7 @@ export type listDockerRegistriesResponse200 = {
 };
 
 export type listDockerRegistriesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2286,7 +2286,7 @@ export type createDockerRegistryResponse201 = {
 };
 
 export type createDockerRegistryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -2352,7 +2352,7 @@ export type getDockerRegistryResponse200 = {
 };
 
 export type getDockerRegistryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2397,7 +2397,7 @@ export type updateDockerRegistryResponse200 = {
 };
 
 export type updateDockerRegistryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2464,7 +2464,7 @@ export type deleteDockerRegistryResponse204 = {
 };
 
 export type deleteDockerRegistryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2509,7 +2509,7 @@ export type revealDockerRegistryResponse200 = {
 };
 
 export type revealDockerRegistryResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2554,7 +2554,7 @@ export type listSecureNotesResponse200 = {
 };
 
 export type listSecureNotesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2609,7 +2609,7 @@ export type createSecureNoteResponse201 = {
 };
 
 export type createSecureNoteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -2675,7 +2675,7 @@ export type getSecureNoteResponse200 = {
 };
 
 export type getSecureNoteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2718,7 +2718,7 @@ export type updateSecureNoteResponse200 = {
 };
 
 export type updateSecureNoteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2785,7 +2785,7 @@ export type deleteSecureNoteResponse204 = {
 };
 
 export type deleteSecureNoteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2830,7 +2830,7 @@ export type revealSecureNoteResponse200 = {
 };
 
 export type revealSecureNoteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

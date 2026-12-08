@@ -138,12 +138,19 @@ export const ListNamespacesQueryParams = zod.strictObject({
 /**
  * Creates a namespace in the current project. Its name is a single segment, unique within the
  * project; names reserved for the platform are rejected.
+ *
+ * Errors:
+ *
+ * - 403: The name is reserved for the platform.
+ * - 409: A namespace with this name already exists in the project.
  * @summary Create a namespace
  */
 export const CreateNamespaceBody = CreateNamespaceRequest;
 
 /**
  * Returns a platform namespace or one of the project's own.
+ *
+ * Returns 404: Namespace not found.
  * @summary Get a namespace
  */
 export const getNamespacePathNamespaceNameMax = 64;
@@ -165,6 +172,11 @@ export const GetNamespaceParams = zod.strictObject({
  * present in the request are changed. While a namespace is archived, its events cannot be
  * created, published or subscribed to; restoring it lifts that. Platform namespaces cannot be
  * changed.
+ *
+ * Errors:
+ *
+ * - 403: The namespace is a platform namespace.
+ * - 404: Namespace not found.
  * @summary Update a namespace
  */
 export const updateNamespacePathNamespaceNameMax = 64;
@@ -187,6 +199,12 @@ export const UpdateNamespaceBody = UpdateNamespaceRequest;
  * Deletes one of the project's namespaces together with every event and version in it.
  * Publishing or subscribing to those events fails from then on. Platform namespaces cannot be
  * deleted.
+ *
+ * Errors:
+ *
+ * - 403: The namespace is a platform namespace.
+ * - 404: Namespace not found.
+ * - 409: An event was created in the namespace while it was being deleted; retry.
  * @summary Delete a namespace
  */
 export const deleteNamespacePathNamespaceNameMax = 64;
@@ -251,12 +269,19 @@ export const ListEventsQueryParams = zod.strictObject({
 /**
  * Creates an event with its first version in one of the project's namespaces. The first
  * segment of the name is that namespace, followed by at least a resource and an action.
+ *
+ * Errors:
+ *
+ * - 404: The project has no namespace named by the first segment.
+ * - 409: An event with this name already exists in the project.
  * @summary Create an event definition
  */
 export const CreateEventBody = CreateEventRequest;
 
 /**
  * Returns the event and every version, newest first.
+ *
+ * Returns 404: Event not found.
  * @summary Get an event definition
  */
 export const getEventPathEventNameMax = 128;
@@ -276,6 +301,8 @@ export const GetEventParams = zod.strictObject({
 /**
  * Changes the description, tags, or status. Only the fields present in the request are
  * changed. An archived event stops accepting new messages; existing versions remain readable.
+ *
+ * Returns 404: Event not found.
  * @summary Update an event definition
  */
 export const updateEventPathEventNameMax = 128;
@@ -298,6 +325,11 @@ export const UpdateEventBody = UpdateEventRequest;
  * Adds a version to an existing event. The version number must be greater than every existing
  * version. A version number's schema may gain optional properties, but it may not remove or
  * change existing ones; use a new version for a breaking change.
+ *
+ * Errors:
+ *
+ * - 404: Event not found.
+ * - 409: The version already exists or conflicts with an earlier version.
  * @summary Add an event version
  */
 export const createEventVersionPathEventNameMax = 128;
@@ -318,6 +350,8 @@ export const CreateEventVersionBody = CreateVersionRequest;
 
 /**
  * Returns one version of an event.
+ *
+ * Returns 404: Event or version not found.
  * @summary Get an event version
  */
 export const getEventVersionPathEventNameMax = 128;
@@ -340,6 +374,13 @@ export const GetEventVersionParams = zod.strictObject({
  * is rejected, none is published. The response carries the identity of each message in request
  * order; it does not mean a consumer received it. Only events defined by the current project can
  * be published here.
+ *
+ * Errors:
+ *
+ * - 400: A payload does not match its version's schema.
+ * - 403: Current permission denied, or the event is in a platform namespace.
+ * - 404: Event or version not found.
+ * - 409: The event or version is archived.
  * @summary Publish event messages
  */
 export const PublishEventsBody = PublishRequest;
@@ -352,6 +393,12 @@ export const PublishEventsBody = PublishRequest;
  * covered as far as the caller's current permissions allow, which may be limited to some
  * resources or to none. The caller must still be a member of the project. The ticket lives no
  * longer than the scoped token it was created with. It is not a bearer token for other APIs.
+ *
+ * Errors:
+ *
+ * - 400: The request names no events, too many events, or the same event twice.
+ * - 403: The caller is no longer a member of the project, or an event cannot be subscribed to from a browser.
+ * - 404: An event was not found.
  * @summary Create a realtime ticket
  */
 export const CreateRealtimeTicketBody = RealtimeTicketRequest;
@@ -360,6 +407,12 @@ export const CreateRealtimeTicketBody = RealtimeTicketRequest;
  * Issues a short-lived ticket for a caller who has not selected a project, or belongs to none. Only
  * platform events are accepted, and the ticket covers only messages sent to the caller outside
  * any project or to no recipient. The ticket cannot publish. The ticket lives no longer than the token it was created with.
+ *
+ * Errors:
+ *
+ * - 400: The request names no events, too many events, or the same event twice.
+ * - 403: The caller is no longer a member of the project, or an event cannot be subscribed to from a browser without a project.
+ * - 404: An event was not found.
  * @summary Create an account realtime ticket
  */
 export const CreateAccountRealtimeTicketBody = RealtimeTicketRequest;

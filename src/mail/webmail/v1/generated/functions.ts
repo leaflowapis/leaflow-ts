@@ -48,7 +48,7 @@ import type {
   DetectLanguageResponseBody,
   DownloadAttachmentParams,
   EntitlementsResource,
-  ErrorResponse,
+  Error,
   EventQueryRequestBody,
   FavoriteResource,
   FolderListResponseBody,
@@ -151,7 +151,7 @@ export type getBootstrapResponse200 = {
 };
 
 export type getBootstrapResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -196,7 +196,7 @@ export type getEntitlementsResponse200 = {
 };
 
 export type getEntitlementsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -240,7 +240,7 @@ export type listMailboxesResponse200 = {
 };
 
 export type listMailboxesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -284,7 +284,7 @@ export type reorderMailboxesResponse204 = {
 };
 
 export type reorderMailboxesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -351,7 +351,7 @@ export type updateMailboxResponse200 = {
 };
 
 export type updateMailboxResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -418,7 +418,7 @@ export type updateMailboxPreferencesResponse200 = {
 };
 
 export type updateMailboxPreferencesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -488,7 +488,7 @@ export type listMailboxFoldersResponse200 = {
 };
 
 export type listMailboxFoldersResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -533,7 +533,7 @@ export type createMailboxFolderResponse201 = {
 };
 
 export type createMailboxFolderResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -601,7 +601,7 @@ export type reorderMailboxFoldersResponse204 = {
 };
 
 export type reorderMailboxFoldersResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -668,7 +668,7 @@ export type updateMailboxFolderResponse200 = {
 };
 
 export type updateMailboxFolderResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -737,7 +737,7 @@ export type deleteMailboxFolderResponse204 = {
 };
 
 export type deleteMailboxFolderResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -784,7 +784,7 @@ export type markMailboxFolderAllReadResponse200 = {
 };
 
 export type markMailboxFolderAllReadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -830,7 +830,7 @@ export type createFavoriteResponse201 = {
 };
 
 export type createFavoriteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -894,7 +894,7 @@ export type reorderFavoritesResponse204 = {
 };
 
 export type reorderFavoritesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -960,7 +960,7 @@ export type deleteFavoriteResponse204 = {
 };
 
 export type deleteFavoriteResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1003,7 +1003,7 @@ export type listForwardTargetsResponse200 = {
 };
 
 export type listForwardTargetsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1048,7 +1048,7 @@ export type createForwardTargetResponse201 = {
 };
 
 export type createForwardTargetResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1117,7 +1117,7 @@ export type resendForwardTargetResponse204 = {
 };
 
 export type resendForwardTargetResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1163,7 +1163,7 @@ export type deleteForwardTargetResponse204 = {
 };
 
 export type deleteForwardTargetResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1209,7 +1209,7 @@ export type createExternalAccountResponse201 = {
 };
 
 export type createExternalAccountResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1277,7 +1277,7 @@ export type testExternalConnectionResponse200 = {
 };
 
 export type testExternalConnectionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1343,7 +1343,7 @@ export type batchBoostExternalAccountsResponse200 = {
 };
 
 export type batchBoostExternalAccountsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1387,7 +1387,7 @@ export type updateExternalAccountResponse200 = {
 };
 
 export type updateExternalAccountResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1455,7 +1455,7 @@ export type deleteExternalAccountResponse204 = {
 };
 
 export type deleteExternalAccountResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1501,7 +1501,7 @@ export type syncExternalAccountResponse202 = {
 };
 
 export type syncExternalAccountResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -1546,7 +1546,7 @@ export type boostExternalAccountResponse200 = {
 };
 
 export type boostExternalAccountResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1591,7 +1591,7 @@ export type queryMessagesResponse200 = {
 };
 
 export type queryMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1659,7 +1659,7 @@ export type sendMessageResponse201 = {
 };
 
 export type sendMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1727,7 +1727,7 @@ export type batchUpdateMessagesResponse200 = {
 };
 
 export type batchUpdateMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1793,7 +1793,7 @@ export type batchDeleteMessagesResponse200 = {
 };
 
 export type batchDeleteMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1859,7 +1859,7 @@ export type createDraftResponse201 = {
 };
 
 export type createDraftResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1923,7 +1923,7 @@ export type getDraftResponse200 = {
 };
 
 export type getDraftResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1966,7 +1966,7 @@ export type updateDraftResponse200 = {
 };
 
 export type updateDraftResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2031,7 +2031,7 @@ export type deleteDraftResponse204 = {
 };
 
 export type deleteDraftResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2074,7 +2074,7 @@ export type getMessageResponse200 = {
 };
 
 export type getMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2130,7 +2130,7 @@ export type updateMessageResponse204 = {
 };
 
 export type updateMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2195,7 +2195,7 @@ export type deleteMessageResponse200 = {
 };
 
 export type deleteMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2251,7 +2251,7 @@ export type renderMessageResponse200 = {
 };
 
 export type renderMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2309,7 +2309,7 @@ export type getMessageHeadersResponse200 = {
 };
 
 export type getMessageHeadersResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2354,7 +2354,7 @@ export type downloadMessageRawResponse200 = {
 };
 
 export type downloadMessageRawResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2399,7 +2399,7 @@ export type retryFailedMessageResponse202 = {
 };
 
 export type retryFailedMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
@@ -2444,7 +2444,7 @@ export type restoreMessageResponse204 = {
 };
 
 export type restoreMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2487,7 +2487,7 @@ export type respondMessageMdnResponse204 = {
 };
 
 export type respondMessageMdnResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2554,7 +2554,7 @@ export type uploadAttachmentResponse201 = {
 };
 
 export type uploadAttachmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -2634,7 +2634,7 @@ export type deleteAttachmentResponse204 = {
 };
 
 export type deleteAttachmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -2680,7 +2680,7 @@ export type downloadAttachmentResponse200 = {
 };
 
 export type downloadAttachmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2743,7 +2743,7 @@ export type queryHighlightsResponse200 = {
 };
 
 export type queryHighlightsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2809,7 +2809,7 @@ export type queryEventsResponse200 = {
 };
 
 export type queryEventsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2875,7 +2875,7 @@ export type translateMessageResponse200 = {
 };
 
 export type translateMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -2942,7 +2942,7 @@ export type getTranslationStatusResponse200 = {
 };
 
 export type getTranslationStatusResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3003,7 +3003,7 @@ export type detectMessageLanguageResponse200 = {
 };
 
 export type detectMessageLanguageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3048,7 +3048,7 @@ export type classifyMessageResponse200 = {
 };
 
 export type classifyMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3091,7 +3091,7 @@ export type getClassificationStatusResponse200 = {
 };
 
 export type getClassificationStatusResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3136,7 +3136,7 @@ export type recategorizeMessageResponse200 = {
 };
 
 export type recategorizeMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3203,7 +3203,7 @@ export type extractMessageEventsResponse200 = {
 };
 
 export type extractMessageEventsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3248,7 +3248,7 @@ export type getMessageEventsStatusResponse200 = {
 };
 
 export type getMessageEventsStatusResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3293,7 +3293,7 @@ export type downloadEventIcsResponse200 = {
 };
 
 export type downloadEventIcsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3339,7 +3339,7 @@ export type deleteMessageEventResponse204 = {
 };
 
 export type deleteMessageEventResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3385,7 +3385,7 @@ export type getPreferencesResponse200 = {
 };
 
 export type getPreferencesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3427,7 +3427,7 @@ export type updatePreferencesResponse200 = {
 };
 
 export type updatePreferencesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3493,7 +3493,7 @@ export type getCalendarTokenResponse200 = {
 };
 
 export type getCalendarTokenResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3537,7 +3537,7 @@ export type rotateCalendarTokenResponse200 = {
 };
 
 export type rotateCalendarTokenResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3582,7 +3582,7 @@ export type listImageProxyRulesResponse200 = {
 };
 
 export type listImageProxyRulesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3626,7 +3626,7 @@ export type createImageProxyRuleResponse201 = {
 };
 
 export type createImageProxyRuleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -3692,7 +3692,7 @@ export type deleteImageProxyRuleResponse204 = {
 };
 
 export type deleteImageProxyRuleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3737,7 +3737,7 @@ export type listSenderCategoryRulesResponse200 = {
 };
 
 export type listSenderCategoryRulesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3781,7 +3781,7 @@ export type deleteSenderCategoryRuleResponse204 = {
 };
 
 export type deleteSenderCategoryRuleResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3826,7 +3826,7 @@ export type getStorageUsageResponse200 = {
 };
 
 export type getStorageUsageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3868,7 +3868,7 @@ export type setAvatarResponse200 = {
 };
 
 export type setAvatarResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -3932,7 +3932,7 @@ export type deleteAvatarResponse204 = {
 };
 
 export type deleteAvatarResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -3974,7 +3974,7 @@ export type syncGravatarAvatarResponse200 = {
 };
 
 export type syncGravatarAvatarResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4018,7 +4018,7 @@ export type getVapidPublicKeyResponse200 = {
 };
 
 export type getVapidPublicKeyResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4062,7 +4062,7 @@ export type upsertPushSubscriptionResponse204 = {
 };
 
 export type upsertPushSubscriptionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4128,7 +4128,7 @@ export type unsubscribePushSubscriptionResponse204 = {
 };
 
 export type unsubscribePushSubscriptionResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4195,7 +4195,7 @@ export type sendTestPushResponse204 = {
 };
 
 export type sendTestPushResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -4237,7 +4237,7 @@ export type getProxiedImageResponse200 = {
 };
 
 export type getProxiedImageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4281,7 +4281,7 @@ export type getCalendarFeedResponse200 = {
 };
 
 export type getCalendarFeedResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4325,7 +4325,7 @@ export type getForwardVerificationResponse200 = {
 };
 
 export type getForwardVerificationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4371,7 +4371,7 @@ export type confirmForwardVerificationResponse200 = {
 };
 
 export type confirmForwardVerificationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4416,7 +4416,7 @@ export type getPublicAvatarResponse200 = {
 };
 
 export type getPublicAvatarResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -4459,7 +4459,7 @@ export type getUserAvatarResponse200 = {
 };
 
 export type getUserAvatarResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

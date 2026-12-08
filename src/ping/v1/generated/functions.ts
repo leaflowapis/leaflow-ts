@@ -46,7 +46,7 @@ import type {
   DispatchResource,
   DispatchSamplesResponse,
   EnrollmentResource,
-  ErrorResponse,
+  Error,
   FindEnrollmentParams,
   FindEnrollmentResponse,
   GeoNodeListResponse,
@@ -126,7 +126,7 @@ export type listNodesResponse200 = {
 };
 
 export type listNodesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -184,7 +184,7 @@ export type listGeoNodesResponse200 = {
 };
 
 export type listGeoNodesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -241,7 +241,7 @@ export type getNodeResponse200 = {
 };
 
 export type getNodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -286,7 +286,7 @@ export type updateNodeResponse200 = {
 };
 
 export type updateNodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -355,7 +355,7 @@ export type deleteNodeResponse204 = {
 };
 
 export type deleteNodeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -400,7 +400,7 @@ export type listNodeRegistrationsResponse200 = {
 };
 
 export type listNodeRegistrationsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -458,7 +458,7 @@ export type createNodeRegistrationResponse201 = {
 };
 
 export type createNodeRegistrationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -528,7 +528,7 @@ export type getNodeRegistrationResponse200 = {
 };
 
 export type getNodeRegistrationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -574,7 +574,7 @@ export type deleteNodeRegistrationResponse204 = {
 };
 
 export type deleteNodeRegistrationResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -621,7 +621,7 @@ export type findEnrollmentResponse200 = {
 };
 
 export type findEnrollmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -678,7 +678,7 @@ export type approveEnrollmentResponse201 = {
 };
 
 export type approveEnrollmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -747,7 +747,7 @@ export type denyEnrollmentResponse200 = {
 };
 
 export type denyEnrollmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -791,7 +791,7 @@ export type preflightDispatchResponse200 = {
 };
 
 export type preflightDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -859,7 +859,7 @@ export type createDispatchResponse200 = {
 };
 
 export type createDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -943,7 +943,7 @@ export type heartbeatDispatchResponse200 = {
 };
 
 export type heartbeatDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1011,7 +1011,7 @@ export type closeDispatchResponse204 = {
 };
 
 export type closeDispatchResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1078,7 +1078,7 @@ export type getDispatchSamplesResponse200 = {
 };
 
 export type getDispatchSamplesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1124,7 +1124,7 @@ export type listProbeRunsResponse200 = {
 };
 
 export type listProbeRunsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1180,7 +1180,7 @@ export type createProbeRunResponse201 = {
 };
 
 export type createProbeRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1246,7 +1246,7 @@ export type getProbeRunResponse200 = {
 };
 
 export type getProbeRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1290,7 +1290,7 @@ export type updateProbeRunResponse200 = {
 };
 
 export type updateProbeRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1356,7 +1356,7 @@ export type deleteProbeRunResponse204 = {
 };
 
 export type deleteProbeRunResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1400,7 +1400,7 @@ export type queryObservationTimeseriesResponse200 = {
 };
 
 export type queryObservationTimeseriesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1460,7 +1460,7 @@ export type queryObservationMapResponse200 = {
 };
 
 export type queryObservationMapResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1520,7 +1520,7 @@ export type queryObservationBreakdownResponse200 = {
 };
 
 export type queryObservationBreakdownResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1578,7 +1578,7 @@ export type listMonitorsResponse200 = {
 };
 
 export type listMonitorsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1634,7 +1634,7 @@ export type createMonitorResponse201 = {
 };
 
 export type createMonitorResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1700,7 +1700,7 @@ export type getMonitorResponse200 = {
 };
 
 export type getMonitorResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1744,7 +1744,7 @@ export type updateMonitorResponse200 = {
 };
 
 export type updateMonitorResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1810,7 +1810,7 @@ export type deleteMonitorResponse204 = {
 };
 
 export type deleteMonitorResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1854,7 +1854,7 @@ export type pauseMonitorResponse200 = {
 };
 
 export type pauseMonitorResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1898,7 +1898,7 @@ export type resumeMonitorResponse200 = {
 };
 
 export type resumeMonitorResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

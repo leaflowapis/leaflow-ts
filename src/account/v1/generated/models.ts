@@ -42,70 +42,9 @@
  *
  * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects/by-slug/{slug}` finds the project named by either label.
  *
- * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `meta.retry_after_seconds` on the error states how many seconds to wait before retrying.
+ * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `metadata.retry_after_seconds` on the error states how many seconds to wait before retrying.
  * OpenAPI spec version: 1.0.0
  */
-export interface FieldViolation {
-  /** The path to the rejected field in the request body, such as `items[2].price_id`. */
-  field: string;
-  /** Why the field was rejected, such as `REQUIRED` or `OUT_OF_RANGE`. */
-  reason?: string;
-}
-
-/**
- * Values that belong to `reason`, one set per reason. Clients use them to fill in
- * localized text and never parse `message` to obtain them. Keys are documented per
- * reason; a key that has appeared once keeps appearing.
- */
-export type ErrorStatusMetadata = { [key: string]: string };
-
-export interface ErrorStatus {
-  /** The HTTP status code of the response. */
-  code: number;
-  /** The canonical name of the status, such as `INVALID_ARGUMENT` or `UNAVAILABLE`. */
-  status: string;
-  /**
-   * A description of the failure for developers. It is always English and is not meant
-   * to be shown to end users as is.
-   */
-  message: string;
-  /**
-   * A stable machine-readable code identifying the failure. Clients branch on this value
-   * and render their own text; it does not change once published.
-   */
-  reason?: string;
-  /**
-   * Values that belong to `reason`, one set per reason. Clients use them to fill in
-   * localized text and never parse `message` to obtain them. Keys are documented per
-   * reason; a key that has appeared once keeps appearing.
-   */
-  metadata?: ErrorStatusMetadata;
-  /**
-   * Request fields rejected by the request's constraints. Present on validation
-   * failures; one request may violate several fields.
-   */
-  field_violations?: FieldViolation[];
-  /**
-   * How long the client should wait before retrying, as a duration string such as
-   * `30s`. Present only when waiting can succeed.
-   */
-  retry_delay?: string;
-  /**
-   * The identifier of the request in the service's logs. Quote it when reporting a
-   * failure.
-   */
-  request_id?: string;
-}
-
-/**
- * A failed request. The envelope follows the Google REST error format: `code` is the HTTP
- * status, `status` is its canonical name, and `reason` is the stable machine-readable code
- * that identifies the failure.
- */
-export interface Error {
-  error: ErrorStatus;
-}
-
 /**
  * VERIFIED_ONLY requires identity verification to have completed; a submission under review does not qualify
  */
@@ -685,6 +624,73 @@ export interface OAuthTokenResponseBody {
   expires_in: number;
   /** When the token expires */
   expires_at: string;
+}
+
+export interface FieldViolation {
+  /** The path to the rejected field in the request body, such as `items[2].price_id`. */
+  field: string;
+  /** Why the field was rejected, such as `REQUIRED` or `OUT_OF_RANGE`. */
+  reason?: string;
+}
+
+/**
+ * Values that belong to `reason`, one set per reason. Clients use them to fill in
+ * localized text and never parse `message` to obtain them. Keys are documented per
+ * reason; a key that has appeared once keeps appearing.
+ */
+export type ErrorStatusMetadata = { [key: string]: string };
+
+export interface ErrorStatus {
+  /** The HTTP status code of the response. */
+  code: number;
+  /**
+   * The canonical Google API status name matching `google.rpc.Code`: `CANCELLED`,
+   * `UNKNOWN`, `INVALID_ARGUMENT`, `DEADLINE_EXCEEDED`, `NOT_FOUND`, `ALREADY_EXISTS`,
+   * `PERMISSION_DENIED`, `RESOURCE_EXHAUSTED`, `FAILED_PRECONDITION`, `ABORTED`,
+   * `OUT_OF_RANGE`, `UNIMPLEMENTED`, `INTERNAL`, `UNAVAILABLE`, `DATA_LOSS`, or
+   * `UNAUTHENTICATED`.
+   */
+  status: string;
+  /**
+   * A description of the failure for developers. It is always English and is not meant
+   * to be shown to end users as is.
+   */
+  message: string;
+  /**
+   * A stable machine-readable code identifying the failure. Clients branch on this value
+   * and render their own text; it does not change once published.
+   */
+  reason?: string;
+  /**
+   * Values that belong to `reason`, one set per reason. Clients use them to fill in
+   * localized text and never parse `message` to obtain them. Keys are documented per
+   * reason; a key that has appeared once keeps appearing.
+   */
+  metadata?: ErrorStatusMetadata;
+  /**
+   * Request fields rejected by the request's constraints. Present on validation
+   * failures; one request may violate several fields.
+   */
+  field_violations?: FieldViolation[];
+  /**
+   * How long the client should wait before retrying, as a duration string such as
+   * `30s`. Present only when waiting can succeed.
+   */
+  retry_delay?: string;
+  /**
+   * The identifier of the request in the service's logs. Quote it when reporting a
+   * failure.
+   */
+  request_id?: string;
+}
+
+/**
+ * A failed request. The envelope follows the Google REST error format: `code` is the HTTP
+ * status, `status` is its canonical name, and `reason` is the stable machine-readable code
+ * that identifies the failure.
+ */
+export interface Error {
+  error: ErrorStatus;
 }
 
 /**

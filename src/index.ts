@@ -1,4 +1,14 @@
 export { ResponseDecodeError } from "./response.js";
+export {
+  extractApiError,
+  isApiErrorEnvelope,
+  isErrorResponse,
+  type ApiErrorEnvelope,
+  type ApiErrorMetadata,
+  type ApiErrorStatus,
+  type ApiFieldViolation,
+  type OperationResponseLike,
+} from "./error.js";
 export * as account from "./account/v1/index.js";
 export * as assistant from "./assistant/v1/index.js";
 export * as billing from "./billing/v1/index.js";

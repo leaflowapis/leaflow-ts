@@ -62,7 +62,9 @@ export const RequestBilling = zod
     subscription_item_id: zod.uuid(),
     occurred_at: zod.iso
       .datetime({ offset: true })
-      .describe("UTC timestamp reported to Billing for this request."),
+      .describe(
+        "UTC timestamp reported to Billing for this request. Preserves subsecond precision.",
+      ),
     metered_at: zod.iso
       .datetime({ offset: true })
       .nullable()

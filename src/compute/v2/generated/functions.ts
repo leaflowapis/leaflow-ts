@@ -12,12 +12,12 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
- * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. `PATCH` changes descriptive fields only.
+ * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
  *
  * ## Identifiers
  *
- * Compute resource IDs, also those in error `meta`, use the TypeID prefix declared in their schema; UUID text is not accepted for them. Project, order, subscription and Billing Plan identifiers are UUIDs.
+ * Compute resource IDs, also those in error `metadata`, use the TypeID prefix declared in their schema; UUID text is not accepted for them. Project, order, subscription and Billing Plan identifiers are UUIDs.
  * OpenAPI spec version: 2.0.0
  */
 import { decodeResponse } from "../../../response.js";
@@ -36,7 +36,6 @@ import type {
   AvailabilityZoneResource,
   ChangeElasticIpBandwidthRequestBody,
   ChangeElasticIpChargeTypeRequestBody,
-  ConflictResponse,
   ConsoleResponseBody,
   CreateElasticIpRequestBody,
   CreateElasticIpResponseBody,
@@ -610,23 +609,15 @@ export type createElasticIpResponse202 = {
   status: 202;
 };
 
-export type createElasticIpResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createElasticIpResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createElasticIpResponseSuccess = createElasticIpResponse202 & {
   headers: Headers;
 };
-export type createElasticIpResponseError = (
-  | createElasticIpResponse409
-  | createElasticIpResponseDefault
-) & {
+export type createElasticIpResponseError = createElasticIpResponseDefault & {
   headers: Headers;
 };
 
@@ -686,7 +677,7 @@ export const createElasticIp = async (
   });
   const data: createElasticIpResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createElasticIpResponse["data"];
   return { data, status: res.status, headers: res.headers } as createElasticIpResponse;
@@ -740,23 +731,15 @@ export type deleteElasticIpResponse202 = {
   status: 202;
 };
 
-export type deleteElasticIpResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteElasticIpResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteElasticIpResponseSuccess = deleteElasticIpResponse202 & {
   headers: Headers;
 };
-export type deleteElasticIpResponseError = (
-  | deleteElasticIpResponse409
-  | deleteElasticIpResponseDefault
-) & {
+export type deleteElasticIpResponseError = deleteElasticIpResponseDefault & {
   headers: Headers;
 };
 
@@ -769,7 +752,7 @@ export const getDeleteElasticIpUrl = (elasticIpId: ElasticIpId) => {
 /**
  * Immediately releases the elastic IP after disassociating it. The elastic IP is `deleting` until the release is complete. Deleting the association or replacing it alone does not release the address.
  *
- * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the elastic IP (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the elastic IP to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while release is in progress returns the same `cancellation_id`.
  * @summary Release an elastic IP
@@ -785,7 +768,7 @@ export const deleteElasticIp = async (
   });
   const data: deleteElasticIpResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteElasticIpResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteElasticIpResponse;
@@ -796,23 +779,15 @@ export type changeElasticIpBandwidthResponse202 = {
   status: 202;
 };
 
-export type changeElasticIpBandwidthResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type changeElasticIpBandwidthResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type changeElasticIpBandwidthResponseSuccess = changeElasticIpBandwidthResponse202 & {
   headers: Headers;
 };
-export type changeElasticIpBandwidthResponseError = (
-  | changeElasticIpBandwidthResponse409
-  | changeElasticIpBandwidthResponseDefault
-) & {
+export type changeElasticIpBandwidthResponseError = changeElasticIpBandwidthResponseDefault & {
   headers: Headers;
 };
 
@@ -868,7 +843,7 @@ export const changeElasticIpBandwidth = async (
   });
   const data: changeElasticIpBandwidthResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as changeElasticIpBandwidthResponse["data"];
   return { data, status: res.status, headers: res.headers } as changeElasticIpBandwidthResponse;
@@ -879,23 +854,15 @@ export type changeElasticIpChargeTypeResponse202 = {
   status: 202;
 };
 
-export type changeElasticIpChargeTypeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type changeElasticIpChargeTypeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type changeElasticIpChargeTypeResponseSuccess = changeElasticIpChargeTypeResponse202 & {
   headers: Headers;
 };
-export type changeElasticIpChargeTypeResponseError = (
-  | changeElasticIpChargeTypeResponse409
-  | changeElasticIpChargeTypeResponseDefault
-) & {
+export type changeElasticIpChargeTypeResponseError = changeElasticIpChargeTypeResponseDefault & {
   headers: Headers;
 };
 
@@ -946,7 +913,7 @@ export const changeElasticIpChargeType = async (
   });
   const data: changeElasticIpChargeTypeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as changeElasticIpChargeTypeResponse["data"];
   return { data, status: res.status, headers: res.headers } as changeElasticIpChargeTypeResponse;
@@ -1133,23 +1100,15 @@ export type associateElasticIpResponse202 = {
   status: 202;
 };
 
-export type associateElasticIpResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type associateElasticIpResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type associateElasticIpResponseSuccess = associateElasticIpResponse202 & {
   headers: Headers;
 };
-export type associateElasticIpResponseError = (
-  | associateElasticIpResponse409
-  | associateElasticIpResponseDefault
-) & {
+export type associateElasticIpResponseError = associateElasticIpResponseDefault & {
   headers: Headers;
 };
 
@@ -1202,7 +1161,7 @@ export const associateElasticIp = async (
   });
   const data: associateElasticIpResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as associateElasticIpResponse["data"];
   return { data, status: res.status, headers: res.headers } as associateElasticIpResponse;
@@ -1213,23 +1172,15 @@ export type disassociateElasticIpResponse202 = {
   status: 202;
 };
 
-export type disassociateElasticIpResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type disassociateElasticIpResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type disassociateElasticIpResponseSuccess = disassociateElasticIpResponse202 & {
   headers: Headers;
 };
-export type disassociateElasticIpResponseError = (
-  | disassociateElasticIpResponse409
-  | disassociateElasticIpResponseDefault
-) & {
+export type disassociateElasticIpResponseError = disassociateElasticIpResponseDefault & {
   headers: Headers;
 };
 
@@ -1256,7 +1207,7 @@ export const disassociateElasticIp = async (
   });
   const data: disassociateElasticIpResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as disassociateElasticIpResponse["data"];
   return { data, status: res.status, headers: res.headers } as disassociateElasticIpResponse;
@@ -1529,23 +1480,15 @@ export type createInstanceResponse202 = {
   status: 202;
 };
 
-export type createInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createInstanceResponseSuccess = createInstanceResponse202 & {
   headers: Headers;
 };
-export type createInstanceResponseError = (
-  | createInstanceResponse409
-  | createInstanceResponseDefault
-) & {
+export type createInstanceResponseError = createInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -1566,7 +1509,7 @@ export const getCreateInstanceUrl = () => {
  *
  * Instances of one request succeed or fail individually. Each instance, with its boot volume, network interface and elastic IP, is created or fails as a whole. Instances that were created are kept; each failed instance ends `failed` with `provisioning_failed`, its part of the order is refunded, and the order then ends `partially_completed`. An instance is delivered whole or not at all: when the customer cancels any of its order items before the order is accepted, it is not created, its remaining items are canceled and refunded, and it ends `failed` with `order_canceled`. Each instance is named after this request with a number appended.
  *
- * The network is checked before the Checkout Session is created, and a request it refuses orders and charges nothing. It is refused with `VIRTUAL_PRIVATE_CLOUD_UNAVAILABLE` when the virtual private cloud's `status` is not `available`, `VIRTUAL_PRIVATE_CLOUD_SUBNET_UNAVAILABLE` or `SECURITY_GROUP_UNAVAILABLE` when the subnet or a security group is not ready, `SECURITY_GROUP_OTHER_VIRTUAL_PRIVATE_CLOUD` when a security group belongs to another virtual private cloud, and `NETWORK_INTERFACE_UNAVAILABLE` when the port's `status` is not `available`. `meta` names the resource.
+ * The network is checked before the Checkout Session is created, and a request it refuses orders and charges nothing. It is refused with `VIRTUAL_PRIVATE_CLOUD_UNAVAILABLE` when the virtual private cloud's `status` is not `available`, `VIRTUAL_PRIVATE_CLOUD_SUBNET_UNAVAILABLE` or `SECURITY_GROUP_UNAVAILABLE` when the subnet or a security group is not ready, `SECURITY_GROUP_OTHER_VIRTUAL_PRIVATE_CLOUD` when a security group belongs to another virtual private cloud, and `NETWORK_INTERFACE_UNAVAILABLE` when the port's `status` is not `available`. `metadata` names the resource.
  *
  * Each instance is `pending` from the moment the Checkout Session is created until it is delivered or the checkout or order ends. Every other operation on it is refused with `COMPUTE_RESOURCE_BUSY` meanwhile, and its release with `COMPUTE_PURCHASE_PENDING` while its purchase awaits checkout or payment.
  * @summary Create instances
@@ -1603,7 +1546,7 @@ export const createInstance = async (
   });
   const data: createInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as createInstanceResponse;
@@ -1728,23 +1671,15 @@ export type deleteInstanceResponse202 = {
   status: 202;
 };
 
-export type deleteInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteInstanceResponseSuccess = deleteInstanceResponse202 & {
   headers: Headers;
 };
-export type deleteInstanceResponseError = (
-  | deleteInstanceResponse409
-  | deleteInstanceResponseDefault
-) & {
+export type deleteInstanceResponseError = deleteInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -1767,7 +1702,7 @@ export const getDeleteInstanceUrl = (instanceId: InstanceId) => {
  * that image first.
  *
  * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment;
- * `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created
+ * `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created
  * one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the instance and attached volumes deleted with it (those in its
@@ -1792,7 +1727,7 @@ export const deleteInstance = async (
   });
   const data: deleteInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteInstanceResponse;
@@ -1803,23 +1738,15 @@ export type resizeInstanceResponse202 = {
   status: 202;
 };
 
-export type resizeInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type resizeInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type resizeInstanceResponseSuccess = resizeInstanceResponse202 & {
   headers: Headers;
 };
-export type resizeInstanceResponseError = (
-  | resizeInstanceResponse409
-  | resizeInstanceResponseDefault
-) & {
+export type resizeInstanceResponseError = resizeInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -1830,7 +1757,7 @@ export const getResizeInstanceUrl = (instanceId: InstanceId) => {
 };
 
 /**
- * Changes the instance's type **cold**, through a change of its subscription item purchased in Billing: the instance has to be stopped, and is refused with 409 `INSTANCE_RESIZE_REQUIRES_STOP` otherwise. Its operating system is not booted for the change, and it is still stopped once the change is applied; start it when you are ready. If refused with 409 `INSTANCE_SHELVED`, start the instance once and stop it again. A target type that cannot hold what the instance already uses is refused before anything is ordered: fewer network interfaces than are attached with 409 `INSTANCE_RESIZE_NETWORK_INTERFACES_EXCEED`, fewer elastic IPs than are associated with 409 `INSTANCE_RESIZE_ELASTIC_IPS_EXCEED`, and less purchasable bandwidth than an associated elastic IP has with 409 `INSTANCE_BANDWIDTH_CEILING` naming it in `meta.elastic_ip_id`. The request returns 202 with the instance and the Checkout Session for the change, including for metered terms. The instance keeps its usage type and period, priced with the target type's matching option; a target type without that option is refused with 409 `BILLING_OPTION_UNAVAILABLE`. During a free trial that began with a trial grant, the subscription has to stay within the plans and quantities of the trial offer, otherwise Billing refuses with 422 `BILLING_TRIAL_OFFER_EXCEEDED`. The resize starts once Billing accepts the order. Do not submit the change again after paying. After an uncertain response, look the Checkout Session up in Billing before submitting again.
+ * Changes the instance's type **cold**, through a change of its subscription item purchased in Billing: the instance has to be stopped, and is refused with 409 `INSTANCE_RESIZE_REQUIRES_STOP` otherwise. Its operating system is not booted for the change, and it is still stopped once the change is applied; start it when you are ready. If refused with 409 `INSTANCE_SHELVED`, start the instance once and stop it again. A target type that cannot hold what the instance already uses is refused before anything is ordered: fewer network interfaces than are attached with 409 `INSTANCE_RESIZE_NETWORK_INTERFACES_EXCEED`, fewer elastic IPs than are associated with 409 `INSTANCE_RESIZE_ELASTIC_IPS_EXCEED`, and less purchasable bandwidth than an associated elastic IP has with 409 `INSTANCE_BANDWIDTH_CEILING` naming it in `metadata.elastic_ip_id`. The request returns 202 with the instance and the Checkout Session for the change, including for metered terms. The instance keeps its usage type and period, priced with the target type's matching option; a target type without that option is refused with 409 `BILLING_OPTION_UNAVAILABLE`. During a free trial that began with a trial grant, the subscription has to stay within the plans and quantities of the trial offer, otherwise Billing refuses with 422 `BILLING_TRIAL_OFFER_EXCEEDED`. The resize starts once Billing accepts the order. Do not submit the change again after paying. After an uncertain response, look the Checkout Session up in Billing before submitting again.
  *
  * The instance is `resizing` until the resize is applied, its Checkout Session expires or its order is canceled, so other operations and a second resize are refused with `COMPUTE_RESOURCE_BUSY` meanwhile. It keeps its current type until the resize is applied; the new type takes effect, and is billed from then on, when `instance_type_id` shows it. If checkout is not completed, the order is not accepted or the resize fails, the instance keeps its current type and Billing shows the outcome. A completed resize is final and cannot be reverted; to return to the previous type, submit another resize.
  * @summary Resize an instance
@@ -1868,7 +1795,7 @@ export const resizeInstance = async (
   });
   const data: resizeInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as resizeInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as resizeInstanceResponse;
@@ -1879,23 +1806,15 @@ export type startInstanceResponse202 = {
   status: 202;
 };
 
-export type startInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type startInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type startInstanceResponseSuccess = startInstanceResponse202 & {
   headers: Headers;
 };
-export type startInstanceResponseError = (
-  | startInstanceResponse409
-  | startInstanceResponseDefault
-) & {
+export type startInstanceResponseError = startInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -1922,7 +1841,7 @@ export const startInstance = async (
   });
   const data: startInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as startInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as startInstanceResponse;
@@ -1933,20 +1852,15 @@ export type stopInstanceResponse202 = {
   status: 202;
 };
 
-export type stopInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type stopInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type stopInstanceResponseSuccess = stopInstanceResponse202 & {
   headers: Headers;
 };
-export type stopInstanceResponseError = (stopInstanceResponse409 | stopInstanceResponseDefault) & {
+export type stopInstanceResponseError = stopInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -1973,7 +1887,7 @@ export const stopInstance = async (
   });
   const data: stopInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as stopInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as stopInstanceResponse;
@@ -2116,23 +2030,15 @@ export type resetInstancePasswordResponse200 = {
   status: 200;
 };
 
-export type resetInstancePasswordResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type resetInstancePasswordResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 200 | 409>;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type resetInstancePasswordResponseSuccess = resetInstancePasswordResponse200 & {
   headers: Headers;
 };
-export type resetInstancePasswordResponseError = (
-  | resetInstancePasswordResponse409
-  | resetInstancePasswordResponseDefault
-) & {
+export type resetInstancePasswordResponseError = resetInstancePasswordResponseDefault & {
   headers: Headers;
 };
 
@@ -2185,7 +2091,7 @@ export const resetInstancePassword = async (
   });
   const data: resetInstancePasswordResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "409": "json", default: "json" },
+    { "200": "json", default: "json" },
     {},
   )) as resetInstancePasswordResponse["data"];
   return { data, status: res.status, headers: res.headers } as resetInstancePasswordResponse;
@@ -2196,23 +2102,15 @@ export type rebootInstanceResponse202 = {
   status: 202;
 };
 
-export type rebootInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type rebootInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type rebootInstanceResponseSuccess = rebootInstanceResponse202 & {
   headers: Headers;
 };
-export type rebootInstanceResponseError = (
-  | rebootInstanceResponse409
-  | rebootInstanceResponseDefault
-) & {
+export type rebootInstanceResponseError = rebootInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -2267,7 +2165,7 @@ export const rebootInstance = async (
   });
   const data: rebootInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as rebootInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as rebootInstanceResponse;
@@ -2278,23 +2176,15 @@ export type rebuildInstanceResponse202 = {
   status: 202;
 };
 
-export type rebuildInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type rebuildInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type rebuildInstanceResponseSuccess = rebuildInstanceResponse202 & {
   headers: Headers;
 };
-export type rebuildInstanceResponseError = (
-  | rebuildInstanceResponse409
-  | rebuildInstanceResponseDefault
-) & {
+export type rebuildInstanceResponseError = rebuildInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -2349,7 +2239,7 @@ export const rebuildInstance = async (
   });
   const data: rebuildInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as rebuildInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as rebuildInstanceResponse;
@@ -2421,23 +2311,15 @@ export type attachInstanceVolumeResponse202 = {
   status: 202;
 };
 
-export type attachInstanceVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type attachInstanceVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type attachInstanceVolumeResponseSuccess = attachInstanceVolumeResponse202 & {
   headers: Headers;
 };
-export type attachInstanceVolumeResponseError = (
-  | attachInstanceVolumeResponse409
-  | attachInstanceVolumeResponseDefault
-) & {
+export type attachInstanceVolumeResponseError = attachInstanceVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -2486,7 +2368,7 @@ export const attachInstanceVolume = async (
   });
   const data: attachInstanceVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as attachInstanceVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as attachInstanceVolumeResponse;
@@ -2497,23 +2379,15 @@ export type detachInstanceVolumeResponse202 = {
   status: 202;
 };
 
-export type detachInstanceVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type detachInstanceVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type detachInstanceVolumeResponseSuccess = detachInstanceVolumeResponse202 & {
   headers: Headers;
 };
-export type detachInstanceVolumeResponseError = (
-  | detachInstanceVolumeResponse409
-  | detachInstanceVolumeResponseDefault
-) & {
+export type detachInstanceVolumeResponseError = detachInstanceVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -2545,7 +2419,7 @@ export const detachInstanceVolume = async (
   });
   const data: detachInstanceVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as detachInstanceVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as detachInstanceVolumeResponse;
@@ -2623,26 +2497,19 @@ export type attachInstanceNetworkInterfaceResponse202 = {
   status: 202;
 };
 
-export type attachInstanceNetworkInterfaceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type attachInstanceNetworkInterfaceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type attachInstanceNetworkInterfaceResponseSuccess =
   attachInstanceNetworkInterfaceResponse202 & {
     headers: Headers;
   };
-export type attachInstanceNetworkInterfaceResponseError = (
-  | attachInstanceNetworkInterfaceResponse409
-  | attachInstanceNetworkInterfaceResponseDefault
-) & {
-  headers: Headers;
-};
+export type attachInstanceNetworkInterfaceResponseError =
+  attachInstanceNetworkInterfaceResponseDefault & {
+    headers: Headers;
+  };
 
 export type attachInstanceNetworkInterfaceResponse =
   | attachInstanceNetworkInterfaceResponseSuccess
@@ -2689,7 +2556,7 @@ export const attachInstanceNetworkInterface = async (
   });
   const data: attachInstanceNetworkInterfaceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as attachInstanceNetworkInterfaceResponse["data"];
   return {
@@ -2704,26 +2571,19 @@ export type detachInstanceNetworkInterfaceResponse202 = {
   status: 202;
 };
 
-export type detachInstanceNetworkInterfaceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type detachInstanceNetworkInterfaceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type detachInstanceNetworkInterfaceResponseSuccess =
   detachInstanceNetworkInterfaceResponse202 & {
     headers: Headers;
   };
-export type detachInstanceNetworkInterfaceResponseError = (
-  | detachInstanceNetworkInterfaceResponse409
-  | detachInstanceNetworkInterfaceResponseDefault
-) & {
-  headers: Headers;
-};
+export type detachInstanceNetworkInterfaceResponseError =
+  detachInstanceNetworkInterfaceResponseDefault & {
+    headers: Headers;
+  };
 
 export type detachInstanceNetworkInterfaceResponse =
   | detachInstanceNetworkInterfaceResponseSuccess
@@ -2757,7 +2617,7 @@ export const detachInstanceNetworkInterface = async (
   );
   const data: detachInstanceNetworkInterfaceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as detachInstanceNetworkInterfaceResponse["data"];
   return {
@@ -2772,23 +2632,15 @@ export type rescueInstanceResponse202 = {
   status: 202;
 };
 
-export type rescueInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type rescueInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type rescueInstanceResponseSuccess = rescueInstanceResponse202 & {
   headers: Headers;
 };
-export type rescueInstanceResponseError = (
-  | rescueInstanceResponse409
-  | rescueInstanceResponseDefault
-) & {
+export type rescueInstanceResponseError = rescueInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -2821,7 +2673,7 @@ export const rescueInstance = async (
   });
   const data: rescueInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as rescueInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as rescueInstanceResponse;
@@ -2832,23 +2684,15 @@ export type unrescueInstanceResponse202 = {
   status: 202;
 };
 
-export type unrescueInstanceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type unrescueInstanceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type unrescueInstanceResponseSuccess = unrescueInstanceResponse202 & {
   headers: Headers;
 };
-export type unrescueInstanceResponseError = (
-  | unrescueInstanceResponse409
-  | unrescueInstanceResponseDefault
-) & {
+export type unrescueInstanceResponseError = unrescueInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -2875,7 +2719,7 @@ export const unrescueInstance = async (
   });
   const data: unrescueInstanceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as unrescueInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as unrescueInstanceResponse;
@@ -3650,23 +3494,15 @@ export type deleteNetworkInterfaceResponse202 = {
   status: 202;
 };
 
-export type deleteNetworkInterfaceResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteNetworkInterfaceResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteNetworkInterfaceResponseSuccess = deleteNetworkInterfaceResponse202 & {
   headers: Headers;
 };
-export type deleteNetworkInterfaceResponseError = (
-  | deleteNetworkInterfaceResponse409
-  | deleteNetworkInterfaceResponseDefault
-) & {
+export type deleteNetworkInterfaceResponseError = deleteNetworkInterfaceResponseDefault & {
   headers: Headers;
 };
 
@@ -3693,7 +3529,7 @@ export const deleteNetworkInterface = async (
   });
   const data: deleteNetworkInterfaceResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteNetworkInterfaceResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteNetworkInterfaceResponse;
@@ -3704,26 +3540,19 @@ export type replaceNetworkInterfaceSecurityGroupsResponse202 = {
   status: 202;
 };
 
-export type replaceNetworkInterfaceSecurityGroupsResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type replaceNetworkInterfaceSecurityGroupsResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type replaceNetworkInterfaceSecurityGroupsResponseSuccess =
   replaceNetworkInterfaceSecurityGroupsResponse202 & {
     headers: Headers;
   };
-export type replaceNetworkInterfaceSecurityGroupsResponseError = (
-  | replaceNetworkInterfaceSecurityGroupsResponse409
-  | replaceNetworkInterfaceSecurityGroupsResponseDefault
-) & {
-  headers: Headers;
-};
+export type replaceNetworkInterfaceSecurityGroupsResponseError =
+  replaceNetworkInterfaceSecurityGroupsResponseDefault & {
+    headers: Headers;
+  };
 
 export type replaceNetworkInterfaceSecurityGroupsResponse =
   | replaceNetworkInterfaceSecurityGroupsResponseSuccess
@@ -3775,7 +3604,7 @@ export const replaceNetworkInterfaceSecurityGroups = async (
   );
   const data: replaceNetworkInterfaceSecurityGroupsResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as replaceNetworkInterfaceSecurityGroupsResponse["data"];
   return {
@@ -3989,23 +3818,15 @@ export type createPrivateImageResponse202 = {
   status: 202;
 };
 
-export type createPrivateImageResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createPrivateImageResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createPrivateImageResponseSuccess = createPrivateImageResponse202 & {
   headers: Headers;
 };
-export type createPrivateImageResponseError = (
-  | createPrivateImageResponse409
-  | createPrivateImageResponseDefault
-) & {
+export type createPrivateImageResponseError = createPrivateImageResponseDefault & {
   headers: Headers;
 };
 
@@ -4057,7 +3878,7 @@ export const createPrivateImage = async (
   });
   const data: createPrivateImageResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createPrivateImageResponse["data"];
   return { data, status: res.status, headers: res.headers } as createPrivateImageResponse;
@@ -4180,23 +4001,15 @@ export type deletePrivateImageResponse202 = {
   status: 202;
 };
 
-export type deletePrivateImageResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deletePrivateImageResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deletePrivateImageResponseSuccess = deletePrivateImageResponse202 & {
   headers: Headers;
 };
-export type deletePrivateImageResponseError = (
-  | deletePrivateImageResponse409
-  | deletePrivateImageResponseDefault
-) & {
+export type deletePrivateImageResponseError = deletePrivateImageResponseDefault & {
   headers: Headers;
 };
 
@@ -4217,7 +4030,7 @@ export const getDeletePrivateImageUrl = (privateImageId: ImageId) => {
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the private image (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the image to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a private image
@@ -4233,7 +4046,7 @@ export const deletePrivateImage = async (
   });
   const data: deletePrivateImageResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deletePrivateImageResponse["data"];
   return { data, status: res.status, headers: res.headers } as deletePrivateImageResponse;
@@ -5262,26 +5075,19 @@ export type deleteVirtualPrivateCloudPeeringResponse202 = {
   status: 202;
 };
 
-export type deleteVirtualPrivateCloudPeeringResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteVirtualPrivateCloudPeeringResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteVirtualPrivateCloudPeeringResponseSuccess =
   deleteVirtualPrivateCloudPeeringResponse202 & {
     headers: Headers;
   };
-export type deleteVirtualPrivateCloudPeeringResponseError = (
-  | deleteVirtualPrivateCloudPeeringResponse409
-  | deleteVirtualPrivateCloudPeeringResponseDefault
-) & {
-  headers: Headers;
-};
+export type deleteVirtualPrivateCloudPeeringResponseError =
+  deleteVirtualPrivateCloudPeeringResponseDefault & {
+    headers: Headers;
+  };
 
 export type deleteVirtualPrivateCloudPeeringResponse =
   | deleteVirtualPrivateCloudPeeringResponseSuccess
@@ -5310,7 +5116,7 @@ export const deleteVirtualPrivateCloudPeering = async (
   );
   const data: deleteVirtualPrivateCloudPeeringResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteVirtualPrivateCloudPeeringResponse["data"];
   return {
@@ -5325,26 +5131,19 @@ export type acceptVirtualPrivateCloudPeeringResponse202 = {
   status: 202;
 };
 
-export type acceptVirtualPrivateCloudPeeringResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type acceptVirtualPrivateCloudPeeringResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type acceptVirtualPrivateCloudPeeringResponseSuccess =
   acceptVirtualPrivateCloudPeeringResponse202 & {
     headers: Headers;
   };
-export type acceptVirtualPrivateCloudPeeringResponseError = (
-  | acceptVirtualPrivateCloudPeeringResponse409
-  | acceptVirtualPrivateCloudPeeringResponseDefault
-) & {
-  headers: Headers;
-};
+export type acceptVirtualPrivateCloudPeeringResponseError =
+  acceptVirtualPrivateCloudPeeringResponseDefault & {
+    headers: Headers;
+  };
 
 export type acceptVirtualPrivateCloudPeeringResponse =
   | acceptVirtualPrivateCloudPeeringResponseSuccess
@@ -5374,7 +5173,7 @@ export const acceptVirtualPrivateCloudPeering = async (
   );
   const data: acceptVirtualPrivateCloudPeeringResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as acceptVirtualPrivateCloudPeeringResponse["data"];
   return {
@@ -5389,26 +5188,19 @@ export type rejectVirtualPrivateCloudPeeringResponse200 = {
   status: 200;
 };
 
-export type rejectVirtualPrivateCloudPeeringResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type rejectVirtualPrivateCloudPeeringResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 200 | 409>;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type rejectVirtualPrivateCloudPeeringResponseSuccess =
   rejectVirtualPrivateCloudPeeringResponse200 & {
     headers: Headers;
   };
-export type rejectVirtualPrivateCloudPeeringResponseError = (
-  | rejectVirtualPrivateCloudPeeringResponse409
-  | rejectVirtualPrivateCloudPeeringResponseDefault
-) & {
-  headers: Headers;
-};
+export type rejectVirtualPrivateCloudPeeringResponseError =
+  rejectVirtualPrivateCloudPeeringResponseDefault & {
+    headers: Headers;
+  };
 
 export type rejectVirtualPrivateCloudPeeringResponse =
   | rejectVirtualPrivateCloudPeeringResponseSuccess
@@ -5438,7 +5230,7 @@ export const rejectVirtualPrivateCloudPeering = async (
   );
   const data: rejectVirtualPrivateCloudPeeringResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "409": "json", default: "json" },
+    { "200": "json", default: "json" },
     {},
   )) as rejectVirtualPrivateCloudPeeringResponse["data"];
   return {
@@ -6296,23 +6088,15 @@ export type deleteVirtualPrivateCloudResponse202 = {
   status: 202;
 };
 
-export type deleteVirtualPrivateCloudResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteVirtualPrivateCloudResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteVirtualPrivateCloudResponseSuccess = deleteVirtualPrivateCloudResponse202 & {
   headers: Headers;
 };
-export type deleteVirtualPrivateCloudResponseError = (
-  | deleteVirtualPrivateCloudResponse409
-  | deleteVirtualPrivateCloudResponseDefault
-) & {
+export type deleteVirtualPrivateCloudResponseError = deleteVirtualPrivateCloudResponseDefault & {
   headers: Headers;
 };
 
@@ -6339,7 +6123,7 @@ export const deleteVirtualPrivateCloud = async (
   });
   const data: deleteVirtualPrivateCloudResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteVirtualPrivateCloudResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteVirtualPrivateCloudResponse;
@@ -6350,26 +6134,19 @@ export type associateVirtualPrivateCloudIpv6CidrBlockResponse202 = {
   status: 202;
 };
 
-export type associateVirtualPrivateCloudIpv6CidrBlockResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type associateVirtualPrivateCloudIpv6CidrBlockResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type associateVirtualPrivateCloudIpv6CidrBlockResponseSuccess =
   associateVirtualPrivateCloudIpv6CidrBlockResponse202 & {
     headers: Headers;
   };
-export type associateVirtualPrivateCloudIpv6CidrBlockResponseError = (
-  | associateVirtualPrivateCloudIpv6CidrBlockResponse409
-  | associateVirtualPrivateCloudIpv6CidrBlockResponseDefault
-) & {
-  headers: Headers;
-};
+export type associateVirtualPrivateCloudIpv6CidrBlockResponseError =
+  associateVirtualPrivateCloudIpv6CidrBlockResponseDefault & {
+    headers: Headers;
+  };
 
 export type associateVirtualPrivateCloudIpv6CidrBlockResponse =
   | associateVirtualPrivateCloudIpv6CidrBlockResponseSuccess
@@ -6429,7 +6206,7 @@ export const associateVirtualPrivateCloudIpv6CidrBlock = async (
   );
   const data: associateVirtualPrivateCloudIpv6CidrBlockResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as associateVirtualPrivateCloudIpv6CidrBlockResponse["data"];
   return {
@@ -6444,26 +6221,19 @@ export type disassociateVirtualPrivateCloudIpv6CidrBlockResponse202 = {
   status: 202;
 };
 
-export type disassociateVirtualPrivateCloudIpv6CidrBlockResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type disassociateVirtualPrivateCloudIpv6CidrBlockResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type disassociateVirtualPrivateCloudIpv6CidrBlockResponseSuccess =
   disassociateVirtualPrivateCloudIpv6CidrBlockResponse202 & {
     headers: Headers;
   };
-export type disassociateVirtualPrivateCloudIpv6CidrBlockResponseError = (
-  | disassociateVirtualPrivateCloudIpv6CidrBlockResponse409
-  | disassociateVirtualPrivateCloudIpv6CidrBlockResponseDefault
-) & {
-  headers: Headers;
-};
+export type disassociateVirtualPrivateCloudIpv6CidrBlockResponseError =
+  disassociateVirtualPrivateCloudIpv6CidrBlockResponseDefault & {
+    headers: Headers;
+  };
 
 export type disassociateVirtualPrivateCloudIpv6CidrBlockResponse =
   | disassociateVirtualPrivateCloudIpv6CidrBlockResponseSuccess
@@ -6519,7 +6289,7 @@ export const disassociateVirtualPrivateCloudIpv6CidrBlock = async (
   );
   const data: disassociateVirtualPrivateCloudIpv6CidrBlockResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as disassociateVirtualPrivateCloudIpv6CidrBlockResponse["data"];
   return {
@@ -6735,23 +6505,15 @@ export type createVolumeBackupResponse202 = {
   status: 202;
 };
 
-export type createVolumeBackupResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createVolumeBackupResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createVolumeBackupResponseSuccess = createVolumeBackupResponse202 & {
   headers: Headers;
 };
-export type createVolumeBackupResponseError = (
-  | createVolumeBackupResponse409
-  | createVolumeBackupResponseDefault
-) & {
+export type createVolumeBackupResponseError = createVolumeBackupResponseDefault & {
   headers: Headers;
 };
 
@@ -6803,7 +6565,7 @@ export const createVolumeBackup = async (
   });
   const data: createVolumeBackupResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createVolumeBackupResponse["data"];
   return { data, status: res.status, headers: res.headers } as createVolumeBackupResponse;
@@ -6926,23 +6688,15 @@ export type deleteVolumeBackupResponse202 = {
   status: 202;
 };
 
-export type deleteVolumeBackupResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteVolumeBackupResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteVolumeBackupResponseSuccess = deleteVolumeBackupResponse202 & {
   headers: Headers;
 };
-export type deleteVolumeBackupResponseError = (
-  | deleteVolumeBackupResponse409
-  | deleteVolumeBackupResponseDefault
-) & {
+export type deleteVolumeBackupResponseError = deleteVolumeBackupResponseDefault & {
   headers: Headers;
 };
 
@@ -6959,7 +6713,7 @@ export const getDeleteVolumeBackupUrl = (volumeBackupId: VolumeBackupId) => {
  *
  * Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the volume backup (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the backup to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume backup
@@ -6975,7 +6729,7 @@ export const deleteVolumeBackup = async (
   });
   const data: deleteVolumeBackupResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteVolumeBackupResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteVolumeBackupResponse;
@@ -7043,23 +6797,15 @@ export type createVolumeSnapshotResponse202 = {
   status: 202;
 };
 
-export type createVolumeSnapshotResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createVolumeSnapshotResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createVolumeSnapshotResponseSuccess = createVolumeSnapshotResponse202 & {
   headers: Headers;
 };
-export type createVolumeSnapshotResponseError = (
-  | createVolumeSnapshotResponse409
-  | createVolumeSnapshotResponseDefault
-) & {
+export type createVolumeSnapshotResponseError = createVolumeSnapshotResponseDefault & {
   headers: Headers;
 };
 
@@ -7111,7 +6857,7 @@ export const createVolumeSnapshot = async (
   });
   const data: createVolumeSnapshotResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createVolumeSnapshotResponse["data"];
   return { data, status: res.status, headers: res.headers } as createVolumeSnapshotResponse;
@@ -7235,23 +6981,15 @@ export type deleteVolumeSnapshotResponse202 = {
   status: 202;
 };
 
-export type deleteVolumeSnapshotResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteVolumeSnapshotResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteVolumeSnapshotResponseSuccess = deleteVolumeSnapshotResponse202 & {
   headers: Headers;
 };
-export type deleteVolumeSnapshotResponseError = (
-  | deleteVolumeSnapshotResponse409
-  | deleteVolumeSnapshotResponseDefault
-) & {
+export type deleteVolumeSnapshotResponseError = deleteVolumeSnapshotResponseDefault & {
   headers: Headers;
 };
 
@@ -7266,7 +7004,7 @@ export const getDeleteVolumeSnapshotUrl = (volumeSnapshotId: VolumeSnapshotId) =
 /**
  * Immediately deletes this snapshot. Quota capacity and storage metering are released only after cleanup is confirmed.
  *
- * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * A resource whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the snapshot (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the snapshot to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a snapshot
@@ -7282,7 +7020,7 @@ export const deleteVolumeSnapshot = async (
   });
   const data: deleteVolumeSnapshotResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteVolumeSnapshotResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteVolumeSnapshotResponse;
@@ -7449,20 +7187,15 @@ export type createVolumeResponse202 = {
   status: 202;
 };
 
-export type createVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createVolumeResponseSuccess = createVolumeResponse202 & {
   headers: Headers;
 };
-export type createVolumeResponseError = (createVolumeResponse409 | createVolumeResponseDefault) & {
+export type createVolumeResponseError = createVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -7523,7 +7256,7 @@ export const createVolume = async (
   });
   const data: createVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as createVolumeResponse;
@@ -7644,20 +7377,15 @@ export type deleteVolumeResponse202 = {
   status: 202;
 };
 
-export type deleteVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type deleteVolumeResponseSuccess = deleteVolumeResponse202 & {
   headers: Headers;
 };
-export type deleteVolumeResponseError = (deleteVolumeResponse409 | deleteVolumeResponseDefault) & {
+export type deleteVolumeResponseError = deleteVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -7670,7 +7398,7 @@ export const getDeleteVolumeUrl = (volumeId: VolumeId) => {
 /**
  * Immediately deletes the volume. Deletion is rejected while the volume is attached, or while snapshots created from it still exist.
  *
- * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `meta.checkout_session_id` names its Checkout Session and `meta.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
+ * Refused with `COMPUTE_PURCHASE_PENDING` while the purchase that created it still awaits checkout or payment; `metadata.checkout_session_id` names its Checkout Session and `metadata.order_id` its order once checkout created one. Expire the session or cancel the order in Billing instead.
  *
  * While subscription items pay for the volume (those in its `release_set`), deleting it immediately starts a Billing cancellation for those items, transitions the volume to `deleting`, and returns the Billing cancellation ID in `cancellation_id`. To preview refundable amounts first, call Billing's `preview-cancellation` with the items in `release_set`. Refused with 422 `BILLING_EARLY_CANCELLATION_DISALLOWED`, `BILLING_REFUND_QUOTA_EXCEEDED`, or `BILLING_COOLING_OFF_QUOTA_EXCEEDED` when Billing disallows early cancellation or the account's refund quota is exceeded; to stop future renewals without canceling early, turn off `auto_renew` on the subscription in Billing. Repeating the request while deletion is in progress returns the same `cancellation_id`.
  * @summary Delete a volume
@@ -7686,7 +7414,7 @@ export const deleteVolume = async (
   });
   const data: deleteVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as deleteVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteVolumeResponse;
@@ -7697,20 +7425,15 @@ export type resizeVolumeResponse202 = {
   status: 202;
 };
 
-export type resizeVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type resizeVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type resizeVolumeResponseSuccess = resizeVolumeResponse202 & {
   headers: Headers;
 };
-export type resizeVolumeResponseError = (resizeVolumeResponse409 | resizeVolumeResponseDefault) & {
+export type resizeVolumeResponseError = resizeVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -7759,7 +7482,7 @@ export const resizeVolume = async (
   });
   const data: resizeVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as resizeVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as resizeVolumeResponse;
@@ -7770,20 +7493,15 @@ export type retypeVolumeResponse202 = {
   status: 202;
 };
 
-export type retypeVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type retypeVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type retypeVolumeResponseSuccess = retypeVolumeResponse202 & {
   headers: Headers;
 };
-export type retypeVolumeResponseError = (retypeVolumeResponse409 | retypeVolumeResponseDefault) & {
+export type retypeVolumeResponseError = retypeVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -7830,7 +7548,7 @@ export const retypeVolume = async (
   });
   const data: retypeVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as retypeVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as retypeVolumeResponse;
@@ -7841,20 +7559,15 @@ export type revertVolumeResponse202 = {
   status: 202;
 };
 
-export type revertVolumeResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type revertVolumeResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type revertVolumeResponseSuccess = revertVolumeResponse202 & {
   headers: Headers;
 };
-export type revertVolumeResponseError = (revertVolumeResponse409 | revertVolumeResponseDefault) & {
+export type revertVolumeResponseError = revertVolumeResponseDefault & {
   headers: Headers;
 };
 
@@ -7907,7 +7620,7 @@ export const revertVolume = async (
   });
   const data: revertVolumeResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as revertVolumeResponse["data"];
   return { data, status: res.status, headers: res.headers } as revertVolumeResponse;

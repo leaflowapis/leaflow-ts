@@ -27,52 +27,62 @@ import type {
   StopInstanceHeaders,
 } from "./models.js";
 
+export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
+export type HTTPStatusCode2xx = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207;
+export type HTTPStatusCode3xx = 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308;
+export type HTTPStatusCode4xx =
+  | 400
+  | 401
+  | 402
+  | 403
+  | 404
+  | 405
+  | 406
+  | 407
+  | 408
+  | 409
+  | 410
+  | 411
+  | 412
+  | 413
+  | 414
+  | 415
+  | 416
+  | 417
+  | 418
+  | 419
+  | 420
+  | 421
+  | 422
+  | 423
+  | 424
+  | 426
+  | 428
+  | 429
+  | 431
+  | 451;
+export type HTTPStatusCode5xx = 500 | 501 | 502 | 503 | 504 | 505 | 507 | 511;
+export type HTTPStatusCodes =
+  | HTTPStatusCode1xx
+  | HTTPStatusCode2xx
+  | HTTPStatusCode3xx
+  | HTTPStatusCode4xx
+  | HTTPStatusCode5xx;
+
 export type listPlansResponse200 = {
   data: Catalog;
   status: 200;
 };
 
-export type listPlansResponse400 = {
+export type listPlansResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type listPlansResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type listPlansResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type listPlansResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type listPlansResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type listPlansResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type listPlansResponseSuccess = listPlansResponse200 & {
   headers: Headers;
 };
-export type listPlansResponseError = (
-  | listPlansResponse400
-  | listPlansResponse401
-  | listPlansResponse403
-  | listPlansResponse404
-  | listPlansResponse409
-  | listPlansResponse503
-) & {
+export type listPlansResponseError = listPlansResponseDefault & {
   headers: Headers;
 };
 
@@ -109,15 +119,7 @@ export const listPlans = async (
   });
   const data: listPlansResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as listPlansResponse["data"];
   return { data, status: res.status, headers: res.headers } as listPlansResponse;
@@ -128,47 +130,15 @@ export type createPurchaseResponse202 = {
   status: 202;
 };
 
-export type createPurchaseResponse400 = {
+export type createPurchaseResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type createPurchaseResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type createPurchaseResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type createPurchaseResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type createPurchaseResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type createPurchaseResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createPurchaseResponseSuccess = createPurchaseResponse202 & {
   headers: Headers;
 };
-export type createPurchaseResponseError = (
-  | createPurchaseResponse400
-  | createPurchaseResponse401
-  | createPurchaseResponse403
-  | createPurchaseResponse404
-  | createPurchaseResponse409
-  | createPurchaseResponse503
-) & {
+export type createPurchaseResponseError = createPurchaseResponseDefault & {
   headers: Headers;
 };
 
@@ -215,15 +185,7 @@ export const createPurchase = async (
   });
   const data: createPurchaseResponse["data"] = (await decodeResponse(
     res,
-    {
-      "202": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "202": "json", default: "json" },
     {},
   )) as createPurchaseResponse["data"];
   return { data, status: res.status, headers: res.headers } as createPurchaseResponse;
@@ -234,47 +196,15 @@ export type getPurchaseResponse200 = {
   status: 200;
 };
 
-export type getPurchaseResponse400 = {
+export type getPurchaseResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type getPurchaseResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type getPurchaseResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type getPurchaseResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getPurchaseResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type getPurchaseResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getPurchaseResponseSuccess = getPurchaseResponse200 & {
   headers: Headers;
 };
-export type getPurchaseResponseError = (
-  | getPurchaseResponse400
-  | getPurchaseResponse401
-  | getPurchaseResponse403
-  | getPurchaseResponse404
-  | getPurchaseResponse409
-  | getPurchaseResponse503
-) & {
+export type getPurchaseResponseError = getPurchaseResponseDefault & {
   headers: Headers;
 };
 
@@ -299,15 +229,7 @@ export const getPurchase = async (
   });
   const data: getPurchaseResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as getPurchaseResponse["data"];
   return { data, status: res.status, headers: res.headers } as getPurchaseResponse;
@@ -318,47 +240,15 @@ export type listInstancesResponse200 = {
   status: 200;
 };
 
-export type listInstancesResponse400 = {
+export type listInstancesResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type listInstancesResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type listInstancesResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type listInstancesResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type listInstancesResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type listInstancesResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type listInstancesResponseSuccess = listInstancesResponse200 & {
   headers: Headers;
 };
-export type listInstancesResponseError = (
-  | listInstancesResponse400
-  | listInstancesResponse401
-  | listInstancesResponse403
-  | listInstancesResponse404
-  | listInstancesResponse409
-  | listInstancesResponse503
-) & {
+export type listInstancesResponseError = listInstancesResponseDefault & {
   headers: Headers;
 };
 
@@ -395,15 +285,7 @@ export const listInstances = async (
   });
   const data: listInstancesResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as listInstancesResponse["data"];
   return { data, status: res.status, headers: res.headers } as listInstancesResponse;
@@ -414,47 +296,15 @@ export type getInstanceResponse200 = {
   status: 200;
 };
 
-export type getInstanceResponse400 = {
+export type getInstanceResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type getInstanceResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type getInstanceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type getInstanceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getInstanceResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type getInstanceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getInstanceResponseSuccess = getInstanceResponse200 & {
   headers: Headers;
 };
-export type getInstanceResponseError = (
-  | getInstanceResponse400
-  | getInstanceResponse401
-  | getInstanceResponse403
-  | getInstanceResponse404
-  | getInstanceResponse409
-  | getInstanceResponse503
-) & {
+export type getInstanceResponseError = getInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -479,15 +329,7 @@ export const getInstance = async (
   });
   const data: getInstanceResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as getInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as getInstanceResponse;
@@ -498,47 +340,15 @@ export type startInstanceResponse202 = {
   status: 202;
 };
 
-export type startInstanceResponse400 = {
+export type startInstanceResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type startInstanceResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type startInstanceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type startInstanceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type startInstanceResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type startInstanceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type startInstanceResponseSuccess = startInstanceResponse202 & {
   headers: Headers;
 };
-export type startInstanceResponseError = (
-  | startInstanceResponse400
-  | startInstanceResponse401
-  | startInstanceResponse403
-  | startInstanceResponse404
-  | startInstanceResponse409
-  | startInstanceResponse503
-) & {
+export type startInstanceResponseError = startInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -586,15 +396,7 @@ export const startInstance = async (
   });
   const data: startInstanceResponse["data"] = (await decodeResponse(
     res,
-    {
-      "202": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "202": "json", default: "json" },
     {},
   )) as startInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as startInstanceResponse;
@@ -605,47 +407,15 @@ export type getInstanceOperationResponse200 = {
   status: 200;
 };
 
-export type getInstanceOperationResponse400 = {
+export type getInstanceOperationResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type getInstanceOperationResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type getInstanceOperationResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type getInstanceOperationResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getInstanceOperationResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type getInstanceOperationResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getInstanceOperationResponseSuccess = getInstanceOperationResponse200 & {
   headers: Headers;
 };
-export type getInstanceOperationResponseError = (
-  | getInstanceOperationResponse400
-  | getInstanceOperationResponse401
-  | getInstanceOperationResponse403
-  | getInstanceOperationResponse404
-  | getInstanceOperationResponse409
-  | getInstanceOperationResponse503
-) & {
+export type getInstanceOperationResponseError = getInstanceOperationResponseDefault & {
   headers: Headers;
 };
 
@@ -673,15 +443,7 @@ export const getInstanceOperation = async (
   });
   const data: getInstanceOperationResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as getInstanceOperationResponse["data"];
   return { data, status: res.status, headers: res.headers } as getInstanceOperationResponse;
@@ -692,47 +454,15 @@ export type stopInstanceResponse202 = {
   status: 202;
 };
 
-export type stopInstanceResponse400 = {
+export type stopInstanceResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type stopInstanceResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type stopInstanceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type stopInstanceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type stopInstanceResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type stopInstanceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type stopInstanceResponseSuccess = stopInstanceResponse202 & {
   headers: Headers;
 };
-export type stopInstanceResponseError = (
-  | stopInstanceResponse400
-  | stopInstanceResponse401
-  | stopInstanceResponse403
-  | stopInstanceResponse404
-  | stopInstanceResponse409
-  | stopInstanceResponse503
-) & {
+export type stopInstanceResponseError = stopInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -780,15 +510,7 @@ export const stopInstance = async (
   });
   const data: stopInstanceResponse["data"] = (await decodeResponse(
     res,
-    {
-      "202": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "202": "json", default: "json" },
     {},
   )) as stopInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as stopInstanceResponse;
@@ -799,50 +521,19 @@ export type getCancellationRefundProgressResponse200 = {
   status: 200;
 };
 
-export type getCancellationRefundProgressResponse400 = {
+export type getCancellationRefundProgressResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type getCancellationRefundProgressResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type getCancellationRefundProgressResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type getCancellationRefundProgressResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type getCancellationRefundProgressResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type getCancellationRefundProgressResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type getCancellationRefundProgressResponseSuccess =
   getCancellationRefundProgressResponse200 & {
     headers: Headers;
   };
-export type getCancellationRefundProgressResponseError = (
-  | getCancellationRefundProgressResponse400
-  | getCancellationRefundProgressResponse401
-  | getCancellationRefundProgressResponse403
-  | getCancellationRefundProgressResponse404
-  | getCancellationRefundProgressResponse409
-  | getCancellationRefundProgressResponse503
-) & {
-  headers: Headers;
-};
+export type getCancellationRefundProgressResponseError =
+  getCancellationRefundProgressResponseDefault & {
+    headers: Headers;
+  };
 
 export type getCancellationRefundProgressResponse =
   | getCancellationRefundProgressResponseSuccess
@@ -871,15 +562,7 @@ export const getCancellationRefundProgress = async (
   );
   const data: getCancellationRefundProgressResponse["data"] = (await decodeResponse(
     res,
-    {
-      "200": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "200": "json", default: "json" },
     {},
   )) as getCancellationRefundProgressResponse["data"];
   return {
@@ -894,47 +577,15 @@ export type rebootInstanceResponse202 = {
   status: 202;
 };
 
-export type rebootInstanceResponse400 = {
+export type rebootInstanceResponseDefault = {
   data: Error;
-  status: 400;
-};
-
-export type rebootInstanceResponse401 = {
-  data: Error;
-  status: 401;
-};
-
-export type rebootInstanceResponse403 = {
-  data: Error;
-  status: 403;
-};
-
-export type rebootInstanceResponse404 = {
-  data: Error;
-  status: 404;
-};
-
-export type rebootInstanceResponse409 = {
-  data: Error;
-  status: 409;
-};
-
-export type rebootInstanceResponse503 = {
-  data: Error;
-  status: 503;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type rebootInstanceResponseSuccess = rebootInstanceResponse202 & {
   headers: Headers;
 };
-export type rebootInstanceResponseError = (
-  | rebootInstanceResponse400
-  | rebootInstanceResponse401
-  | rebootInstanceResponse403
-  | rebootInstanceResponse404
-  | rebootInstanceResponse409
-  | rebootInstanceResponse503
-) & {
+export type rebootInstanceResponseError = rebootInstanceResponseDefault & {
   headers: Headers;
 };
 
@@ -982,15 +633,7 @@ export const rebootInstance = async (
   });
   const data: rebootInstanceResponse["data"] = (await decodeResponse(
     res,
-    {
-      "202": "json",
-      "400": "json",
-      "401": "json",
-      "403": "json",
-      "404": "json",
-      "409": "json",
-      "503": "json",
-    },
+    { "202": "json", default: "json" },
     {},
   )) as rebootInstanceResponse["data"];
   return { data, status: res.status, headers: res.headers } as rebootInstanceResponse;

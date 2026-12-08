@@ -834,23 +834,15 @@ export type createEnablementResponse202 = {
   status: 202;
 };
 
-export type createEnablementResponse409 = {
-  data: Error;
-  status: 409;
-};
-
 export type createEnablementResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createEnablementResponseSuccess = createEnablementResponse202 & {
   headers: Headers;
 };
-export type createEnablementResponseError = (
-  | createEnablementResponse409
-  | createEnablementResponseDefault
-) & {
+export type createEnablementResponseError = createEnablementResponseDefault & {
   headers: Headers;
 };
 
@@ -868,6 +860,8 @@ export const getCreateEnablementUrl = () => {
  * Returns pending with a Checkout Session. It becomes active once checkout completes and the order is settled.
  *
  * Returns 409 ENABLEMENT_ALREADY_EXISTS while an enablement is pending or active.
+ *
+ * Returns 409: An enablement is already pending or active.
  * @summary Enable OKData
  */
 export const createEnablement = async (
@@ -880,7 +874,7 @@ export const createEnablement = async (
   });
   const data: createEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
@@ -891,23 +885,15 @@ export type deleteEnablementResponse200 = {
   status: 200;
 };
 
-export type deleteEnablementResponse409 = {
-  data: Error;
-  status: 409;
-};
-
 export type deleteEnablementResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 200 | 409>;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type deleteEnablementResponseSuccess = deleteEnablementResponse200 & {
   headers: Headers;
 };
-export type deleteEnablementResponseError = (
-  | deleteEnablementResponse409
-  | deleteEnablementResponseDefault
-) & {
+export type deleteEnablementResponseError = deleteEnablementResponseDefault & {
   headers: Headers;
 };
 
@@ -923,6 +909,8 @@ export const getDeleteEnablementUrl = () => {
  * Immediately disables OKData for the current project and cancels its metered Billing subscription. Metered queries are refused once disabled; usage accrued before cancellation is billed as usual. The service can be enabled again later with `create-enablement`.
  *
  * Refused with 409 when no active enablement can be disabled (for a pending enablement awaiting checkout or payment, expire its Checkout Session or cancel its order in Billing instead).
+ *
+ * Returns 409: The enablement is not active or has a conflicting operation in progress.
  * @summary Disable OKData
  */
 export const deleteEnablement = async (
@@ -935,7 +923,7 @@ export const deleteEnablement = async (
   });
   const data: deleteEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "409": "json", default: "json" },
+    { "200": "json", default: "json" },
     {},
   )) as deleteEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteEnablementResponse;

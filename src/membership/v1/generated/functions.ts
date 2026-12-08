@@ -8,7 +8,7 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
-  ErrorResponse,
+  Error,
   GetPlanParams,
   ListMembershipPeriodsParams,
   ListMembershipUpgradeOptionsParams,
@@ -75,7 +75,7 @@ export type listPlansResponse200 = {
 };
 
 export type listPlansResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -131,7 +131,7 @@ export type getPlanResponse200 = {
 };
 
 export type getPlanResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -188,7 +188,7 @@ export type listMembershipsResponse200 = {
 };
 
 export type listMembershipsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -244,7 +244,7 @@ export type createMembershipResponse201 = {
 };
 
 export type createMembershipResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -311,7 +311,7 @@ export type getMembershipResponse200 = {
 };
 
 export type getMembershipResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -354,7 +354,7 @@ export type deleteMembershipResponse200 = {
 };
 
 export type deleteMembershipResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -411,7 +411,7 @@ export type listMembershipPeriodsResponse200 = {
 };
 
 export type listMembershipPeriodsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -473,7 +473,7 @@ export type listMembershipUpgradeOptionsResponse200 = {
 };
 
 export type listMembershipUpgradeOptionsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -537,7 +537,7 @@ export type upgradeMembershipResponse201 = {
 };
 
 export type upgradeMembershipResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -605,7 +605,7 @@ export type scheduleMembershipDowngradeResponse200 = {
 };
 
 export type scheduleMembershipDowngradeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -674,7 +674,7 @@ export type cancelMembershipDowngradeResponse200 = {
 };
 
 export type cancelMembershipDowngradeResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

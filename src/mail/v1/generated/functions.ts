@@ -41,13 +41,12 @@ import type {
   AttachmentResource,
   BatchUpdateMessagesRequestBody,
   BatchUpdateMessagesResponseBody,
-  ConflictResponse,
   CreateEnablementResponseBody,
   CreateInboxRequestBody,
   DeleteEnablementResponseBody,
   DownloadAttachmentParams,
   EnablementResource,
-  ErrorResponse,
+  Error,
   GetMessageParams,
   GetUsageParams,
   InboxListResponseBody,
@@ -122,7 +121,7 @@ export type getEnablementResponse200 = {
 };
 
 export type getEnablementResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -167,23 +166,15 @@ export type createEnablementResponse202 = {
   status: 202;
 };
 
-export type createEnablementResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type createEnablementResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 202 | 409>;
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
 export type createEnablementResponseSuccess = createEnablementResponse202 & {
   headers: Headers;
 };
-export type createEnablementResponseError = (
-  | createEnablementResponse409
-  | createEnablementResponseDefault
-) & {
+export type createEnablementResponseError = createEnablementResponseDefault & {
   headers: Headers;
 };
 
@@ -214,7 +205,7 @@ export const createEnablement = async (
   });
   const data: createEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", "409": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
@@ -225,23 +216,15 @@ export type deleteEnablementResponse200 = {
   status: 200;
 };
 
-export type deleteEnablementResponse409 = {
-  data: ConflictResponse;
-  status: 409;
-};
-
 export type deleteEnablementResponseDefault = {
-  data: ErrorResponse;
-  status: Exclude<HTTPStatusCodes, 200 | 409>;
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
 };
 
 export type deleteEnablementResponseSuccess = deleteEnablementResponse200 & {
   headers: Headers;
 };
-export type deleteEnablementResponseError = (
-  | deleteEnablementResponse409
-  | deleteEnablementResponseDefault
-) & {
+export type deleteEnablementResponseError = deleteEnablementResponseDefault & {
   headers: Headers;
 };
 
@@ -273,7 +256,7 @@ export const deleteEnablement = async (
   });
   const data: deleteEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", "409": "json", default: "json" },
+    { "200": "json", default: "json" },
     {},
   )) as deleteEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteEnablementResponse;
@@ -285,7 +268,7 @@ export type listInboxesResponse200 = {
 };
 
 export type listInboxesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -342,7 +325,7 @@ export type createInboxResponse200 = {
 };
 
 export type createInboxResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -409,7 +392,7 @@ export type getInboxResponse200 = {
 };
 
 export type getInboxResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -452,7 +435,7 @@ export type updateInboxResponse200 = {
 };
 
 export type updateInboxResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -519,7 +502,7 @@ export type pauseInboxOutboundResponse200 = {
 };
 
 export type pauseInboxOutboundResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -565,7 +548,7 @@ export type resumeInboxOutboundResponse200 = {
 };
 
 export type resumeInboxOutboundResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -613,7 +596,7 @@ export type listThreadsResponse200 = {
 };
 
 export type listThreadsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -670,7 +653,7 @@ export type listInboxThreadsResponse200 = {
 };
 
 export type listInboxThreadsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -730,7 +713,7 @@ export type getThreadResponse200 = {
 };
 
 export type getThreadResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -774,7 +757,7 @@ export type listThreadMessagesResponse200 = {
 };
 
 export type listThreadMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -839,7 +822,7 @@ export type listMessagesResponse200 = {
 };
 
 export type listMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -897,7 +880,7 @@ export type sendMessageResponse201 = {
 };
 
 export type sendMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -972,7 +955,7 @@ export type batchUpdateMessagesResponse200 = {
 };
 
 export type batchUpdateMessagesResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1041,7 +1024,7 @@ export type getMessageResponse200 = {
 };
 
 export type getMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1100,7 +1083,7 @@ export type updateMessageResponse200 = {
 };
 
 export type updateMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1166,7 +1149,7 @@ export type deleteMessageResponse204 = {
 };
 
 export type deleteMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
@@ -1212,7 +1195,7 @@ export type replyMessageResponse201 = {
 };
 
 export type replyMessageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1282,7 +1265,7 @@ export type getMessageHeadersResponse200 = {
 };
 
 export type getMessageHeadersResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1328,7 +1311,7 @@ export type downloadMessageRawResponse200 = {
 };
 
 export type downloadMessageRawResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1374,7 +1357,7 @@ export type uploadAttachmentResponse201 = {
 };
 
 export type uploadAttachmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 201>;
 };
 
@@ -1459,7 +1442,7 @@ export type downloadAttachmentResponse200 = {
 };
 
 export type downloadAttachmentResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1525,7 +1508,7 @@ export type getUsageResponse200 = {
 };
 
 export type getUsageResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
@@ -1583,7 +1566,7 @@ export type listSuppressionsResponse200 = {
 };
 
 export type listSuppressionsResponseDefault = {
-  data: ErrorResponse;
+  data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 

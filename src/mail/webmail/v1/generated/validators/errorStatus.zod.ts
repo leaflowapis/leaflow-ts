@@ -32,7 +32,9 @@ export const ErrorStatus = zod.strictObject({
   code: zod.int().describe("The HTTP status code of the response."),
   status: zod
     .string()
-    .describe("The canonical name of the status, such as `INVALID_ARGUMENT` or `UNAVAILABLE`."),
+    .describe(
+      "The canonical Google API status name matching `google.rpc.Code`: `CANCELLED`,\n`UNKNOWN`, `INVALID_ARGUMENT`, `DEADLINE_EXCEEDED`, `NOT_FOUND`, `ALREADY_EXISTS`,\n`PERMISSION_DENIED`, `RESOURCE_EXHAUSTED`, `FAILED_PRECONDITION`, `ABORTED`,\n`OUT_OF_RANGE`, `UNIMPLEMENTED`, `INTERNAL`, `UNAVAILABLE`, `DATA_LOSS`, or\n`UNAUTHENTICATED`.",
+    ),
   message: zod
     .string()
     .describe(
