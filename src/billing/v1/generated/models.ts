@@ -866,6 +866,8 @@ export interface AccountBalance {
   /** Amount still payable on issued invoices. The invoice of an order not yet accepted is excluded, here and from available_balance. Usage not yet invoiced is reported separately. */
   amount_due: Money;
   pending_refund_amount: Money;
+  /** Funds temporarily reserved for active metered requests in progress. Released or converted to unbilled_amount once each request finishes. */
+  reserved_amount?: Money;
 }
 
 /**

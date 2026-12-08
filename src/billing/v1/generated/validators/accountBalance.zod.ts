@@ -40,6 +40,9 @@ export const AccountBalance = zod
       "Amount still payable on issued invoices. The invoice of an order not yet accepted is excluded, here and from available_balance. Usage not yet invoiced is reported separately.",
     ),
     pending_refund_amount: Money,
+    reserved_amount: Money.optional().describe(
+      "Funds temporarily reserved for active metered requests in progress. Released or converted to unbilled_amount once each request finishes.",
+    ),
   })
   .describe("Balance, credits and unpaid charges, each reported separately.");
 
