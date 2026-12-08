@@ -22,7 +22,6 @@
  */
 import * as zod from "zod";
 import { BillingChoice } from "./billingChoice.zod.js";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { InstanceId } from "./instanceId.zod.js";
 import { InternetChargeType } from "./internetChargeType.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
@@ -42,7 +41,6 @@ export const CreateElasticIpRequestBody = zod.strictObject({
     ),
   line_id: InternetLineId,
   billing: BillingChoice,
-  checkout: CheckoutOptions.optional(),
   instance_id: InstanceId.optional(),
 });
 

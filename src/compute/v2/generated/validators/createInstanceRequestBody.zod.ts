@@ -22,7 +22,6 @@
  */
 import * as zod from "zod";
 import { BootVolume } from "./bootVolume.zod.js";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { InstanceElasticIp } from "./instanceElasticIp.zod.js";
 import { LaunchTemplateReference } from "./launchTemplateReference.zod.js";
 import { NewCompute } from "./newCompute.zod.js";
@@ -82,7 +81,6 @@ export const CreateInstanceRequestBody = zod
       .describe(
         "Whether each instance joins Leaflow Fleet. An instance that joins enrolls automatically on its first boot, without a pairing code, and project members can then access it through Fleet using their own accounts. If omitted, the value from the launch template is used; if the template does not specify one, each instance joins when its image supports Fleet (`supports_fleet`).\n\nSetting the value to `true` for an image that does not support Fleet, or when booting from an existing volume, is rejected with 422 `INSTANCE_FLEET_UNSUPPORTED` before an order is placed. If Fleet is unavailable when an instance is created, the instance is still created and its `fleet_machine_id` is null.",
       ),
-    checkout: CheckoutOptions.optional(),
   })
   .describe(
     "Every part a launch template can describe may come from `launch_template` instead: a part given here overrides the template's, and `data_volumes`, when given, replaces the template's list. After that the instance type, the boot volume and the network interface are required, each refused with 422 `INSTANCE_CREATE_INVALID` naming the field when neither gives it.\n\nEvery newly purchased component (compute capacity, boot volume, data volume and elastic IP network) requires its own `billing.price_id` from that component's Billing plan. Billing checks subscription compatibility; price IDs are never inherited between components.",

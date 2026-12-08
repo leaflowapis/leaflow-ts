@@ -21,17 +21,9 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 
 export const ResizeVolumeRequestBody = zod.strictObject({
   size_gib: zod.int().min(1).describe("The new capacity. Must be larger than the current capacity"),
-  proration_date: zod.iso
-    .datetime({ offset: true })
-    .optional()
-    .describe(
-      "The `proration_date` of the Billing Checkout Session preview for this change, so that the order is priced from the same instant. Only for automatic checkout; deferred checkout is priced when the customer completes it. Defaults to the time of the request; it must be a whole second, not in the future and at most 10 minutes old, otherwise the request is refused with `BILLING_CHANGE_INVALID`.",
-    ),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type ResizeVolumeRequestBody = zod.input<typeof ResizeVolumeRequestBody>;

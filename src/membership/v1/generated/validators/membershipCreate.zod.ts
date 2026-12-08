@@ -6,7 +6,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 
 export const MembershipCreate = zod.strictObject({
   billing_account_id: zod.int().min(1),
@@ -14,7 +13,6 @@ export const MembershipCreate = zod.strictObject({
   price_id: zod
     .uuid()
     .describe("A tier price matching the account currency and chosen billing interval."),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type MembershipCreate = zod.input<typeof MembershipCreate>;

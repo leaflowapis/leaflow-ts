@@ -21,7 +21,6 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { VolumeId } from "./volumeId.zod.js";
 
 export const createVolumeBackupRequestBodyNameMax = 128;
@@ -29,7 +28,6 @@ export const createVolumeBackupRequestBodyNameMax = 128;
 export const CreateVolumeBackupRequestBody = zod.strictObject({
   volume_id: VolumeId,
   name: zod.string().min(1).max(createVolumeBackupRequestBodyNameMax),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type CreateVolumeBackupRequestBody = zod.input<typeof CreateVolumeBackupRequestBody>;

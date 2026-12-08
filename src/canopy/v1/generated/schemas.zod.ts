@@ -60,8 +60,6 @@ import { ChatCompletionRequest } from "./validators/chatCompletionRequest.zod.js
 
 import { CreateAPIKeyRequestBody } from "./validators/createAPIKeyRequestBody.zod.js";
 
-import { CreateEnablementRequestBody } from "./validators/createEnablementRequestBody.zod.js";
-
 import { DecisionRequest } from "./validators/decisionRequest.zod.js";
 
 import { EmbeddingRequest } from "./validators/embeddingRequest.zod.js";
@@ -525,14 +523,6 @@ export const GetRequestParams = zod.strictObject({
     .string()
     .describe("A typed request id such as `req_01j...`; a bare UUID is also accepted."),
 });
-
-/**
- * Purchases the model platform enablement for this project. The enablement itself has no charge; requests are metered under it by the tokens they use. It takes no billing choice. Returns the enablement as `pending` with its Checkout Session; it becomes `active` once the order is accepted, which with automatic checkout and nothing to pay happens without further action.
- *
- * Refused with 409 `SERVICE_ALREADY_ENABLED` while an enablement is pending or active. A refusal of the order by Billing is returned with Billing's code, such as `BILLING_PRICE_UNAVAILABLE` when the service has no price in the currency of the project's billing account.
- * @summary Enable the model platform service
- */
-export const CreateEnablementBody = CreateEnablementRequestBody;
 
 /**
  * Answers which key is consuming the budget. A key that has been revoked still appears, since the usage it accrued beforehand is part of that answer.

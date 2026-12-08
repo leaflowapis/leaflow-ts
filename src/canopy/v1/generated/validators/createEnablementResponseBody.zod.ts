@@ -61,14 +61,12 @@ export const CreateEnablementResponseBody = zod
     checkout_session_id: zod
       .uuid()
       .describe(
-        "The Billing Checkout Session of this enablement. With deferred checkout, the customer completes it in Billing.",
+        "The open Billing Checkout Session of this enablement, to be completed in Billing.",
       ),
     order_id: zod
       .uuid()
       .nullable()
-      .describe(
-        "The order created when checkout completes, at once for automatic checkout; null until then.",
-      ),
+      .describe("The order created when checkout completes; null until then."),
   })
   .describe("The enablement, `pending` until its order is accepted, and its Checkout Session.");
 

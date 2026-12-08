@@ -21,7 +21,6 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { InstanceId } from "./instanceId.zod.js";
 
 export const createPrivateImageRequestBodyNameMax = 128;
@@ -30,7 +29,6 @@ export const CreatePrivateImageRequestBody = zod
   .strictObject({
     instance_id: InstanceId,
     name: zod.string().min(1).max(createPrivateImageRequestBodyNameMax),
-    checkout: CheckoutOptions.optional(),
   })
   .describe(
     "Creation configuration for this resource. Compute project quotas and Billing authorization are checked independently.",

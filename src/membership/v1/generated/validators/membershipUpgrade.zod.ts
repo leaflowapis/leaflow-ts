@@ -6,11 +6,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 
 export const MembershipUpgrade = zod.strictObject({
   plan_id: zod.uuid().describe("A higher-ranked target tier."),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type MembershipUpgrade = zod.input<typeof MembershipUpgrade>;

@@ -21,7 +21,6 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { VolumeId } from "./volumeId.zod.js";
 
 export const createVolumeSnapshotRequestBodyNameMax = 128;
@@ -30,7 +29,6 @@ export const CreateVolumeSnapshotRequestBody = zod
   .strictObject({
     volume_id: VolumeId,
     name: zod.string().min(1).max(createVolumeSnapshotRequestBodyNameMax),
-    checkout: CheckoutOptions.optional(),
   })
   .describe(
     "Creation configuration for this resource. Compute project quotas and Billing authorization are checked independently.",

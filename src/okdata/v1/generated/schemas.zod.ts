@@ -11,8 +11,6 @@
  */
 import * as zod from "zod";
 
-import { CreateEnablementRequestBody } from "./validators/createEnablementRequestBody.zod.js";
-
 import { CreateWechatChannelsVideoShareLinkRequest } from "./validators/createWechatChannelsVideoShareLinkRequest.zod.js";
 
 import { GetDouyinIndexKeywordsHistoryRequest } from "./validators/getDouyinIndexKeywordsHistoryRequest.zod.js";
@@ -108,16 +106,6 @@ import { SearchYoutubeVideosRequest } from "./validators/searchYoutubeVideosRequ
 import { SearchZhihuPostsRequest } from "./validators/searchZhihuPostsRequest.zod.js";
 
 import { SearchZhihuUsersRequest } from "./validators/searchZhihuUsersRequest.zod.js";
-
-/**
- * Enables OKData for the current project. Start in the Console. Queries are billed under the resulting subscription.
- *
- * Returns pending with a Checkout Session. It becomes active once checkout completes and the order is settled.
- *
- * Returns 409 ENABLEMENT_ALREADY_EXISTS while an enablement is pending or active.
- * @summary Enable OKData
- */
-export const CreateEnablementBody = CreateEnablementRequestBody;
 
 /**
  * Lists available data queries across all 30 platforms along with pagination, batching, and Billing meter references. Free and does not enable OKData or call the supplier.

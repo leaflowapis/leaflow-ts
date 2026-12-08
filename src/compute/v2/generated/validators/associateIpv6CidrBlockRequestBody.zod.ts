@@ -22,13 +22,11 @@
  */
 import * as zod from "zod";
 import { BillingChoice } from "./billingChoice.zod.js";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
 
 export const AssociateIpv6CidrBlockRequestBody = zod.strictObject({
   line_id: InternetLineId,
   billing: BillingChoice,
-  checkout: CheckoutOptions.optional(),
 });
 
 export type AssociateIpv6CidrBlockRequestBody = zod.input<typeof AssociateIpv6CidrBlockRequestBody>;

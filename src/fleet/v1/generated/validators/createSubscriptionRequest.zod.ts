@@ -270,7 +270,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { SubscriptionBillingInterval } from "./subscriptionBillingInterval.zod.js";
 
 export const createSubscriptionRequestIntervalDefault = "month";
@@ -286,7 +285,6 @@ export const CreateSubscriptionRequest = zod.strictObject({
     ),
   interval: SubscriptionBillingInterval.default(createSubscriptionRequestIntervalDefault),
   interval_count: zod.int().min(1).default(createSubscriptionRequestIntervalCountDefault),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type CreateSubscriptionRequest = zod.input<typeof CreateSubscriptionRequest>;

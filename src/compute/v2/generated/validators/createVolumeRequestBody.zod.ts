@@ -22,7 +22,6 @@
  */
 import * as zod from "zod";
 import { BillingChoice } from "./billingChoice.zod.js";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { InstanceId } from "./instanceId.zod.js";
 import { VolumeBackupId } from "./volumeBackupId.zod.js";
 import { VolumeSnapshotId } from "./volumeSnapshotId.zod.js";
@@ -43,7 +42,6 @@ export const CreateVolumeRequestBody = zod.strictObject({
   volume_snapshot_id: VolumeSnapshotId.optional(),
   volume_backup_id: VolumeBackupId.optional(),
   billing: BillingChoice,
-  checkout: CheckoutOptions.optional(),
   instance_id: InstanceId.optional(),
 });
 

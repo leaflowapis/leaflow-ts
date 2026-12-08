@@ -39,8 +39,6 @@ import * as zod from "zod";
 
 import { BatchUpdateMessagesRequestBody } from "./validators/batchUpdateMessagesRequestBody.zod.js";
 
-import { CreateEnablementRequestBody } from "./validators/createEnablementRequestBody.zod.js";
-
 import { CreateInboxRequestBody } from "./validators/createInboxRequestBody.zod.js";
 
 import { MessageDirection } from "./validators/messageDirection.zod.js";
@@ -58,17 +56,6 @@ import { SendMessageRequestBody } from "./validators/sendMessageRequestBody.zod.
 import { UpdateInboxRequestBody } from "./validators/updateInboxRequestBody.zod.js";
 
 import { UpdateMessageRequestBody } from "./validators/updateMessageRequestBody.zod.js";
-
-/**
- * Enables the mail service for the authenticated project and provisions inboxes for active
- * project members. Enabling carries no upfront fee; inbound mail is free and outbound mail is
- * billed per accepted recipient.
- *
- * Refused with 409 `MAIL_SERVICE_ALREADY_ENABLED` while an enablement is `pending` or
- * `active`.
- * @summary Enable project mail service
- */
-export const CreateEnablementBody = CreateEnablementRequestBody;
 
 /**
  * Lists inboxes provisioned for members of the authenticated project (both human members and

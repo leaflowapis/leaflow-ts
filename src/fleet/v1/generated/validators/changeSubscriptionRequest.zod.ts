@@ -270,7 +270,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 import { PlanChangeEffective } from "./planChangeEffective.zod.js";
 import { SubscriptionBillingInterval } from "./subscriptionBillingInterval.zod.js";
 
@@ -280,7 +279,6 @@ export const ChangeSubscriptionRequest = zod.strictObject({
   interval: SubscriptionBillingInterval.optional(),
   interval_count: zod.int().min(1).optional(),
   effective: PlanChangeEffective.optional(),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type ChangeSubscriptionRequest = zod.input<typeof ChangeSubscriptionRequest>;

@@ -21,20 +21,12 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
-import { CheckoutOptions } from "./checkoutOptions.zod.js";
 
 export const ChangeElasticIpBandwidthRequestBody = zod.strictObject({
   bandwidth_mbps: zod
     .int()
     .min(1)
     .describe("The new ceiling on the traffic the address sends, in Mbit/s."),
-  proration_date: zod.iso
-    .datetime({ offset: true })
-    .optional()
-    .describe(
-      "The `proration_date` of the Billing Checkout Session preview for this change, so that the order is priced from the same instant. Only on a prepaid network item, and only for automatic checkout; deferred checkout is priced when the customer completes it. Defaults to the time of the request; it must be a whole second, not in the future and at most 10 minutes old, otherwise the request is refused with `BILLING_CHANGE_INVALID`.",
-    ),
-  checkout: CheckoutOptions.optional(),
 });
 
 export type ChangeElasticIpBandwidthRequestBody = zod.input<
