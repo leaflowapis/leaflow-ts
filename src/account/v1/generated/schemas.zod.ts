@@ -10,8 +10,8 @@
  *
  * ## Entering a project
  *
- * 1. `QUERY /account/v1/projects` searches the projects the caller belongs to. The first authenticated call provisions the account automatically, taking the name and email address from the sign-in claims.
- * 2. `POST /account/v1/projects/{projectId}/scoped-tokens` returns a scoped token for the project chosen.
+ * 1. `QUERY /api/v1/projects` searches the projects the caller belongs to. The first authenticated call provisions the account automatically, taking the name and email address from the sign-in claims.
+ * 2. `POST /api/v1/projects/{projectId}/scoped-tokens` returns a scoped token for the project chosen.
  * 3. Every other service is called with that scoped token.
  *
  * A scoped token cannot be renewed. Repeat step 2 for a new one, and sign in again at auth.leaflow.net once the access token itself has expired.
@@ -27,8 +27,8 @@
  *    ```
  *
  *    All three parameters are required. The `redirect_uri` is URL-encoded and must exactly match one of the redirect URIs registered for the application; a custom scheme registered for a public application is accepted in the same way. If a parameter is missing, if the `redirect_uri` does not match, or if the application does not exist or is not active, the page reports the problem to the user and does not redirect. A user who is not signed in does so first and then returns to the page.
- * 2. The user selects a project and confirms the authorization. The console calls `POST /account/v1/me/authorized-applications` and returns the user to the `redirect_uri` with the query parameters `project_id` and `state`. If the user declines, the console returns the user to the `redirect_uri` with `error=access_denied` and `state`. In both cases the existing query parameters of the `redirect_uri` are retained, and a parameter of the same name is replaced. The application must verify that `state` equals the value it supplied before it uses the response.
- * 3. The application exchanges its access token for a scoped token at `POST /account/v1/projects/{projectId}/scoped-tokens`, as described in the preceding section.
+ * 2. The user selects a project and confirms the authorization. The console calls `POST /api/v1/authorized-applications` and returns the user to the `redirect_uri` with the query parameters `project_id` and `state`. If the user declines, the console returns the user to the `redirect_uri` with `error=access_denied` and `state`. In both cases the existing query parameters of the `redirect_uri` are retained, and a parameter of the same name is replaced. The application must verify that `state` equals the value it supplied before it uses the response.
+ * 3. The application exchanges its access token for a scoped token at `POST /api/v1/projects/{projectId}/scoped-tokens`, as described in the preceding section.
  *
  * Within an authorized project, the application holds exactly the permissions of the user in that project and none beyond them. The user may revoke an authorization at any time at https://console.leaflow.net/account/applications, and an authorization ends when the user leaves the project.
  *
@@ -40,7 +40,7 @@
  *
  * ## Project slugs
  *
- * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects:lookup?slug={slug}` finds the project named by either label.
+ * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /api/v1/projects:lookup?slug={slug}` finds the project named by either label.
  *
  * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `metadata.retry_after_seconds` on the error states how many seconds to wait before retrying.
  * OpenAPI spec version: 1.0.0
@@ -74,12 +74,12 @@ import { UpdateAccountRequestBody } from "./validators/updateAccountRequestBody.
 export const UpdateAccountBody = UpdateAccountRequestBody;
 
 /**
- * The account is frozen at once: it can no longer enter a project or change anything in one. The answer is 202 with `state` `checking` while the services holding data for the account are asked whether it can be closed. Poll `GET /account/v1/me/deletion` until `state` leaves `checking`, which normally takes a few seconds.
+ * The account is frozen at once: it can no longer enter a project or change anything in one. The answer is 202 with `state` `checking` while the services holding data for the account are asked whether it can be closed. Poll `GET /api/v1/me/deletion` until `state` leaves `checking`, which normally takes a few seconds.
  *
  * - If any service refuses, the account returns to use, `state` becomes `none`, and `rejected_at` and `objections` say why.
  * - Otherwise `state` becomes `scheduled`, and the account is deleted at `scheduled_at`, fifteen days after the request. The conditions are checked once more at that time.
  *
- * The deletion can be cancelled with `POST /account/v1/me:undelete` until `scheduled_at`, and not after. Once carried out it cannot be undone, and the same sign-in cannot be provisioned again. Any remaining balance and prepaid benefits are forfeited, which `acknowledge_forfeiture` confirms.
+ * The deletion can be cancelled with `POST /api/v1/me:undelete` until `scheduled_at`, and not after. Once carried out it cannot be undone, and the same sign-in cannot be provisioned again. Any remaining balance and prepaid benefits are forfeited, which `acknowledge_forfeiture` confirms.
  *
  * Requesting again while a deletion is open returns it unchanged. Fails with 412 `USER_OWNS_PROJECTS` while `blocking_projects` is not empty, and with 401 `INSUFFICIENT_USER_AUTHENTICATION` unless the caller signed in within the last `metadata.max_age` seconds; sign in again with that `max_age` and retry.
  * @summary Request deletion of the current account
@@ -227,25 +227,25 @@ export const RevokeAuthorizedApplicationParams = zod.strictObject({
  * Matched against the email address of the current account.
  * @summary List invitations addressed to the caller
  */
-export const listMyInvitationsQueryLimitDefault = 50;
-export const listMyInvitationsQueryLimitMax = 200;
+export const listInvitationsQueryLimitDefault = 50;
+export const listInvitationsQueryLimitMax = 200;
 
-export const listMyInvitationsQueryOffsetDefault = 0;
-export const listMyInvitationsQueryOffsetMin = 0;
-export const listMyInvitationsQueryOffsetMax = 10000;
+export const listInvitationsQueryOffsetDefault = 0;
+export const listInvitationsQueryOffsetMin = 0;
+export const listInvitationsQueryOffsetMax = 10000;
 
-export const ListMyInvitationsQueryParams = zod.strictObject({
+export const ListInvitationsQueryParams = zod.strictObject({
   limit: zod
     .int()
     .min(1)
-    .max(listMyInvitationsQueryLimitMax)
-    .default(listMyInvitationsQueryLimitDefault)
+    .max(listInvitationsQueryLimitMax)
+    .default(listInvitationsQueryLimitDefault)
     .describe("Items returned in this page. Defaults to 50; at most 200."),
   offset: zod
     .int()
-    .min(listMyInvitationsQueryOffsetMin)
-    .max(listMyInvitationsQueryOffsetMax)
-    .default(listMyInvitationsQueryOffsetDefault)
+    .min(listInvitationsQueryOffsetMin)
+    .max(listInvitationsQueryOffsetMax)
+    .default(listInvitationsQueryOffsetDefault)
     .describe("Items to skip. Defaults to 0; at most 10000."),
 });
 
@@ -300,7 +300,7 @@ export const SearchProjectsBody = SearchProjectsRequestBody;
  * - 400 `PROJECT_SLUG_INVALID` when the value cannot be a slug;
  * - 404 `PROJECT_NOT_FOUND` when no project holds the slug;
  * - 403 `PROJECT_MEMBERSHIP_REQUIRED` when the caller is not a member of the project;
- * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/project-slugs/{slug}/availability`.
+ * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /api/v1/projects:checkSlug`.
  * @summary Look up a project by its slug
  */
 export const lookupProjectQuerySlugMax = 63;
@@ -330,13 +330,17 @@ export const GetProjectParams = zod.strictObject({
  * Fails with:
  *
  * - 400 `PROJECT_SLUG_INVALID` when the value does not follow the format of a custom slug;
- * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/projects:lookup`.
+ * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /api/v1/projects:lookup`.
  * @summary Check whether a custom slug can be chosen
  */
-export const getProjectSlugAvailabilityPathSlugMax = 63;
+export const checkProjectSlugQuerySlugMax = 63;
 
-export const GetProjectSlugAvailabilityParams = zod.strictObject({
-  slug: zod.string().min(1).max(getProjectSlugAvailabilityPathSlugMax),
+export const CheckProjectSlugQueryParams = zod.strictObject({
+  slug: zod
+    .string()
+    .min(1)
+    .max(checkProjectSlugQuerySlugMax)
+    .describe("Custom project slug to check."),
 });
 
 /**

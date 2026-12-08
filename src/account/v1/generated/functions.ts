@@ -10,8 +10,8 @@
  *
  * ## Entering a project
  *
- * 1. `QUERY /account/v1/projects` searches the projects the caller belongs to. The first authenticated call provisions the account automatically, taking the name and email address from the sign-in claims.
- * 2. `POST /account/v1/projects/{projectId}/scoped-tokens` returns a scoped token for the project chosen.
+ * 1. `QUERY /api/v1/projects` searches the projects the caller belongs to. The first authenticated call provisions the account automatically, taking the name and email address from the sign-in claims.
+ * 2. `POST /api/v1/projects/{projectId}/scoped-tokens` returns a scoped token for the project chosen.
  * 3. Every other service is called with that scoped token.
  *
  * A scoped token cannot be renewed. Repeat step 2 for a new one, and sign in again at auth.leaflow.net once the access token itself has expired.
@@ -27,8 +27,8 @@
  *    ```
  *
  *    All three parameters are required. The `redirect_uri` is URL-encoded and must exactly match one of the redirect URIs registered for the application; a custom scheme registered for a public application is accepted in the same way. If a parameter is missing, if the `redirect_uri` does not match, or if the application does not exist or is not active, the page reports the problem to the user and does not redirect. A user who is not signed in does so first and then returns to the page.
- * 2. The user selects a project and confirms the authorization. The console calls `POST /account/v1/me/authorized-applications` and returns the user to the `redirect_uri` with the query parameters `project_id` and `state`. If the user declines, the console returns the user to the `redirect_uri` with `error=access_denied` and `state`. In both cases the existing query parameters of the `redirect_uri` are retained, and a parameter of the same name is replaced. The application must verify that `state` equals the value it supplied before it uses the response.
- * 3. The application exchanges its access token for a scoped token at `POST /account/v1/projects/{projectId}/scoped-tokens`, as described in the preceding section.
+ * 2. The user selects a project and confirms the authorization. The console calls `POST /api/v1/authorized-applications` and returns the user to the `redirect_uri` with the query parameters `project_id` and `state`. If the user declines, the console returns the user to the `redirect_uri` with `error=access_denied` and `state`. In both cases the existing query parameters of the `redirect_uri` are retained, and a parameter of the same name is replaced. The application must verify that `state` equals the value it supplied before it uses the response.
+ * 3. The application exchanges its access token for a scoped token at `POST /api/v1/projects/{projectId}/scoped-tokens`, as described in the preceding section.
  *
  * Within an authorized project, the application holds exactly the permissions of the user in that project and none beyond them. The user may revoke an authorization at any time at https://console.leaflow.net/account/applications, and an authorization ends when the user leaves the project.
  *
@@ -40,7 +40,7 @@
  *
  * ## Project slugs
  *
- * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /account/v1/projects:lookup?slug={slug}` finds the project named by either label.
+ * Every project carries a `slug`, the label naming it in its address. Until a custom slug is chosen the slug is the project's `id`, and the address under the `id` keeps working after a custom slug is chosen. `GET /api/v1/projects:lookup?slug={slug}` finds the project named by either label.
  *
  * Looking up slugs and claiming custom slugs are rate limited per account. A request over the limit fails with 429, and `metadata.retry_after_seconds` on the error states how many seconds to wait before retrying.
  * OpenAPI spec version: 1.0.0
@@ -55,6 +55,7 @@ import type {
   ApplicationResource,
   AuthorizeApplicationRequestBody,
   AuthorizedApplicationResource,
+  CheckProjectSlugParams,
   CreateProjectRequestBody,
   CreateSSHKeyRequestBody,
   Error,
@@ -65,7 +66,7 @@ import type {
   LengthAwarePageInvitationResource,
   LengthAwarePageSSHKeyResource,
   ListAuthorizedApplicationsParams,
-  ListMyInvitationsParams,
+  ListInvitationsParams,
   ListSshKeysParams,
   LocaleOptionsResource,
   LookupInvitationRequestBody,
@@ -146,7 +147,7 @@ export type getSettingsResponseError = getSettingsResponseDefault & {
 export type getSettingsResponse = getSettingsResponseSuccess | getSettingsResponseError;
 
 export const getGetSettingsUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/settings`;
+  return `https://account.leaflow.cloud/api/v1/settings`;
 };
 
 /**
@@ -193,7 +194,7 @@ export type listLocalesResponseError = listLocalesResponseDefault & {
 export type listLocalesResponse = listLocalesResponseSuccess | listLocalesResponseError;
 
 export const getListLocalesUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/locales`;
+  return `https://account.leaflow.cloud/api/v1/locales`;
 };
 
 /**
@@ -240,13 +241,13 @@ export type getAccountResponseError = getAccountResponseDefault & {
 export type getAccountResponse = getAccountResponseSuccess | getAccountResponseError;
 
 export const getGetAccountUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me`;
+  return `https://account.leaflow.cloud/api/v1/me`;
 };
 
 /**
  * Provisions the account automatically on first sign-in using the name, email address and verification status from the token claims.
  *
- * `status` is `DELETING` while a deletion is open; see `GET /account/v1/me/deletion`. A deleted account answers 410 `USER_DELETED`.
+ * `status` is `DELETING` while a deletion is open; see `GET /api/v1/me/deletion`. A deleted account answers 410 `USER_DELETED`.
  * @summary Get the current account
  */
 export const getAccount = async (
@@ -285,7 +286,7 @@ export type updateAccountResponseError = updateAccountResponseDefault & {
 export type updateAccountResponse = updateAccountResponseSuccess | updateAccountResponseError;
 
 export const getUpdateAccountUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me`;
+  return `https://account.leaflow.cloud/api/v1/me`;
 };
 
 /**
@@ -363,17 +364,17 @@ export const getRequestAccountDeletionUrl = (params: RequestAccountDeletionParam
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/me?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/me`;
+    ? `https://account.leaflow.cloud/api/v1/me?${stringifiedParams}`
+    : `https://account.leaflow.cloud/api/v1/me`;
 };
 
 /**
- * The account is frozen at once: it can no longer enter a project or change anything in one. The answer is 202 with `state` `checking` while the services holding data for the account are asked whether it can be closed. Poll `GET /account/v1/me/deletion` until `state` leaves `checking`, which normally takes a few seconds.
+ * The account is frozen at once: it can no longer enter a project or change anything in one. The answer is 202 with `state` `checking` while the services holding data for the account are asked whether it can be closed. Poll `GET /api/v1/me/deletion` until `state` leaves `checking`, which normally takes a few seconds.
  *
  * - If any service refuses, the account returns to use, `state` becomes `none`, and `rejected_at` and `objections` say why.
  * - Otherwise `state` becomes `scheduled`, and the account is deleted at `scheduled_at`, fifteen days after the request. The conditions are checked once more at that time.
  *
- * The deletion can be cancelled with `POST /account/v1/me:undelete` until `scheduled_at`, and not after. Once carried out it cannot be undone, and the same sign-in cannot be provisioned again. Any remaining balance and prepaid benefits are forfeited, which `acknowledge_forfeiture` confirms.
+ * The deletion can be cancelled with `POST /api/v1/me:undelete` until `scheduled_at`, and not after. Once carried out it cannot be undone, and the same sign-in cannot be provisioned again. Any remaining balance and prepaid benefits are forfeited, which `acknowledge_forfeiture` confirms.
  *
  * Requesting again while a deletion is open returns it unchanged. Fails with 412 `USER_OWNS_PROJECTS` while `blocking_projects` is not empty, and with 401 `INSUFFICIENT_USER_AUTHENTICATION` unless the caller signed in within the last `metadata.max_age` seconds; sign in again with that `max_age` and retry.
  * @summary Request deletion of the current account
@@ -417,7 +418,7 @@ export type getAccountDeletionResponse =
   | getAccountDeletionResponseError;
 
 export const getGetAccountDeletionUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me/deletion`;
+  return `https://account.leaflow.cloud/api/v1/me/deletion`;
 };
 
 /**
@@ -464,7 +465,7 @@ export type cancelAccountDeletionResponse =
   | cancelAccountDeletionResponseError;
 
 export const getCancelAccountDeletionUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me:undelete`;
+  return `https://account.leaflow.cloud/api/v1/me:undelete`;
 };
 
 /**
@@ -509,7 +510,7 @@ export type getIdentityVerificationResponse =
   | getIdentityVerificationResponseError;
 
 export const getGetIdentityVerificationUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me/identity-verification`;
+  return `https://account.leaflow.cloud/api/v1/identity-verification`;
 };
 
 /**
@@ -554,7 +555,7 @@ export type submitIdentityVerificationResponse =
   | submitIdentityVerificationResponseError;
 
 export const getSubmitIdentityVerificationUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me/identity-verification`;
+  return `https://account.leaflow.cloud/api/v1/identity-verification`;
 };
 
 /**
@@ -630,8 +631,8 @@ export const getListSshKeysUrl = (params?: ListSshKeysParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/me/ssh-keys?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/me/ssh-keys`;
+    ? `https://account.leaflow.cloud/api/v1/ssh-keys?${stringifiedParams}`
+    : `https://account.leaflow.cloud/api/v1/ssh-keys`;
 };
 
 /**
@@ -675,7 +676,7 @@ export type createSshKeyResponseError = createSshKeyResponseDefault & {
 export type createSshKeyResponse = createSshKeyResponseSuccess | createSshKeyResponseError;
 
 export const getCreateSshKeyUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me/ssh-keys`;
+  return `https://account.leaflow.cloud/api/v1/ssh-keys`;
 };
 
 /**
@@ -740,7 +741,7 @@ export type getSshKeyResponseError = getSshKeyResponseDefault & {
 export type getSshKeyResponse = getSshKeyResponseSuccess | getSshKeyResponseError;
 
 export const getGetSshKeyUrl = (keyId: string) => {
-  return `https://account.leaflow.cloud/account/v1/me/ssh-keys/${encodeURIComponent(String(keyId))}`;
+  return `https://account.leaflow.cloud/api/v1/ssh-keys/${encodeURIComponent(String(keyId))}`;
 };
 
 /**
@@ -783,7 +784,7 @@ export type renameSshKeyResponseError = renameSshKeyResponseDefault & {
 export type renameSshKeyResponse = renameSshKeyResponseSuccess | renameSshKeyResponseError;
 
 export const getRenameSshKeyUrl = (keyId: string) => {
-  return `https://account.leaflow.cloud/account/v1/me/ssh-keys/${encodeURIComponent(String(keyId))}`;
+  return `https://account.leaflow.cloud/api/v1/ssh-keys/${encodeURIComponent(String(keyId))}`;
 };
 
 /**
@@ -849,7 +850,7 @@ export type revokeSshKeyResponseError = revokeSshKeyResponseDefault & {
 export type revokeSshKeyResponse = revokeSshKeyResponseSuccess | revokeSshKeyResponseError;
 
 export const getRevokeSshKeyUrl = (keyId: string) => {
-  return `https://account.leaflow.cloud/account/v1/me/ssh-keys/${encodeURIComponent(String(keyId))}`;
+  return `https://account.leaflow.cloud/api/v1/ssh-keys/${encodeURIComponent(String(keyId))}`;
 };
 
 /**
@@ -895,7 +896,7 @@ export type getApplicationResponseError = getApplicationResponseDefault & {
 export type getApplicationResponse = getApplicationResponseSuccess | getApplicationResponseError;
 
 export const getGetApplicationUrl = (clientId: string) => {
-  return `https://account.leaflow.cloud/account/v1/applications/${encodeURIComponent(String(clientId))}`;
+  return `https://account.leaflow.cloud/api/v1/applications/${encodeURIComponent(String(clientId))}`;
 };
 
 /**
@@ -956,8 +957,8 @@ export const getListAuthorizedApplicationsUrl = (params?: ListAuthorizedApplicat
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/me/authorized-applications?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/me/authorized-applications`;
+    ? `https://account.leaflow.cloud/api/v1/authorized-applications?${stringifiedParams}`
+    : `https://account.leaflow.cloud/api/v1/authorized-applications`;
 };
 
 /**
@@ -1005,7 +1006,7 @@ export type authorizeApplicationResponse =
   | authorizeApplicationResponseError;
 
 export const getAuthorizeApplicationUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me/authorized-applications`;
+  return `https://account.leaflow.cloud/api/v1/authorized-applications`;
 };
 
 /**
@@ -1077,7 +1078,7 @@ export type revokeAuthorizedApplicationResponse =
   | revokeAuthorizedApplicationResponseError;
 
 export const getRevokeAuthorizedApplicationUrl = (authorizationId: string) => {
-  return `https://account.leaflow.cloud/account/v1/me/authorized-applications/${encodeURIComponent(String(authorizationId))}`;
+  return `https://account.leaflow.cloud/api/v1/authorized-applications/${encodeURIComponent(String(authorizationId))}`;
 };
 
 /**
@@ -1103,28 +1104,26 @@ export const revokeAuthorizedApplication = async (
   return { data, status: res.status, headers: res.headers } as revokeAuthorizedApplicationResponse;
 };
 
-export type listMyInvitationsResponse200 = {
+export type listInvitationsResponse200 = {
   data: LengthAwarePageInvitationResource;
   status: 200;
 };
 
-export type listMyInvitationsResponseDefault = {
+export type listInvitationsResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listMyInvitationsResponseSuccess = listMyInvitationsResponse200 & {
+export type listInvitationsResponseSuccess = listInvitationsResponse200 & {
   headers: Headers;
 };
-export type listMyInvitationsResponseError = listMyInvitationsResponseDefault & {
+export type listInvitationsResponseError = listInvitationsResponseDefault & {
   headers: Headers;
 };
 
-export type listMyInvitationsResponse =
-  | listMyInvitationsResponseSuccess
-  | listMyInvitationsResponseError;
+export type listInvitationsResponse = listInvitationsResponseSuccess | listInvitationsResponseError;
 
-export const getListMyInvitationsUrl = (params?: ListMyInvitationsParams) => {
+export const getListInvitationsUrl = (params?: ListInvitationsParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1136,29 +1135,29 @@ export const getListMyInvitationsUrl = (params?: ListMyInvitationsParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/me/invitations?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/me/invitations`;
+    ? `https://account.leaflow.cloud/api/v1/invitations?${stringifiedParams}`
+    : `https://account.leaflow.cloud/api/v1/invitations`;
 };
 
 /**
  * Matched against the email address of the current account.
  * @summary List invitations addressed to the caller
  */
-export const listMyInvitations = async (
-  params?: ListMyInvitationsParams,
+export const listInvitations = async (
+  params?: ListInvitationsParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listMyInvitationsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListMyInvitationsUrl(params), {
+): Promise<listInvitationsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListInvitationsUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: listMyInvitationsResponse["data"] = (await decodeResponse(
+  const data: listInvitationsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listMyInvitationsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listMyInvitationsResponse;
+  )) as listInvitationsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listInvitationsResponse;
 };
 
 export type lookupInvitationResponse200 = {
@@ -1183,7 +1182,7 @@ export type lookupInvitationResponse =
   | lookupInvitationResponseError;
 
 export const getLookupInvitationUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/invitations:lookup`;
+  return `https://account.leaflow.cloud/api/v1/invitations:lookup`;
 };
 
 /**
@@ -1254,7 +1253,7 @@ export type acceptInvitationByTokenResponse =
   | acceptInvitationByTokenResponseError;
 
 export const getAcceptInvitationByTokenUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/me/invitations:accept`;
+  return `https://account.leaflow.cloud/api/v1/invitations:accept`;
 };
 
 /**
@@ -1321,7 +1320,7 @@ export type acceptInvitationResponse =
   | acceptInvitationResponseError;
 
 export const getAcceptInvitationUrl = (invitationId: string) => {
-  return `https://account.leaflow.cloud/account/v1/me/invitations/${encodeURIComponent(String(invitationId))}:accept`;
+  return `https://account.leaflow.cloud/api/v1/invitations/${encodeURIComponent(String(invitationId))}:accept`;
 };
 
 /**
@@ -1365,7 +1364,7 @@ export type searchProjectsResponseError = searchProjectsResponseDefault & {
 export type searchProjectsResponse = searchProjectsResponseSuccess | searchProjectsResponseError;
 
 export const getSearchProjectsUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/projects`;
+  return `https://account.leaflow.cloud/api/v1/projects`;
 };
 
 /**
@@ -1430,7 +1429,7 @@ export type createProjectResponseError = createProjectResponseDefault & {
 export type createProjectResponse = createProjectResponseSuccess | createProjectResponseError;
 
 export const getCreateProjectUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/projects`;
+  return `https://account.leaflow.cloud/api/v1/projects`;
 };
 
 /**
@@ -1513,8 +1512,8 @@ export const getLookupProjectUrl = (params: LookupProjectParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://account.leaflow.cloud/account/v1/projects:lookup?${stringifiedParams}`
-    : `https://account.leaflow.cloud/account/v1/projects:lookup`;
+    ? `https://account.leaflow.cloud/api/v1/projects:lookup?${stringifiedParams}`
+    : `https://account.leaflow.cloud/api/v1/projects:lookup`;
 };
 
 /**
@@ -1525,7 +1524,7 @@ export const getLookupProjectUrl = (params: LookupProjectParams) => {
  * - 400 `PROJECT_SLUG_INVALID` when the value cannot be a slug;
  * - 404 `PROJECT_NOT_FOUND` when no project holds the slug;
  * - 403 `PROJECT_MEMBERSHIP_REQUIRED` when the caller is not a member of the project;
- * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/project-slugs/{slug}/availability`.
+ * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /api/v1/projects:checkSlug`.
  * @summary Look up a project by its slug
  */
 export const lookupProject = async (
@@ -1565,7 +1564,7 @@ export type getProjectResponseError = getProjectResponseDefault & {
 export type getProjectResponse = getProjectResponseSuccess | getProjectResponseError;
 
 export const getGetProjectUrl = (projectId: string) => {
-  return `https://account.leaflow.cloud/account/v1/projects/${encodeURIComponent(String(projectId))}`;
+  return `https://account.leaflow.cloud/api/v1/projects/${encodeURIComponent(String(projectId))}`;
 };
 
 /**
@@ -1592,29 +1591,41 @@ export const getProject = async (
   return { data, status: res.status, headers: res.headers } as getProjectResponse;
 };
 
-export type getProjectSlugAvailabilityResponse200 = {
+export type checkProjectSlugResponse200 = {
   data: ProjectSlugAvailabilityResource;
   status: 200;
 };
 
-export type getProjectSlugAvailabilityResponseDefault = {
+export type checkProjectSlugResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getProjectSlugAvailabilityResponseSuccess = getProjectSlugAvailabilityResponse200 & {
+export type checkProjectSlugResponseSuccess = checkProjectSlugResponse200 & {
   headers: Headers;
 };
-export type getProjectSlugAvailabilityResponseError = getProjectSlugAvailabilityResponseDefault & {
+export type checkProjectSlugResponseError = checkProjectSlugResponseDefault & {
   headers: Headers;
 };
 
-export type getProjectSlugAvailabilityResponse =
-  | getProjectSlugAvailabilityResponseSuccess
-  | getProjectSlugAvailabilityResponseError;
+export type checkProjectSlugResponse =
+  | checkProjectSlugResponseSuccess
+  | checkProjectSlugResponseError;
 
-export const getGetProjectSlugAvailabilityUrl = (slug: string) => {
-  return `https://account.leaflow.cloud/account/v1/project-slugs/${encodeURIComponent(String(slug))}/availability`;
+export const getCheckProjectSlugUrl = (params: CheckProjectSlugParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://account.leaflow.cloud/api/v1/projects:checkSlug?${stringifiedParams}`
+    : `https://account.leaflow.cloud/api/v1/projects:checkSlug`;
 };
 
 /**
@@ -1623,24 +1634,24 @@ export const getGetProjectSlugAvailabilityUrl = (slug: string) => {
  * Fails with:
  *
  * - 400 `PROJECT_SLUG_INVALID` when the value does not follow the format of a custom slug;
- * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /account/v1/projects:lookup`.
+ * - 429 `PROJECT_SLUG_LOOKUP_RATE_LIMITED` when the account has looked up slugs too often. This operation shares its limit with `GET /api/v1/projects:lookup`.
  * @summary Check whether a custom slug can be chosen
  */
-export const getProjectSlugAvailability = async (
-  slug: string,
+export const checkProjectSlug = async (
+  params: CheckProjectSlugParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getProjectSlugAvailabilityResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetProjectSlugAvailabilityUrl(slug), {
+): Promise<checkProjectSlugResponse> => {
+  const res = await (fetchFn ?? fetch)(getCheckProjectSlugUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: getProjectSlugAvailabilityResponse["data"] = (await decodeResponse(
+  const data: checkProjectSlugResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getProjectSlugAvailabilityResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getProjectSlugAvailabilityResponse;
+  )) as checkProjectSlugResponse["data"];
+  return { data, status: res.status, headers: res.headers } as checkProjectSlugResponse;
 };
 
 export type createScopedTokenResponse201 = {
@@ -1665,7 +1676,7 @@ export type createScopedTokenResponse =
   | createScopedTokenResponseError;
 
 export const getCreateScopedTokenUrl = (projectId: string) => {
-  return `https://account.leaflow.cloud/account/v1/projects/${encodeURIComponent(String(projectId))}/scoped-tokens`;
+  return `https://account.leaflow.cloud/api/v1/projects/${encodeURIComponent(String(projectId))}/scoped-tokens`;
 };
 
 /**
@@ -1722,7 +1733,7 @@ export type exchangeServiceAccountTokenResponse =
   | exchangeServiceAccountTokenResponseError;
 
 export const getExchangeServiceAccountTokenUrl = () => {
-  return `https://account.leaflow.cloud/account/v1/oauth/token`;
+  return `https://account.leaflow.cloud/api/v1/oauth/token`;
 };
 
 /**
