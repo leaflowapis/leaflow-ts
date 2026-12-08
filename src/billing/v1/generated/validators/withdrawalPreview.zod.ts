@@ -6,24 +6,21 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
+import { Money } from "./money.zod.js";
 import { WithdrawalPreviewItem } from "./withdrawalPreviewItem.zod.js";
 
 export const withdrawalPreviewCurrencyMin = 3;
 export const withdrawalPreviewCurrencyMax = 3;
 
-export const withdrawalPreviewAvailableAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
-export const withdrawalPreviewAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
-export const withdrawalPreviewFeeAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
-export const withdrawalPreviewRefundAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
 export const withdrawalPreviewItemsMax = 200;
 
 export const WithdrawalPreview = zod.strictObject({
   billing_account_id: zod.int(),
   currency: zod.string().min(withdrawalPreviewCurrencyMin).max(withdrawalPreviewCurrencyMax),
-  available_amount: zod.string().regex(withdrawalPreviewAvailableAmountRegExp),
-  amount: zod.string().regex(withdrawalPreviewAmountRegExp),
-  fee_amount: zod.string().regex(withdrawalPreviewFeeAmountRegExp),
-  refund_amount: zod.string().regex(withdrawalPreviewRefundAmountRegExp),
+  available_amount: Money,
+  amount: Money,
+  fee_amount: Money,
+  refund_amount: Money,
   items: zod.array(WithdrawalPreviewItem).max(withdrawalPreviewItemsMax),
 });
 

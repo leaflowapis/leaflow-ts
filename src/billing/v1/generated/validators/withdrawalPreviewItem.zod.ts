@@ -6,17 +6,14 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
+import { Money } from "./money.zod.js";
 import { WithdrawalSource } from "./withdrawalSource.zod.js";
-
-export const withdrawalPreviewItemAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
-export const withdrawalPreviewItemFeeAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
-export const withdrawalPreviewItemRefundAmountRegExp = new RegExp("^[0-9]{1,15}([.][0-9]{1,10})?$");
 
 export const WithdrawalPreviewItem = zod.strictObject({
   source_transaction_id: zod.uuid(),
-  amount: zod.string().regex(withdrawalPreviewItemAmountRegExp),
-  fee_amount: zod.string().regex(withdrawalPreviewItemFeeAmountRegExp),
-  refund_amount: zod.string().regex(withdrawalPreviewItemRefundAmountRegExp),
+  amount: Money,
+  fee_amount: Money,
+  refund_amount: Money,
   source: WithdrawalSource,
 });
 

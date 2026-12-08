@@ -6,18 +6,17 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
-import { CancellationItemInput } from "./cancellationItemInput.zod.js";
 
-export const cancellationPreviewRequestItemsMax = 50;
+export const cancellationPreviewRequestSubscriptionItemIdsMax = 50;
 
 export const CancellationPreviewRequest = zod
   .strictObject({
-    items: zod
-      .array(CancellationItemInput)
+    subscription_item_ids: zod
+      .array(zod.uuid())
       .min(1)
-      .max(cancellationPreviewRequestItemsMax)
+      .max(cancellationPreviewRequestSubscriptionItemIdsMax)
       .describe(
-        "The items to cancel together, all of one service, including every item released with a resource.",
+        "The subscription items to cancel together, all of one service, including every item released with a resource.",
       ),
   })
   .describe(

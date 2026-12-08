@@ -95,13 +95,6 @@ export const CancellationOrigin = {
 } as const;
 
 /**
- * One subscription item to preview canceling, each at most once.
- */
-export interface CancellationItemInput {
-  subscription_item_id: string;
-}
-
-/**
  * Subscription items to preview canceling immediately together. Refused with 409
  * `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an in-progress cancellation
  * (`metadata.cancellation_id`), its subscription is being reclaimed (`metadata.reason` `reclaim_requested`), or the item
@@ -109,11 +102,11 @@ export interface CancellationItemInput {
  */
 export interface CancellationPreviewRequest {
   /**
-   * The items to cancel together, all of one service, including every item released with a resource.
+   * The subscription items to cancel together, all of one service, including every item released with a resource.
    * @minItems 1
    * @maxItems 50
    */
-  items: CancellationItemInput[];
+  subscription_item_ids: string[];
 }
 
 /**
@@ -1080,9 +1073,9 @@ export interface PayInvoiceRequest {
 }
 
 /**
- * Name at least one invoice or order to preview paying together. All must belong to one account in its currency.
+ * Name at least one invoice or order to preview paying together from account funds. All must belong to one account in its currency.
  */
-export interface PayTogetherPreviewRequest {
+export interface BatchPaymentPreviewRequest {
   /** @maxItems 100 */
   invoice_ids?: string[];
   /** @maxItems 100 */
@@ -1092,12 +1085,12 @@ export interface PayTogetherPreviewRequest {
 /**
  * Name at least one invoice or order. All must belong to one account in its currency.
  */
-export interface PayTogetherRequest {
+export interface BatchPayInvoicesRequest {
   /** @maxItems 100 */
   invoice_ids?: string[];
   /** @maxItems 100 */
   order_ids?: string[];
-  /** The amount due across all invoices, before credit grants or balance, as preview-pay-together gave it. A different amount fails with `BILLING_AMOUNT_CHANGED` and nothing is charged. Omit to skip the check. */
+  /** The amount due across all invoices, before credit grants or balance, as `preview-batch-invoice-payment` gave it. A different amount fails with `BILLING_AMOUNT_CHANGED` and nothing is charged. Omit to skip the check. */
   expected_amount?: Money & string;
 }
 
@@ -1122,7 +1115,7 @@ export interface AppliedCredit {
   amount: Money;
 }
 
-export interface PaymentPreviewInvoice {
+export interface BatchPaymentPreviewInvoice {
   invoice_id: string;
   /** @nullable */
   order_id?: string | null;
@@ -1152,7 +1145,7 @@ export interface Funds {
 }
 
 /**
- * What paying would take, calculated as paying does. Nothing is charged or reserved.
+ * What paying this invoice would take, calculated as `pay-invoice` does. Nothing is charged or reserved.
  */
 export interface PaymentPreview {
   funds?: Funds;
@@ -1169,8 +1162,28 @@ export interface PaymentPreview {
   gateway_amount: Money;
   /** The available balance after paying. */
   balance_after: Money;
-  /** Paying together only: each invoice, in payment order. */
-  invoices?: PaymentPreviewInvoice[];
+}
+
+/**
+ * What paying these invoices together from account funds would take, calculated as `batch-pay-invoices` does. Nothing is charged or reserved.
+ */
+export interface BatchPaymentPreview {
+  funds?: Funds;
+  currency: string;
+  /** What is outstanding across the invoices before paying. */
+  amount_due: Money;
+  /** What credit grants would pay. Grants restricted to other purchases pay nothing here. */
+  credit_applied: Money;
+  /** The credit grants that would pay, in the order used. */
+  credit_grants: AppliedCredit[];
+  /** What the balance would pay. */
+  balance_applied: Money;
+  /** What account funds would fall short by. Calling `batch-pay-invoices` while this is above zero is refused with `BILLING_INSUFFICIENT_FUNDS`. */
+  shortfall_amount: Money;
+  /** The available balance after paying. */
+  balance_after: Money;
+  /** Each invoice, in payment order. */
+  invoices: BatchPaymentPreviewInvoice[];
 }
 
 /**
@@ -1732,10 +1745,9 @@ export interface UsageChargeList {
  * `occurred_at`. At the response level, priced items aggregate in precedence order `unsettled`, then `settled`,
  * then `invoiced`, ignoring `unpriced` items unless every item is `unpriced`.
  */
-export type UsageChargeBreakdownStatus =
-  (typeof UsageChargeBreakdownStatus)[keyof typeof UsageChargeBreakdownStatus];
+export type UsageBreakdownStatus = (typeof UsageBreakdownStatus)[keyof typeof UsageBreakdownStatus];
 
-export const UsageChargeBreakdownStatus = {
+export const UsageBreakdownStatus = {
   unsettled: "unsettled",
   settled: "settled",
   invoiced: "invoiced",
@@ -1745,12 +1757,12 @@ export const UsageChargeBreakdownStatus = {
 /**
  * Dimension values matching every key declared on the meter.
  */
-export type UsageChargeBreakdownInputDimensions = { [key: string]: string };
+export type UsageBreakdownItemInputDimensions = { [key: string]: string };
 
 /**
  * One measured usage entry on the subscription item. Give either `meter_id` or `meter_lookup_key`, never both.
  */
-export interface UsageChargeBreakdownInput {
+export interface UsageBreakdownItemInput {
   meter_id?: string;
   /**
    * @minLength 1
@@ -1758,7 +1770,7 @@ export interface UsageChargeBreakdownInput {
    */
   meter_lookup_key?: string;
   /** Dimension values matching every key declared on the meter. */
-  dimensions?: UsageChargeBreakdownInputDimensions;
+  dimensions?: UsageBreakdownItemInputDimensions;
   /**
    * Optional resource identifier for resource-scoped metered usage. Omit or leave empty when unscoped.
    * @maxLength 255
@@ -1780,7 +1792,7 @@ export interface UsageChargeBreakdownInput {
 /**
  * One metered subscription item, the instant the usage occurred, and the measured quantities to break down.
  */
-export interface UsageChargeBreakdownRequest {
+export interface UsageBreakdownInput {
   subscription_item_id: string;
   /** UTC timestamp at which the usage occurred. Preserves subsecond precision. */
   occurred_at: string;
@@ -1788,13 +1800,24 @@ export interface UsageChargeBreakdownRequest {
    * @minItems 1
    * @maxItems 100
    */
-  items: UsageChargeBreakdownInput[];
+  items: UsageBreakdownItemInput[];
+}
+
+/**
+ * Up to 100 metered usage slices to break down in one read-only snapshot, with at most 1000 measured entries across the batch.
+ */
+export interface UsageBreakdownQueryRequest {
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  usages: UsageBreakdownInput[];
 }
 
 /**
  * Monetary waterfall for the usage slice. Fields are null when unpriced or while allowance coverage is pending settlement.
  */
-export interface UsageChargeBreakdownAmounts {
+export interface UsageBreakdownAmounts {
   /** Gross catalog amount for `gross` quantity before allowances, discounts, and tax. */
   list_amount: Money | null;
   /** Amount offset by usage allowances (`list_amount` minus `subtotal`). */
@@ -1812,7 +1835,7 @@ export interface UsageChargeBreakdownAmounts {
 /**
  * Payment source attribution once invoiced and paid. Null until invoice payment settles.
  */
-export interface UsageChargeBreakdownFunding {
+export interface UsageBreakdownFunding {
   /** Portion settled by credit grants. */
   credit_applied: Money;
   /** Portion settled from account balance. */
@@ -1826,7 +1849,7 @@ export interface UsageChargeBreakdownFunding {
 /**
  * Pricing terms matched for the item at `occurred_at`. Null when `status` is `unpriced`.
  */
-export interface UsageChargeBreakdownPricing {
+export interface UsageBreakdownPricing {
   price_id: string;
   billing_scheme: BillingScheme;
   /** Single unit price when one `per_unit` rate applies across the slice; null for tiered pricing or when multiple rates apply. */
@@ -1843,7 +1866,7 @@ export interface UsageChargeBreakdownPricing {
 /**
  * Measured, allowance-covered, and billable quantities for the item.
  */
-export interface UsageChargeBreakdownQuantity {
+export interface UsageBreakdownQuantity {
   /** Measured quantity before allowances. */
   gross: string;
   /**
@@ -1863,7 +1886,7 @@ export interface UsageChargeBreakdownQuantity {
 /**
  * Account discount applied to the item.
  */
-export interface UsageChargeBreakdownDiscount {
+export interface UsageBreakdownDiscount {
   id: string;
   coupon_id: string;
   /**
@@ -1877,7 +1900,7 @@ export interface UsageChargeBreakdownDiscount {
 /**
  * Settled usage charge covering `occurred_at`.
  */
-export interface UsageChargeBreakdownCharge {
+export interface UsageBreakdownCharge {
   id: string;
   window_start: string;
   /** Exclusive. */
@@ -1905,7 +1928,7 @@ export const StatementType = {
 /**
  * Statement into which the settled usage charge was collected.
  */
-export interface UsageChargeBreakdownStatement {
+export interface UsageBreakdownStatement {
   id: string;
   status: StatementStatus;
   type: StatementType;
@@ -1914,74 +1937,63 @@ export interface UsageChargeBreakdownStatement {
 /**
  * Invoice line into which the usage charge was billed.
  */
-export interface UsageChargeBreakdownInvoiceItem {
+export interface UsageBreakdownInvoiceItem {
   id: string;
 }
 
 /**
  * Invoice containing the billed usage line items.
  */
-export interface UsageChargeBreakdownInvoice {
+export interface UsageBreakdownInvoice {
   id: string;
   number: string;
   status: InvoiceStatus;
-  items: UsageChargeBreakdownInvoiceItem[];
+  items: UsageBreakdownInvoiceItem[];
 }
 
-export type UsageChargeBreakdownItemDimensions = { [key: string]: string };
+export type UsageBreakdownItemDimensions = { [key: string]: string };
 
 /**
- * Cost breakdown for one item of the request.
+ * Cost breakdown for one item of the usage slice.
  */
-export interface UsageChargeBreakdownItem {
+export interface UsageBreakdownItem {
   /**
-   * Zero-based request item index.
+   * Zero-based item index.
    * @minimum 0
    */
   index: number;
   meter: ObjectIdentity;
   unit: string;
-  dimensions: UsageChargeBreakdownItemDimensions;
+  dimensions: UsageBreakdownItemDimensions;
   /** Resource identifier when resource-scoped; omitted when unscoped. */
   resource_id?: string;
-  status: UsageChargeBreakdownStatus;
-  pricing: UsageChargeBreakdownPricing | null;
-  quantity: UsageChargeBreakdownQuantity;
-  amounts: UsageChargeBreakdownAmounts;
-  discounts: UsageChargeBreakdownDiscount[];
-  funding: UsageChargeBreakdownFunding | null;
-  usage_charges: UsageChargeBreakdownCharge[];
-  statements: UsageChargeBreakdownStatement[];
-  invoices: UsageChargeBreakdownInvoice[];
+  status: UsageBreakdownStatus;
+  pricing: UsageBreakdownPricing | null;
+  quantity: UsageBreakdownQuantity;
+  amounts: UsageBreakdownAmounts;
+  discounts: UsageBreakdownDiscount[];
+  funding: UsageBreakdownFunding | null;
+  usage_charges: UsageBreakdownCharge[];
+  statements: UsageBreakdownStatement[];
+  invoices: UsageBreakdownInvoice[];
 }
 
 /**
  * Cost breakdown for the requested metered usage slice, per item and in total.
  */
-export interface UsageChargeBreakdown {
+export interface UsageBreakdown {
   billing_account_id: number;
   subscription_id: string;
   subscription_item_id: string;
   occurred_at: string;
   currency: string;
-  status: UsageChargeBreakdownStatus;
+  status: UsageBreakdownStatus;
   /** True when any item's pricing, allowance coverage, or payment source attribution was allocated proportionally. */
   prorated: boolean;
-  amounts: UsageChargeBreakdownAmounts;
-  funding: UsageChargeBreakdownFunding | null;
-  /** One per request item, in request order. */
-  items: UsageChargeBreakdownItem[];
-}
-
-/**
- * Up to 100 metered usage slices to break down in one read-only snapshot, with at most 1000 measured entries across the batch.
- */
-export interface BatchUsageChargeBreakdownRequest {
-  /**
-   * @minItems 1
-   * @maxItems 100
-   */
-  requests: UsageChargeBreakdownRequest[];
+  amounts: UsageBreakdownAmounts;
+  funding: UsageBreakdownFunding | null;
+  /** One per item in the usage slice, in request order. */
+  items: UsageBreakdownItem[];
 }
 
 export interface FieldViolation {
@@ -2052,21 +2064,21 @@ export interface Error {
 }
 
 /**
- * Outcome for the corresponding entry in `requests`, in request order. Exactly one of `breakdown` or `error` is present.
+ * Outcome for the corresponding entry in `usages`, in request order. Exactly one of `breakdown` or `error` is present.
  */
-export interface BatchUsageChargeBreakdownEntry {
+export interface UsageBreakdownBatchEntry {
   /**
-   * Zero-based index into `requests`.
+   * Zero-based index into `usages`.
    * @minimum 0
    */
   index: number;
-  breakdown?: UsageChargeBreakdown;
+  breakdown?: UsageBreakdown;
   error?: Error;
 }
 
-export interface BatchUsageChargeBreakdownResponse {
-  /** One entry per request in `requests`, in request order, including per-entry errors. */
-  items: BatchUsageChargeBreakdownEntry[];
+export interface UsageBreakdownBatch {
+  /** One entry per entry in `usages`, in request order, including per-entry errors. */
+  items: UsageBreakdownBatchEntry[];
 }
 
 /**
@@ -4368,7 +4380,7 @@ export interface ActiveResourceList {
 }
 
 /**
- * Items of the order to preview refunding. Send an empty object to preview refunding the whole order.
+ * Items of the order to preview refunding. Omit the body or `order_item_ids` to preview refunding the whole order.
  */
 export interface OrderRefundPreviewRequest {
   /**
@@ -4675,12 +4687,9 @@ export interface Withdrawal {
 
 export interface WithdrawalPreviewItem {
   source_transaction_id: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  amount: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  fee_amount: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  refund_amount: string;
+  amount: Money;
+  fee_amount: Money;
+  refund_amount: Money;
   source: WithdrawalSource;
 }
 
@@ -4691,14 +4700,10 @@ export interface WithdrawalPreview {
    * @maxLength 3
    */
   currency: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  available_amount: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  amount: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  fee_amount: string;
-  /** @pattern ^[0-9]{1,15}([.][0-9]{1,10})?$ */
-  refund_amount: string;
+  available_amount: Money;
+  amount: Money;
+  fee_amount: Money;
+  refund_amount: Money;
   /** @maxItems 200 */
   items: WithdrawalPreviewItem[];
 }

@@ -9,7 +9,6 @@ import * as zod from "zod";
 import { AppliedCredit } from "./appliedCredit.zod.js";
 import { Funds } from "./funds.zod.js";
 import { Money } from "./money.zod.js";
-import { PaymentPreviewInvoice } from "./paymentPreviewInvoice.zod.js";
 
 export const PaymentPreview = zod
   .strictObject({
@@ -27,12 +26,10 @@ export const PaymentPreview = zod
       "What would remain to pay online. Paying without a gateway is refused with `BILLING_INSUFFICIENT_FUNDS` while this is above zero.",
     ),
     balance_after: Money.describe("The available balance after paying."),
-    invoices: zod
-      .array(PaymentPreviewInvoice)
-      .optional()
-      .describe("Paying together only: each invoice, in payment order."),
   })
-  .describe("What paying would take, calculated as paying does. Nothing is charged or reserved.");
+  .describe(
+    "What paying this invoice would take, calculated as `pay-invoice` does. Nothing is charged or reserved.",
+  );
 
 export type PaymentPreview = zod.input<typeof PaymentPreview>;
 export type PaymentPreviewOutput = zod.output<typeof PaymentPreview>;

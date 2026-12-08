@@ -19,7 +19,7 @@ export const OrderRefundPreviewRequest = zod
       .describe("Only these items of the order. Omit for the whole order."),
   })
   .describe(
-    "Items of the order to preview refunding. Send an empty object to preview refunding the whole order.",
+    "Items of the order to preview refunding. Omit the body or `order_item_ids` to preview refunding the whole order.",
   );
 
 export type OrderRefundPreviewRequest = zod.input<typeof OrderRefundPreviewRequest>;

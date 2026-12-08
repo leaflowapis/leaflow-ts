@@ -12,8 +12,9 @@ import type {
   AccountDeletionReadiness,
   ActiveResourceList,
   AllowanceList,
-  BatchUsageChargeBreakdownRequest,
-  BatchUsageChargeBreakdownResponse,
+  BatchPayInvoicesRequest,
+  BatchPaymentPreview,
+  BatchPaymentPreviewRequest,
   BillingAccount,
   BillingAccountCreate,
   BillingAccountList,
@@ -105,8 +106,6 @@ import type {
   OrderRefundPreview,
   OrderRefundPreviewRequest,
   PayInvoiceRequest,
-  PayTogetherPreviewRequest,
-  PayTogetherRequest,
   PaymentMethod,
   PaymentMethodList,
   PaymentMethodSetup,
@@ -145,8 +144,8 @@ import type {
   TransactionList,
   TrialGrant,
   TrialGrantList,
-  UsageChargeBreakdown,
-  UsageChargeBreakdownRequest,
+  UsageBreakdownBatch,
+  UsageBreakdownQueryRequest,
   UsageChargeList,
   UsageEstimate,
   UsageEstimateRequest,
@@ -2243,48 +2242,50 @@ export const previewInvoicePayment = async (
   return { data, status: res.status, headers: res.headers } as previewInvoicePaymentResponse;
 };
 
-export type payTogetherResponse200 = {
+export type batchPayInvoicesResponse200 = {
   data: PaymentResult;
   status: 200;
 };
 
-export type payTogetherResponseDefault = {
+export type batchPayInvoicesResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type payTogetherResponseSuccess = payTogetherResponse200 & {
+export type batchPayInvoicesResponseSuccess = batchPayInvoicesResponse200 & {
   headers: Headers;
 };
-export type payTogetherResponseError = payTogetherResponseDefault & {
+export type batchPayInvoicesResponseError = batchPayInvoicesResponseDefault & {
   headers: Headers;
 };
 
-export type payTogetherResponse = payTogetherResponseSuccess | payTogetherResponseError;
+export type batchPayInvoicesResponse =
+  | batchPayInvoicesResponseSuccess
+  | batchPayInvoicesResponseError;
 
-export const getPayTogetherUrl = () => {
-  return `https://billing.leaflow.cloud/api/v1/payments`;
+export const getBatchPayInvoicesUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/invoices:batchPay`;
 };
 
 /**
  * Pays outstanding invoices, including those of the listed orders, from eligible credit grants and then balance,
- * without a payment gateway.
+ * without a payment gateway. Open to the owner of the billing account.
  *
  * All invoices are paid or none: insufficient funds fail with `BILLING_INSUFFICIENT_FUNDS`, and a total other
- * than expected_amount fails with `BILLING_AMOUNT_CHANGED`, charging nothing. Paid invoices are not charged
+ * than `expected_amount` fails with `BILLING_AMOUNT_CHANGED`, charging nothing. Paid invoices are not charged
  * again. An earlier online payment for one of the invoices is canceled first; one the gateway is still
  * processing is refused with `BILLING_PAYMENT_PENDING` and `metadata.transaction_id`. Also refused with
- * `BILLING_INVOICE_NOT_PAYABLE` for a void invoice; `BILLING_ORDER_FAILED`, `BILLING_ORDER_CANCELED` or `BILLING_ORDER_EXPIRED` for an order in that
- * state; and `BILLING_INVOICE_NOT_PAYABLE` with `metadata.reason` `subscription_canceling`,
- * `subscription_reclaiming` or `subscription_ended` for a renewal invoice of a subscription being canceled,
- * being reclaimed or ended.
- * @summary Pay together
+ * `BILLING_INVOICE_NOT_PAYABLE` for a void invoice; `BILLING_ORDER_FAILED`, `BILLING_ORDER_CANCELED` or
+ * `BILLING_ORDER_EXPIRED` for an order in that state; and `BILLING_INVOICE_NOT_PAYABLE` with `metadata.reason`
+ * `subscription_canceling`, `subscription_reclaiming` or `subscription_ended` for a renewal invoice of a
+ * subscription being canceled, being reclaimed or ended.
+ * @summary Batch pay invoices
  */
-export const payTogether = async (
-  payTogetherRequest: PayTogetherRequest,
+export const batchPayInvoices = async (
+  batchPayInvoicesRequest: BatchPayInvoicesRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<payTogetherResponse> => {
+): Promise<batchPayInvoicesResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -2304,54 +2305,54 @@ export const payTogether = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getPayTogetherUrl(), {
+  const res = await (fetchFn ?? fetch)(getBatchPayInvoicesUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(payTogetherRequest),
+    body: JSON.stringify(batchPayInvoicesRequest),
   });
-  const data: payTogetherResponse["data"] = (await decodeResponse(
+  const data: batchPayInvoicesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as payTogetherResponse["data"];
-  return { data, status: res.status, headers: res.headers } as payTogetherResponse;
+  )) as batchPayInvoicesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as batchPayInvoicesResponse;
 };
 
-export type previewPayTogetherResponse200 = {
-  data: PaymentPreview;
+export type previewBatchInvoicePaymentResponse200 = {
+  data: BatchPaymentPreview;
   status: 200;
 };
 
-export type previewPayTogetherResponseDefault = {
+export type previewBatchInvoicePaymentResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type previewPayTogetherResponseSuccess = previewPayTogetherResponse200 & {
+export type previewBatchInvoicePaymentResponseSuccess = previewBatchInvoicePaymentResponse200 & {
   headers: Headers;
 };
-export type previewPayTogetherResponseError = previewPayTogetherResponseDefault & {
+export type previewBatchInvoicePaymentResponseError = previewBatchInvoicePaymentResponseDefault & {
   headers: Headers;
 };
 
-export type previewPayTogetherResponse =
-  | previewPayTogetherResponseSuccess
-  | previewPayTogetherResponseError;
+export type previewBatchInvoicePaymentResponse =
+  | previewBatchInvoicePaymentResponseSuccess
+  | previewBatchInvoicePaymentResponseError;
 
-export const getPreviewPayTogetherUrl = () => {
-  return `https://billing.leaflow.cloud/api/v1/payments:preview`;
+export const getPreviewBatchInvoicePaymentUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/invoices:previewBatchPayment`;
 };
 
 /**
- * What paying these invoices together now would take from credit grants and from the balance, per invoice in payment order, calculated as paying together does. Nothing is charged, reserved or created. Refused with the same errors as paying together, except that insufficient funds show as a `gateway_amount` above zero instead of an error.
- * @summary Preview paying together
+ * What paying these invoices together now from eligible credit grants and balance would take, per invoice in payment order, calculated as `batch-pay-invoices` does. Nothing is charged, reserved or created. Open to the owner of the billing account. Refused with the same errors as `batch-pay-invoices`, except that insufficient account funds show as a `shortfall_amount` above zero instead of an error.
+ * @summary Preview batch invoice payment
  */
-export const previewPayTogether = async (
-  payTogetherPreviewRequest: PayTogetherPreviewRequest,
+export const previewBatchInvoicePayment = async (
+  batchPaymentPreviewRequest: BatchPaymentPreviewRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<previewPayTogetherResponse> => {
+): Promise<previewBatchInvoicePaymentResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -2371,18 +2372,18 @@ export const previewPayTogether = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getPreviewPayTogetherUrl(), {
+  const res = await (fetchFn ?? fetch)(getPreviewBatchInvoicePaymentUrl(), {
     ...options,
     method: "QUERY",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(payTogetherPreviewRequest),
+    body: JSON.stringify(batchPaymentPreviewRequest),
   });
-  const data: previewPayTogetherResponse["data"] = (await decodeResponse(
+  const data: previewBatchInvoicePaymentResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as previewPayTogetherResponse["data"];
-  return { data, status: res.status, headers: res.headers } as previewPayTogetherResponse;
+  )) as previewBatchInvoicePaymentResponse["data"];
+  return { data, status: res.status, headers: res.headers } as previewBatchInvoicePaymentResponse;
 };
 
 export type listInvoicesResponse200 = {
@@ -3217,56 +3218,61 @@ export const listUsageCharges = async (
   return { data, status: res.status, headers: res.headers } as listUsageChargesResponse;
 };
 
-export type breakdownUsageChargesResponse200 = {
-  data: UsageChargeBreakdown;
+export type queryUsageBreakdownsResponse200 = {
+  data: UsageBreakdownBatch;
   status: 200;
 };
 
-export type breakdownUsageChargesResponseDefault = {
+export type queryUsageBreakdownsResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type breakdownUsageChargesResponseSuccess = breakdownUsageChargesResponse200 & {
+export type queryUsageBreakdownsResponseSuccess = queryUsageBreakdownsResponse200 & {
   headers: Headers;
 };
-export type breakdownUsageChargesResponseError = breakdownUsageChargesResponseDefault & {
+export type queryUsageBreakdownsResponseError = queryUsageBreakdownsResponseDefault & {
   headers: Headers;
 };
 
-export type breakdownUsageChargesResponse =
-  | breakdownUsageChargesResponseSuccess
-  | breakdownUsageChargesResponseError;
+export type queryUsageBreakdownsResponse =
+  | queryUsageBreakdownsResponseSuccess
+  | queryUsageBreakdownsResponseError;
 
-export const getBreakdownUsageChargesUrl = () => {
-  return `https://billing.leaflow.cloud/api/v1/usage-charges:breakdown`;
+export const getQueryUsageBreakdownsUrl = () => {
+  return `https://billing.leaflow.cloud/api/v1/usage-breakdowns`;
 };
 
 /**
- * Calculates the cost breakdown of a metered usage slice on a subscription item at `occurred_at`, per item and in
- * total. Nothing is stored or charged. Settled items return the recorded window's unit rate and allowance
- * coverage; invoiced items also include finalized discounts, tax, and net payment source splits once paid; items
- * not yet settled are evaluated against the historical rate and account discounts effective at `occurred_at`.
- * Items that had no effective rate at `occurred_at` return `unpriced` with null amounts rather than zero.
+ * Calculates cost breakdowns for one or more metered usage slices (up to 100 entries in `usages` and at most
+ * 1000 measured items across the batch) in a single read-only snapshot, returning one outcome per entry in
+ * request order, including per-entry errors. Nothing is stored or charged.
  *
- * Open to the owner of the billing account that covers `occurred_at` and to members of the subscription's project
- * with the project permission `billing:finance.manage` when that project is currently assigned to the same
- * account.
+ * For each slice, settled items return the recorded window's unit rate and allowance coverage; invoiced items
+ * also include finalized discounts, tax, and net payment source splits once paid; items not yet settled are
+ * evaluated against the historical rate and account discounts effective at `occurred_at`. Items that had no
+ * effective rate at `occurred_at` return `unpriced` with null amounts rather than zero.
  *
- * Refused with:
+ * Each entry is authorized independently: open to the owner of the billing account that covers `occurred_at` and
+ * to members of the subscription's project with the project permission `billing:finance.manage` when that project
+ * is currently assigned to the same account.
  *
- * - 400 `BILLING_USAGE_BREAKDOWN_INVALID` when any input field is invalid (`metadata.field`), the subscription item is
- *   not metered, `occurred_at` is outside the item's active service period or project assignment, a duration
- *   exceeds 31 days or crosses a rate-rule or discount boundary, or `duration_seconds` is given for a
+ * Refused at the batch level with 400 `BILLING_USAGE_BREAKDOWN_INVALID` when `usages` is empty, exceeds 100
+ * entries, or contains more than 1000 total measured items across the batch. Individual entries report per-entry
+ * errors on `error` without failing valid siblings, including:
+ *
+ * - 400 `BILLING_USAGE_BREAKDOWN_INVALID` when any input field is invalid (`metadata.field`), the subscription
+ *   item is not metered, `occurred_at` is outside the item's active service period or project assignment, a
+ *   duration exceeds 31 days or crosses a rate-rule or discount boundary, or `duration_seconds` is given for a
  *   non-duration meter;
  * - 404 `BILLING_SUBSCRIPTION_ITEM_NOT_FOUND` when `subscription_item_id` does not exist.
- * @summary Break down usage charges
+ * @summary Query usage breakdowns
  */
-export const breakdownUsageCharges = async (
-  usageChargeBreakdownRequest: UsageChargeBreakdownRequest,
+export const queryUsageBreakdowns = async (
+  usageBreakdownQueryRequest: UsageBreakdownQueryRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<breakdownUsageChargesResponse> => {
+): Promise<queryUsageBreakdownsResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -3286,91 +3292,18 @@ export const breakdownUsageCharges = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getBreakdownUsageChargesUrl(), {
+  const res = await (fetchFn ?? fetch)(getQueryUsageBreakdownsUrl(), {
     ...options,
     method: "QUERY",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(usageChargeBreakdownRequest),
+    body: JSON.stringify(usageBreakdownQueryRequest),
   });
-  const data: breakdownUsageChargesResponse["data"] = (await decodeResponse(
+  const data: queryUsageBreakdownsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as breakdownUsageChargesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as breakdownUsageChargesResponse;
-};
-
-export type batchBreakdownUsageChargesResponse200 = {
-  data: BatchUsageChargeBreakdownResponse;
-  status: 200;
-};
-
-export type batchBreakdownUsageChargesResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type batchBreakdownUsageChargesResponseSuccess = batchBreakdownUsageChargesResponse200 & {
-  headers: Headers;
-};
-export type batchBreakdownUsageChargesResponseError = batchBreakdownUsageChargesResponseDefault & {
-  headers: Headers;
-};
-
-export type batchBreakdownUsageChargesResponse =
-  | batchBreakdownUsageChargesResponseSuccess
-  | batchBreakdownUsageChargesResponseError;
-
-export const getBatchBreakdownUsageChargesUrl = () => {
-  return `https://billing.leaflow.cloud/api/v1/usage-charges:batchBreakdown`;
-};
-
-/**
- * Calculates cost breakdowns for up to 100 metered usage slices (at most 1000 measured entries in total) in a
- * single read-only snapshot, returning one outcome per request in request order, including per-entry errors.
- * Nothing is stored or charged. Each entry follows the same pricing, allowance, discount, tax, and funding rules
- * as `breakdown-usage-charges` and is authorized independently.
- *
- * Refused at the batch level with 400 `BILLING_USAGE_BREAKDOWN_INVALID` when `requests` is empty, exceeds 100
- * entries, or contains more than 1000 total measured items across the batch.
- * @summary Batch break down usage charges
- */
-export const batchBreakdownUsageCharges = async (
-  batchUsageChargeBreakdownRequest: BatchUsageChargeBreakdownRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<batchBreakdownUsageChargesResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getBatchBreakdownUsageChargesUrl(), {
-    ...options,
-    method: "QUERY",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(batchUsageChargeBreakdownRequest),
-  });
-  const data: batchBreakdownUsageChargesResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as batchBreakdownUsageChargesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as batchBreakdownUsageChargesResponse;
+  )) as queryUsageBreakdownsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as queryUsageBreakdownsResponse;
 };
 
 export type listSubscriptionsResponse200 = {
@@ -3759,7 +3692,7 @@ export const getPreviewCancellationUrl = () => {
  *
  * Refused with:
  *
- * - 400 `BILLING_CANCELLATION_INVALID` when `items` is invalid (`metadata.field`), or the items do not share one
+ * - 400 `BILLING_CANCELLATION_INVALID` when `subscription_item_ids` is invalid (`metadata.field`), or the items do not share one
  *   service, project, account, and currency;
  * - 409 `BILLING_CANCELLATION_CONFLICT` when an item is not serving or has ended;
  * - 409 `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an in-progress cancellation
@@ -4672,7 +4605,7 @@ export const getPreviewOrderRefundUrl = (orderId: string) => {
  */
 export const previewOrderRefund = async (
   orderId: string,
-  orderRefundPreviewRequest: OrderRefundPreviewRequest,
+  orderRefundPreviewRequest?: OrderRefundPreviewRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<previewOrderRefundResponse> => {
