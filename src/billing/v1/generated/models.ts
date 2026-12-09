@@ -1291,7 +1291,7 @@ export const InvoiceSource = {
 } as const;
 
 /**
- * `open`: issued and not yet settled; a zero-total invoice is paid at once. `paid` stays paid after a refund, with the refunded part in amount_refunded. `void`: collection has stopped and any funds received have been returned. Usage remains in the open Statement until the normal month-end closing and is not on an invoice before then.
+ * `open`: issued and not yet settled; a zero-total invoice is paid at once. `paid` stays paid after a refund, with the refunded part in amount_refunded. `void`: collection has stopped and any funds received have been returned. `uncollectible`: marked as bad debt after prolonged non-payment; can still be paid to recover to `paid`. Usage remains in the open Statement until the normal month-end closing and is not on an invoice before then.
  */
 export type InvoiceStatus = (typeof InvoiceStatus)[keyof typeof InvoiceStatus];
 
@@ -1299,6 +1299,7 @@ export const InvoiceStatus = {
   open: "open",
   paid: "paid",
   void: "void",
+  uncollectible: "uncollectible",
 } as const;
 
 /**
@@ -1396,6 +1397,11 @@ export interface Invoice {
   finalized_at?: string | null;
   /** @nullable */
   paid_at?: string | null;
+  /**
+   * When the invoice was marked uncollectible. Preserved if later paid.
+   * @nullable
+   */
+  uncollectible_at?: string | null;
 }
 
 export interface InvoiceList {
@@ -5268,7 +5274,7 @@ export type ListInvoicesParams = {
   /**
    * Only invoices in these statuses; omit for every status. Comma-separated, for example `status=open,paid`.
    * @minItems 1
-   * @maxItems 3
+   * @maxItems 4
    */
   status?: InvoiceStatus[];
   /**

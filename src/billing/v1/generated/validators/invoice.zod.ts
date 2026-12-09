@@ -83,6 +83,10 @@ export const Invoice = zod.strictObject({
   source: InvoiceSource.optional(),
   finalized_at: zod.iso.datetime({ offset: true }).nullish(),
   paid_at: zod.iso.datetime({ offset: true }).nullish(),
+  uncollectible_at: zod.iso
+    .datetime({ offset: true })
+    .nullish()
+    .describe("When the invoice was marked uncollectible. Preserved if later paid."),
 });
 
 export type Invoice = zod.input<typeof Invoice>;

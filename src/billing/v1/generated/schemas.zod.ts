@@ -709,7 +709,7 @@ export const listInvoicesQueryPageMax = 2147483647;
 export const listInvoicesQueryPageSizeDefault = 50;
 export const listInvoicesQueryPageSizeMax = 200;
 
-export const listInvoicesQueryStatusMax = 3;
+export const listInvoicesQueryStatusMax = 4;
 
 export const ListInvoicesQueryParams = zod.strictObject({
   page: zod

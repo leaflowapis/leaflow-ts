@@ -15,7 +15,7 @@ export const listInvoicesParamsPageMax = 2147483647;
 export const listInvoicesParamsPageSizeDefault = 50;
 export const listInvoicesParamsPageSizeMax = 200;
 
-export const listInvoicesParamsStatusMax = 3;
+export const listInvoicesParamsStatusMax = 4;
 
 export const ListInvoicesParams = zod.strictObject({
   page: zod.int().min(1).max(listInvoicesParamsPageMax).default(listInvoicesParamsPageDefault),
