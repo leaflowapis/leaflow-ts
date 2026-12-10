@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file leaflow/fleet/dataplane/terminal/v1/terminal.proto.
  */
 export const file_leaflow_fleet_dataplane_terminal_v1_terminal: GenFile = /*@__PURE__*/
-  fileDesc("CjJsZWFmbG93L2ZsZWV0L2RhdGFwbGFuZS90ZXJtaW5hbC92MS90ZXJtaW5hbC5wcm90bxIjbGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEisgIKDUNsaWVudE1lc3NhZ2USRQoGYXR0YWNoGAEgASgLMjMubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxBdHRhY2hIABJDCgVpbnB1dBgCIAEoCzIyLmxlYWZsb3cuZmxlZXQuZGF0YXBsYW5lLnRlcm1pbmFsLnYxLlRlcm1pbmFsSW5wdXRIABJDCgZyZXNpemUYAyABKAsyMS5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbFNpemVIABJFCgZhbnN3ZXIYBCABKAsyMy5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbEFuc3dlckgAQgkKB21lc3NhZ2Ui2QIKDVNlcnZlck1lc3NhZ2USSQoIYXR0YWNoZWQYASABKAsyNS5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbEF0dGFjaGVkSAASRQoGb3V0cHV0GAIgASgLMjMubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxPdXRwdXRIABJDCgZyZXNpemUYAyABKAsyMS5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbFNpemVIABJBCgRleGl0GAQgASgLMjEubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxFeGl0SAASIwoFZXJyb3IYBSABKAsyEi5nb29nbGUucnBjLlN0YXR1c0gAQgkKB21lc3NhZ2UiOQoOVGVybWluYWxBdHRhY2gSDgoGb2Zmc2V0GAEgASgEEhcKD2Fuc3dlcnNfcXVlcmllcxgCIAEoCCKGAQoQVGVybWluYWxBdHRhY2hlZBIOCgZvZmZzZXQYASABKAQSDQoFcmVzZXQYAiABKAgSPwoEc2l6ZRgDIAEoCzIxLmxlYWZsb3cuZmxlZXQuZGF0YXBsYW5lLnRlcm1pbmFsLnYxLlRlcm1pbmFsU2l6ZRISCgpyZXBsYXlfZW5kGAQgASgEIh0KDVRlcm1pbmFsSW5wdXQSDAoEZGF0YRgBIAEoDCIeCg5UZXJtaW5hbEFuc3dlchIMCgRkYXRhGAEgASgMIh4KDlRlcm1pbmFsT3V0cHV0EgwKBGRhdGEYASABKAwiUgoMVGVybWluYWxTaXplEg8KB2NvbHVtbnMYASABKA0SDAoEcm93cxgCIAEoDRIQCgh3aWR0aF9weBgDIAEoDRIRCgloZWlnaHRfcHgYBCABKA0iWQoMVGVybWluYWxFeGl0EhMKCWV4aXRfY29kZRgBIAEoDUgAEhUKC3NpZ25hbF9uYW1lGAIgASgJSAASEwoLY29yZV9kdW1wZWQYAyABKAhCCAoGc3RhdHVzIhAKDlRlcm1pbmFsUG9saWN5QkpaSGdpdGh1Yi5jb20vbGVhZmxvd2FwaXMvbGVhZmxvdy1nby9mbGVldC9kYXRhcGxhbmUvdGVybWluYWwvdjE7dGVybWluYWx2MWIGcHJvdG8z", [file_google_rpc_status]);
+  fileDesc("CjJsZWFmbG93L2ZsZWV0L2RhdGFwbGFuZS90ZXJtaW5hbC92MS90ZXJtaW5hbC5wcm90bxIjbGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEisgIKDUNsaWVudE1lc3NhZ2USRQoGYXR0YWNoGAEgASgLMjMubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxBdHRhY2hIABJDCgVpbnB1dBgCIAEoCzIyLmxlYWZsb3cuZmxlZXQuZGF0YXBsYW5lLnRlcm1pbmFsLnYxLlRlcm1pbmFsSW5wdXRIABJDCgZyZXNpemUYAyABKAsyMS5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbFNpemVIABJFCgZhbnN3ZXIYBCABKAsyMy5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbEFuc3dlckgAQgkKB21lc3NhZ2UipAMKDVNlcnZlck1lc3NhZ2USSQoIYXR0YWNoZWQYASABKAsyNS5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbEF0dGFjaGVkSAASRQoGb3V0cHV0GAIgASgLMjMubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxPdXRwdXRIABJDCgZyZXNpemUYAyABKAsyMS5sZWFmbG93LmZsZWV0LmRhdGFwbGFuZS50ZXJtaW5hbC52MS5UZXJtaW5hbFNpemVIABJBCgRleGl0GAQgASgLMjEubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxFeGl0SAASIwoFZXJyb3IYBSABKAsyEi5nb29nbGUucnBjLlN0YXR1c0gAEkkKCHNuYXBzaG90GAYgASgLMjUubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxTbmFwc2hvdEgAQgkKB21lc3NhZ2UiUwoOVGVybWluYWxBdHRhY2gSDgoGb2Zmc2V0GAEgASgEEhcKD2Fuc3dlcnNfcXVlcmllcxgCIAEoCBIYChBhY2NlcHRzX3NuYXBzaG90GAMgASgIIoYBChBUZXJtaW5hbEF0dGFjaGVkEg4KBm9mZnNldBgBIAEoBBINCgVyZXNldBgCIAEoCBI/CgRzaXplGAMgASgLMjEubGVhZmxvdy5mbGVldC5kYXRhcGxhbmUudGVybWluYWwudjEuVGVybWluYWxTaXplEhIKCnJlcGxheV9lbmQYBCABKAQiHQoNVGVybWluYWxJbnB1dBIMCgRkYXRhGAEgASgMIh4KDlRlcm1pbmFsQW5zd2VyEgwKBGRhdGEYASABKAwiHgoOVGVybWluYWxPdXRwdXQSDAoEZGF0YRgBIAEoDCIgChBUZXJtaW5hbFNuYXBzaG90EgwKBGRhdGEYASABKAwiUgoMVGVybWluYWxTaXplEg8KB2NvbHVtbnMYASABKA0SDAoEcm93cxgCIAEoDRIQCgh3aWR0aF9weBgDIAEoDRIRCgloZWlnaHRfcHgYBCABKA0iWQoMVGVybWluYWxFeGl0EhMKCWV4aXRfY29kZRgBIAEoDUgAEhUKC3NpZ25hbF9uYW1lGAIgASgJSAASEwoLY29yZV9kdW1wZWQYAyABKAhCCAoGc3RhdHVzIhAKDlRlcm1pbmFsUG9saWN5QkpaSGdpdGh1Yi5jb20vbGVhZmxvd2FwaXMvbGVhZmxvdy1nby9mbGVldC9kYXRhcGxhbmUvdGVybWluYWwvdjE7dGVybWluYWx2MWIGcHJvdG8z", [file_google_rpc_status]);
 
 /**
  * A message from the participant on the terminal channel.
@@ -123,6 +123,16 @@ export type ServerMessage = Message<"leaflow.fleet.dataplane.terminal.v1.ServerM
      */
     value: Status;
     case: "error";
+  } | {
+    /**
+     * Screen state snapshot sent immediately after TerminalAttached and before
+     * live TerminalOutput when the session restores the current screen state
+     * instead of replaying raw output bytes. Does not advance the stream offset.
+     *
+     * @generated from field: leaflow.fleet.dataplane.terminal.v1.TerminalSnapshot snapshot = 6;
+     */
+    value: TerminalSnapshot;
+    case: "snapshot";
   } | { case: undefined; value?: undefined };
 };
 
@@ -153,6 +163,15 @@ export type TerminalAttach = Message<"leaflow.fleet.dataplane.terminal.v1.Termin
    * @generated from field: bool answers_queries = 2;
    */
   answersQueries: boolean;
+
+  /**
+   * The participant understands TerminalSnapshot frames and prefers restoring
+   * from a serialized screen state snapshot when attaching from the beginning
+   * of an alternate screen or from an offset that is no longer kept.
+   *
+   * @generated from field: bool accepts_snapshot = 3;
+   */
+  acceptsSnapshot: boolean;
 };
 
 /**
@@ -169,16 +188,17 @@ export const TerminalAttachSchema: GenMessage<TerminalAttach> = /*@__PURE__*/
  */
 export type TerminalAttached = Message<"leaflow.fleet.dataplane.terminal.v1.TerminalAttached"> & {
   /**
-   * The offset of the first output that follows: the requested one when it
-   * is still kept, otherwise the current end, and nothing is replayed.
+   * The offset of the first TerminalOutput that follows: the requested one when
+   * it is still kept and replayed, otherwise the current end.
    *
    * @generated from field: uint64 offset = 1;
    */
   offset: bigint;
 
   /**
-   * The requested offset is no longer kept. The participant resets its terminal
-   * (ECMA-48 RIS) before applying what follows, and the session makes the
+   * The participant resets its terminal (ECMA-48 RIS) before applying any
+   * TerminalSnapshot frames and TerminalOutput that follow. When the
+   * participant did not set accepts_snapshot, the session also makes the
    * program redraw by changing the size and back (SIGWINCH).
    *
    * @generated from field: bool reset = 2;
@@ -195,7 +215,7 @@ export type TerminalAttached = Message<"leaflow.fleet.dataplane.terminal.v1.Term
   /**
    * The end of the output when the participant attached: the output from
    * offset up to here is replayed, what follows is new. Equal to offset when
-   * nothing is replayed.
+   * no raw output bytes are replayed.
    *
    * @generated from field: uint64 replay_end = 4;
    */
@@ -273,6 +293,30 @@ export const TerminalOutputSchema: GenMessage<TerminalOutput> = /*@__PURE__*/
   messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 6);
 
 /**
+ * A chunk of serialized terminal screen state (VT/ANSI sequences) sent on
+ * attach before live TerminalOutput resumes at TerminalAttached.offset.
+ * Does not advance the output stream offset; queries must not be answered
+ * while applying it.
+ *
+ * @generated from message leaflow.fleet.dataplane.terminal.v1.TerminalSnapshot
+ */
+export type TerminalSnapshot = Message<"leaflow.fleet.dataplane.terminal.v1.TerminalSnapshot"> & {
+  /**
+   * The bytes, at most 64 KiB.
+   *
+   * @generated from field: bytes data = 1;
+   */
+  data: Uint8Array;
+};
+
+/**
+ * Describes the message leaflow.fleet.dataplane.terminal.v1.TerminalSnapshot.
+ * Use `create(TerminalSnapshotSchema)` to create a new message.
+ */
+export const TerminalSnapshotSchema: GenMessage<TerminalSnapshot> = /*@__PURE__*/
+  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 7);
+
+/**
  * The size of a terminal (RFC 4254 §6.7 "window-change"; struct winsize).
  *
  * @generated from message leaflow.fleet.dataplane.terminal.v1.TerminalSize
@@ -312,7 +356,7 @@ export type TerminalSize = Message<"leaflow.fleet.dataplane.terminal.v1.Terminal
  * Use `create(TerminalSizeSchema)` to create a new message.
  */
 export const TerminalSizeSchema: GenMessage<TerminalSize> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 7);
+  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 8);
 
 /**
  * How the shell ended (RFC 4254 §6.10).
@@ -358,7 +402,7 @@ export type TerminalExit = Message<"leaflow.fleet.dataplane.terminal.v1.Terminal
  * Use `create(TerminalExitSchema)` to create a new message.
  */
 export const TerminalExitSchema: GenMessage<TerminalExit> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 8);
+  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 9);
 
 /**
  * Allows a participant to use the terminal. Carried in the participant's
@@ -374,5 +418,5 @@ export type TerminalPolicy = Message<"leaflow.fleet.dataplane.terminal.v1.Termin
  * Use `create(TerminalPolicySchema)` to create a new message.
  */
 export const TerminalPolicySchema: GenMessage<TerminalPolicy> = /*@__PURE__*/
-  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 9);
+  messageDesc(file_leaflow_fleet_dataplane_terminal_v1_terminal, 10);
 
