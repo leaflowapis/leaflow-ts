@@ -17,14 +17,16 @@
  *   `/api/v1/api-keys`, `/api/v1/kv-secrets`, `/api/v1/ssh-keys`, `/api/v1/tls-certificates`,
  *   `/api/v1/docker-registries`, `/api/v1/secure-notes`) with exact request validation and public
  *   metadata fields.
- * - Every secret is identified by its `slug`, the only identifier this API exposes.
- *   `GET /api/v1/secrets` and `GET /api/v1/secrets:lookup` search and resolve secrets across
+ * - Every secret is identified by its server-assigned UUID `id`.
+ *   `GET /api/v1/secrets` and `GET /api/v1/secrets/{secretId}` search and inspect secrets across
  *   every type at once.
  * - Public halves — such as SSH public keys, PEM certificate chains, certificate SANs and expiry
  *   timestamps, registry server addresses, usernames, and KV field names — are included directly
  *   on resource responses. Private keys, passwords, tokens, TOTP seeds, and note contents are
  *   never included on listings or metadata reads.
- * - `vault:secret.use` permits platform injection and live TOTP code computation
+ * - `vault:secret.create` permits creating new secrets in the project; `vault:secret.manage`
+ *   permits updating, rotating, sealing, and deleting existing secrets. `vault:secret.use`
+ *   permits platform injection and live TOTP code computation
  *   (`POST /api/v1/logins/{secretId}:generateTotp`). `vault:secret.reveal` permits human members
  *   to read stored secret material through `:reveal` while `revealable` is `true`. Service
  *   accounts cannot call `:reveal`, and sealing (`revealable: false`) is irreversible.
@@ -40,7 +42,7 @@ import { SecretType } from "./secretType.zod.js";
 
 export const SecretSummaryResource = zod
   .strictObject({
-    slug: zod.string(),
+    id: zod.uuid(),
     name: zod.string(),
     description: zod.string(),
     type: SecretType,
@@ -74,7 +76,7 @@ export const SecretSummaryResource = zod
     created_at: zod.iso.datetime({ offset: true }),
     updated_at: zod.iso.datetime({ offset: true }),
   })
-  .describe("Cross-type summary returned by unified search and lookup.");
+  .describe("Cross-type summary returned by unified search and get.");
 
 export type SecretSummaryResource = zod.input<typeof SecretSummaryResource>;
 export type SecretSummaryResourceOutput = zod.output<typeof SecretSummaryResource>;

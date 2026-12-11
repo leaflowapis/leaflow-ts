@@ -17,14 +17,16 @@
  *   `/api/v1/api-keys`, `/api/v1/kv-secrets`, `/api/v1/ssh-keys`, `/api/v1/tls-certificates`,
  *   `/api/v1/docker-registries`, `/api/v1/secure-notes`) with exact request validation and public
  *   metadata fields.
- * - Every secret is identified by its `slug`, the only identifier this API exposes.
- *   `GET /api/v1/secrets` and `GET /api/v1/secrets:lookup` search and resolve secrets across
+ * - Every secret is identified by its server-assigned UUID `id`.
+ *   `GET /api/v1/secrets` and `GET /api/v1/secrets/{secretId}` search and inspect secrets across
  *   every type at once.
  * - Public halves — such as SSH public keys, PEM certificate chains, certificate SANs and expiry
  *   timestamps, registry server addresses, usernames, and KV field names — are included directly
  *   on resource responses. Private keys, passwords, tokens, TOTP seeds, and note contents are
  *   never included on listings or metadata reads.
- * - `vault:secret.use` permits platform injection and live TOTP code computation
+ * - `vault:secret.create` permits creating new secrets in the project; `vault:secret.manage`
+ *   permits updating, rotating, sealing, and deleting existing secrets. `vault:secret.use`
+ *   permits platform injection and live TOTP code computation
  *   (`POST /api/v1/logins/{secretId}:generateTotp`). `vault:secret.reveal` permits human members
  *   to read stored secret material through `:reveal` while `revealable` is `true`. Service
  *   accounts cannot call `:reveal`, and sealing (`revealable: false`) is irreversible.
@@ -65,7 +67,6 @@ import type {
   ListTlsCertificatesParams,
   LoginSecretListResponse,
   LoginSecretResource,
-  LookupSecretParams,
   RevealApiKeyResponse,
   RevealBasicAuthResponse,
   RevealDockerRegistryResponse,
@@ -190,59 +191,47 @@ export const listSecrets = async (
   return { data, status: res.status, headers: res.headers } as listSecretsResponse;
 };
 
-export type lookupSecretResponse200 = {
+export type getSecretResponse200 = {
   data: SecretSummaryResource;
   status: 200;
 };
 
-export type lookupSecretResponseDefault = {
+export type getSecretResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type lookupSecretResponseSuccess = lookupSecretResponse200 & {
+export type getSecretResponseSuccess = getSecretResponse200 & {
   headers: Headers;
 };
-export type lookupSecretResponseError = lookupSecretResponseDefault & {
+export type getSecretResponseError = getSecretResponseDefault & {
   headers: Headers;
 };
 
-export type lookupSecretResponse = lookupSecretResponseSuccess | lookupSecretResponseError;
+export type getSecretResponse = getSecretResponseSuccess | getSecretResponseError;
 
-export const getLookupSecretUrl = (params: LookupSecretParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://vault.leaflow.cloud/api/v1/secrets:lookup?${stringifiedParams}`
-    : `https://vault.leaflow.cloud/api/v1/secrets:lookup`;
+export const getGetSecretUrl = (secretId: string) => {
+  return `https://vault.leaflow.cloud/api/v1/secrets/${encodeURIComponent(String(secretId))}`;
 };
 
 /**
- * @summary Look up any secret by slug
+ * @summary Get a secret summary of any type
  */
-export const lookupSecret = async (
-  params: LookupSecretParams,
+export const getSecret = async (
+  secretId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<lookupSecretResponse> => {
-  const res = await (fetchFn ?? fetch)(getLookupSecretUrl(params), {
+): Promise<getSecretResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetSecretUrl(secretId), {
     ...options,
     method: "GET",
   });
-  const data: lookupSecretResponse["data"] = (await decodeResponse(
+  const data: getSecretResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as lookupSecretResponse["data"];
-  return { data, status: res.status, headers: res.headers } as lookupSecretResponse;
+  )) as getSecretResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getSecretResponse;
 };
 
 export type deleteSecretResponse204 = {

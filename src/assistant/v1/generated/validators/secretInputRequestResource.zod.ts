@@ -35,7 +35,10 @@ import * as zod from "zod";
 import { SecretInputFieldResource } from "./secretInputFieldResource.zod.js";
 
 export const SecretInputRequestResource = zod.strictObject({
-  secretId: zod.string().describe("Id to store the secret under; the assistant chooses it."),
+  secretId: zod
+    .uuid()
+    .nullable()
+    .describe("Existing Vault secret UUID to update or rotate; null when creating a new secret."),
   name: zod.string(),
   secretType: zod.enum([
     "login",
@@ -47,7 +50,7 @@ export const SecretInputRequestResource = zod.strictObject({
     "docker_registry",
     "secure_note",
   ]),
-  mode: zod.enum(["create", "upsert"]),
+  mode: zod.enum(["create", "update"]),
   description: zod.string(),
   tags: zod.array(zod.string()),
   fields: zod.array(SecretInputFieldResource),

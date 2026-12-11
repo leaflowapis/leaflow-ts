@@ -17,14 +17,16 @@
  *   `/api/v1/api-keys`, `/api/v1/kv-secrets`, `/api/v1/ssh-keys`, `/api/v1/tls-certificates`,
  *   `/api/v1/docker-registries`, `/api/v1/secure-notes`) with exact request validation and public
  *   metadata fields.
- * - Every secret is identified by its `slug`, the only identifier this API exposes.
- *   `GET /api/v1/secrets` and `GET /api/v1/secrets:lookup` search and resolve secrets across
+ * - Every secret is identified by its server-assigned UUID `id`.
+ *   `GET /api/v1/secrets` and `GET /api/v1/secrets/{secretId}` search and inspect secrets across
  *   every type at once.
  * - Public halves — such as SSH public keys, PEM certificate chains, certificate SANs and expiry
  *   timestamps, registry server addresses, usernames, and KV field names — are included directly
  *   on resource responses. Private keys, passwords, tokens, TOTP seeds, and note contents are
  *   never included on listings or metadata reads.
- * - `vault:secret.use` permits platform injection and live TOTP code computation
+ * - `vault:secret.create` permits creating new secrets in the project; `vault:secret.manage`
+ *   permits updating, rotating, sealing, and deleting existing secrets. `vault:secret.use`
+ *   permits platform injection and live TOTP code computation
  *   (`POST /api/v1/logins/{secretId}:generateTotp`). `vault:secret.reveal` permits human members
  *   to read stored secret material through `:reveal` while `revealable` is `true`. Service
  *   accounts cannot call `:reveal`, and sealing (`revealable: false`) is irreversible.
@@ -55,10 +57,10 @@ export const SecretStatus = {
 } as const;
 
 /**
- * Cross-type summary returned by unified search and lookup.
+ * Cross-type summary returned by unified search and get.
  */
 export interface SecretSummaryResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   type: SecretType;
@@ -105,7 +107,7 @@ export interface SecretSummaryListResponse {
 }
 
 export interface LoginSecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -149,12 +151,6 @@ export interface LoginSecretListResponse {
 export type CreateLoginRequestFields = { [key: string]: string };
 
 export interface CreateLoginRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -252,7 +248,7 @@ export interface UpdateLoginRequest {
 export type RevealLoginResponseFields = { [key: string]: string };
 
 export interface RevealLoginResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   username: string;
@@ -270,7 +266,7 @@ export interface TotpCodeResponse {
 }
 
 export interface BasicAuthSecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -309,12 +305,6 @@ export interface BasicAuthSecretListResponse {
 }
 
 export interface CreateBasicAuthRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -398,7 +388,7 @@ export interface UpdateBasicAuthRequest {
 }
 
 export interface RevealBasicAuthResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   username: string;
@@ -406,7 +396,7 @@ export interface RevealBasicAuthResponse {
 }
 
 export interface ApiKeySecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -449,12 +439,6 @@ export interface ApiKeySecretListResponse {
 export type CreateApiKeyRequestFields = { [key: string]: string };
 
 export interface CreateApiKeyRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -532,7 +516,7 @@ export interface UpdateApiKeyRequest {
 export type RevealApiKeyResponseFields = { [key: string]: string };
 
 export interface RevealApiKeyResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   provider: string;
@@ -541,7 +525,7 @@ export interface RevealApiKeyResponse {
 }
 
 export interface KvSecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -582,12 +566,6 @@ export interface KvSecretListResponse {
 export type CreateKvSecretRequestData = { [key: string]: string };
 
 export interface CreateKvSecretRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -657,14 +635,14 @@ export interface UpdateKvSecretRequest {
 export type RevealKvSecretResponseData = { [key: string]: string };
 
 export interface RevealKvSecretResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   data: RevealKvSecretResponseData;
 }
 
 export interface SshKeySecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -706,12 +684,6 @@ export interface SshKeySecretListResponse {
 }
 
 export interface CreateSshKeyRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -790,7 +762,7 @@ export interface UpdateSshKeyRequest {
 }
 
 export interface RevealSshKeyResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   public_key: string;
@@ -799,7 +771,7 @@ export interface RevealSshKeyResponse {
 }
 
 export interface TlsCertificateSecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -848,12 +820,6 @@ export interface TlsCertificateSecretListResponse {
 }
 
 export interface CreateTlsCertificateRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -943,7 +909,7 @@ export interface UpdateTlsCertificateRequest {
 }
 
 export interface RevealTlsCertificateResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   certificate: string;
@@ -952,7 +918,7 @@ export interface RevealTlsCertificateResponse {
 }
 
 export interface DockerRegistrySecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -993,12 +959,6 @@ export interface DockerRegistrySecretListResponse {
 }
 
 export interface CreateDockerRegistryRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -1096,7 +1056,7 @@ export interface UpdateDockerRegistryRequest {
 }
 
 export interface RevealDockerRegistryResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   server: string;
@@ -1108,7 +1068,7 @@ export interface RevealDockerRegistryResponse {
 }
 
 export interface SecureNoteSecretResource {
-  slug: string;
+  id: string;
   name: string;
   description: string;
   status: SecretStatus;
@@ -1148,12 +1108,6 @@ export interface SecureNoteSecretListResponse {
 }
 
 export interface CreateSecureNoteRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -1227,7 +1181,7 @@ export interface UpdateSecureNoteRequest {
 }
 
 export interface RevealSecureNoteResponse {
-  slug: string;
+  id: string;
   /** @minimum 1 */
   version: number;
   content: string;
@@ -1323,7 +1277,7 @@ export interface Error {
 }
 
 /**
- * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+ * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
  */
 export type QueryParameter = string;
 
@@ -1344,7 +1298,7 @@ export type ManagedByParameter = string;
 
 export type ListSecretsParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1383,19 +1337,9 @@ export type ListSecretsParams = {
   page_size?: number;
 };
 
-export type LookupSecretParams = {
-  /**
-   * Slug of the secret.
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$
-   */
-  slug: string;
-};
-
 export type ListLoginsParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1432,7 +1376,7 @@ export type ListLoginsParams = {
 
 export type ListBasicAuthsParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1469,7 +1413,7 @@ export type ListBasicAuthsParams = {
 
 export type ListApiKeysParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1506,7 +1450,7 @@ export type ListApiKeysParams = {
 
 export type ListKvSecretsParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1543,7 +1487,7 @@ export type ListKvSecretsParams = {
 
 export type ListSshKeysParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1580,7 +1524,7 @@ export type ListSshKeysParams = {
 
 export type ListTlsCertificatesParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1621,7 +1565,7 @@ export type ListTlsCertificatesParams = {
 
 export type ListDockerRegistriesParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;
@@ -1658,7 +1602,7 @@ export type ListDockerRegistriesParams = {
 
 export type ListSecureNotesParams = {
   /**
-   * Keyword search over slug, name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
+   * Keyword search over name, public locator fields (domains, URIs, server, username, fingerprint, field keys), tags, and description.
    * @maxLength 200
    */
   q?: QueryParameter;

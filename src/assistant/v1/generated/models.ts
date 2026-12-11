@@ -1197,7 +1197,7 @@ export type SecretInputRequestResourceMode =
 
 export const SecretInputRequestResourceMode = {
   create: "create",
-  upsert: "upsert",
+  update: "update",
 } as const;
 
 export type SecretInputFieldResourceKind =
@@ -1220,8 +1220,11 @@ export interface SecretInputFieldResource {
 }
 
 export interface SecretInputRequestResource {
-  /** Id to store the secret under; the assistant chooses it. */
-  secretId: string;
+  /**
+   * Existing Vault secret UUID to update or rotate; null when creating a new secret.
+   * @nullable
+   */
+  secretId: string | null;
   name: string;
   secretType: SecretInputRequestResourceSecretType;
   mode: SecretInputRequestResourceMode;
@@ -1241,7 +1244,11 @@ export const SecretInputResultResourceStatus = {
 
 export interface SecretInputResultResource {
   status: SecretInputResultResourceStatus;
-  secretId: string;
+  /**
+   * Vault secret UUID when stored (or targeted by an update); null when a create request was declined or superseded.
+   * @nullable
+   */
+  secretId: string | null;
   secretType: string;
   fieldKeys: string[];
   /** @nullable */
@@ -1589,8 +1596,7 @@ export interface SubmitSecretInputRequestBody {
   /** Set true when the person chooses to skip or decline providing the credential. */
   declined?: boolean;
   /**
-   * Id of the secret, as chosen when it was stored. Required unless declined.
-   * @maxLength 64
+   * Secret UUID returned by Vault after storing the credential. Required unless declined.
    * @nullable
    */
   secretId?: string | null;

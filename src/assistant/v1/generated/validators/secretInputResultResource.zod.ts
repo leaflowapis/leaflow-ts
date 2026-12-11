@@ -35,7 +35,12 @@ import * as zod from "zod";
 
 export const SecretInputResultResource = zod.strictObject({
   status: zod.enum(["stored", "declined", "superseded"]),
-  secretId: zod.string(),
+  secretId: zod
+    .uuid()
+    .nullable()
+    .describe(
+      "Vault secret UUID when stored (or targeted by an update); null when a create request was declined or superseded.",
+    ),
   secretType: zod.string(),
   fieldKeys: zod.array(zod.string()),
   submittedByUserId: zod.string().nullable(),

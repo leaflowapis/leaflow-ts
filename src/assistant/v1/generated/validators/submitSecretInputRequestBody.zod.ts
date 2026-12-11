@@ -33,8 +33,6 @@
  */
 import * as zod from "zod";
 
-export const submitSecretInputRequestBodySecretIdMax = 64;
-
 export const submitSecretInputRequestBodySecretTypeMax = 32;
 
 export const submitSecretInputRequestBodyFieldKeysItemMax = 64;
@@ -47,10 +45,11 @@ export const SubmitSecretInputRequestBody = zod.strictObject({
     .optional()
     .describe("Set true when the person chooses to skip or decline providing the credential."),
   secretId: zod
-    .string()
-    .max(submitSecretInputRequestBodySecretIdMax)
+    .uuid()
     .nullish()
-    .describe("Id of the secret, as chosen when it was stored. Required unless declined."),
+    .describe(
+      "Secret UUID returned by Vault after storing the credential. Required unless declined.",
+    ),
   secretType: zod.string().max(submitSecretInputRequestBodySecretTypeMax).nullish(),
   fieldKeys: zod
     .array(zod.string().min(1).max(submitSecretInputRequestBodyFieldKeysItemMax))
