@@ -10,11 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
  * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
- * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
  *
@@ -25,8 +24,6 @@
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
- * - `RECOMMENDATION_MODEL_NOT_FOUND` (404) — model version does not exist in the dataset.
- * - `RECOMMENDATION_JOB_NOT_FOUND` (404) — training job does not exist in the dataset.
  * - `RECOMMENDATION_REVISION_CONFLICT` (409) — stale dataset or source revision, or conflicting content at the same revision.
  * - `RECOMMENDATION_EVENT_CONFLICT` (409) — event ID reused with a different payload.
  * - `RECOMMENDATION_INVALID_ATTRIBUTION` (400) — invalid, expired, or mismatched attribution token.

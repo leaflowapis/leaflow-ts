@@ -10,11 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
  * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
- * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
  *
@@ -25,8 +24,6 @@
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
- * - `RECOMMENDATION_MODEL_NOT_FOUND` (404) — model version does not exist in the dataset.
- * - `RECOMMENDATION_JOB_NOT_FOUND` (404) — training job does not exist in the dataset.
  * - `RECOMMENDATION_REVISION_CONFLICT` (409) — stale dataset or source revision, or conflicting content at the same revision.
  * - `RECOMMENDATION_EVENT_CONFLICT` (409) — event ID reused with a different payload.
  * - `RECOMMENDATION_INVALID_ATTRIBUTION` (400) — invalid, expired, or mismatched attribution token.
@@ -35,6 +32,17 @@
  * - `RECOMMENDATION_UNAVAILABLE` (503) — service temporarily unavailable.
  * OpenAPI spec version: 1.0.0
  */
+/**
+ * Whether automatic personalization is warming up on early traffic (`warming`) or active (`ready`).
+ */
+export type PersonalizationStatus =
+  (typeof PersonalizationStatus)[keyof typeof PersonalizationStatus];
+
+export const PersonalizationStatus = {
+  warming: "warming",
+  ready: "ready",
+} as const;
+
 export type EnablementStatus = (typeof EnablementStatus)[keyof typeof EnablementStatus];
 
 export const EnablementStatus = {
@@ -163,9 +171,11 @@ export interface Dataset {
   policy: ServingPolicy;
   /** @minimum 1 */
   revision: number;
-  /** @nullable */
-  active_model_id: string | null;
-  /** @nullable */
+  personalization_status: PersonalizationStatus;
+  /**
+   * Timestamp of the most recent automatic personalization refresh, or null before the first refresh.
+   * @nullable
+   */
   last_trained_at: string | null;
   created_at: string;
   updated_at: string;
@@ -466,80 +476,6 @@ export interface BatchRecordFeedbackRequest {
   events: FeedbackRequest[];
 }
 
-export type ModelMetrics = { [key: string]: number };
-
-export interface Model {
-  id: string;
-  /** @minimum 0 */
-  samples: number;
-  trained_until: string;
-  metrics: ModelMetrics;
-  created_at: string;
-}
-
-export interface ModelList {
-  items: Model[];
-}
-
-export interface ActivateModelRequest {
-  /**
-   * Retained model version UUID to activate, or `null` to revert to baseline ranking.
-   * @nullable
-   */
-  model_id: string | null;
-}
-
-export type TrainingJobTrigger = (typeof TrainingJobTrigger)[keyof typeof TrainingJobTrigger];
-
-export const TrainingJobTrigger = {
-  manual: "manual",
-  scheduled: "scheduled",
-} as const;
-
-export type TrainingJobStatus = (typeof TrainingJobStatus)[keyof typeof TrainingJobStatus];
-
-export const TrainingJobStatus = {
-  queued: "queued",
-  running: "running",
-  succeeded: "succeeded",
-  failed: "failed",
-  canceled: "canceled",
-} as const;
-
-export interface TrainingJob {
-  id: string;
-  dataset_id: string;
-  trigger: TrainingJobTrigger;
-  status: TrainingJobStatus;
-  /** @nullable */
-  model_id: string | null;
-  error_code: string;
-  error_message: string;
-  /** @nullable */
-  started_at: string | null;
-  /** @nullable */
-  finished_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-/**
- * Pagination metadata for stable numbered pages. total_count is returned only when the operation can determine it without an unbounded scan.
- */
-export interface OffsetPagination {
-  /** @minimum 1 */
-  page: number;
-  /** @minimum 1 */
-  page_size: number;
-  /** @minimum 0 */
-  total_count?: number;
-}
-
-export interface TrainingJobList {
-  items: TrainingJob[];
-  pagination: OffsetPagination;
-}
-
 export interface Statistic {
   type: string;
   scene: string;
@@ -554,6 +490,18 @@ export interface StatList {
   window_start: string;
   window_end: string;
   items: Statistic[];
+}
+
+/**
+ * Pagination metadata for stable numbered pages. total_count is returned only when the operation can determine it without an unbounded scan.
+ */
+export interface OffsetPagination {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  page_size: number;
+  /** @minimum 0 */
+  total_count?: number;
 }
 
 export interface DatasetList {
@@ -690,33 +638,7 @@ export interface DashboardSummary {
   items: number;
   /** @minimum 0 */
   public_items: number;
-  /** @minimum 0 */
-  active_models: number;
-  /** @minimum 0 */
-  active_training_jobs: number;
-  /** @minimum 0 */
-  failed_training_jobs_24h: number;
   metrics: DashboardMetrics;
-}
-
-export interface ModelSummary {
-  id: string;
-  /** @minimum 0 */
-  samples: number;
-  trained_until: string;
-  created_at: string;
-}
-
-export interface TrainingJobSummary {
-  id: string;
-  status: TrainingJobStatus;
-  trigger: TrainingJobTrigger;
-  /** @nullable */
-  model_id: string | null;
-  error_code: string;
-  created_at: string;
-  /** @nullable */
-  finished_at: string | null;
 }
 
 export interface DatasetStatus {
@@ -730,8 +652,9 @@ export interface DatasetStatus {
   public_items: number;
   /** @nullable */
   latest_item_at: string | null;
-  active_model: ModelSummary | null;
-  latest_job: TrainingJobSummary | null;
+  personalization_status: PersonalizationStatus;
+  /** @nullable */
+  last_trained_at: string | null;
   metrics: DashboardMetrics;
   top_trending: TrendingItem[];
 }
@@ -769,7 +692,7 @@ export interface DatasetQuery {
    * @maxLength 160
    */
   name_contains?: string;
-  has_active_model?: boolean;
+  personalization_status?: PersonalizationStatus;
   created_at?: TimestampRange;
   /**
    * @minItems 1
@@ -1220,6 +1143,32 @@ export interface BatchGetViewerProfilesRequest {
   limit?: number;
 }
 
+export type ViewerListSort = (typeof ViewerListSort)[keyof typeof ViewerListSort];
+
+export const ViewerListSort = {
+  last_active: "last_active",
+  events: "events",
+  likes: "likes",
+} as const;
+
+export interface ViewerSummary {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  viewer_id: string;
+  maturity: ViewerMaturity;
+  activity: ViewerActivity;
+  /** Whether explicit interests or mute filters are saved for this viewer. */
+  has_preferences: boolean;
+}
+
+export interface ViewerList {
+  window: ProfileWindow;
+  items: ViewerSummary[];
+  pagination: OffsetPagination;
+}
+
 export interface ViewerProfileList {
   items: ViewerProfile[];
 }
@@ -1509,6 +1458,35 @@ export type GetTrendingParams = {
   limit?: number;
 };
 
+export type ListViewersParams = {
+  /**
+   * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
+   */
+  window?: ProfileWindow;
+  /**
+   * Optional case-insensitive substring filter applied to `viewer_id`.
+   * @minLength 1
+   * @maxLength 200
+   */
+  search?: string;
+  /**
+   * Sort order (`last_active`, `events`, or `likes`). Defaults to `last_active`.
+   */
+  sort?: ViewerListSort;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
 export type GetViewerProfileParams = {
   /**
    * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
@@ -1564,21 +1542,6 @@ export type ListViewerInteractionsParams = {
    * @maxLength 1024
    */
   cursor?: string;
-};
-
-export type ListTrainingJobsParams = {
-  /**
-   * 1-based page number. Defaults to 1.
-   * @minimum 1
-   * @maximum 2147483647
-   */
-  page?: number;
-  /**
-   * Items per page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  page_size?: number;
 };
 
 export type GetDatasetStatsParams = {

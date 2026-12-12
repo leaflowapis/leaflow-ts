@@ -10,11 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
  * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
- * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
  *
@@ -25,8 +24,6 @@
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
- * - `RECOMMENDATION_MODEL_NOT_FOUND` (404) — model version does not exist in the dataset.
- * - `RECOMMENDATION_JOB_NOT_FOUND` (404) — training job does not exist in the dataset.
  * - `RECOMMENDATION_REVISION_CONFLICT` (409) — stale dataset or source revision, or conflicting content at the same revision.
  * - `RECOMMENDATION_EVENT_CONFLICT` (409) — event ID reused with a different payload.
  * - `RECOMMENDATION_INVALID_ATTRIBUTION` (400) — invalid, expired, or mismatched attribution token.
@@ -36,8 +33,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-
-import { ActivateModelRequest } from "./validators/activateModelRequest.zod.js";
 
 import { BatchGetViewerProfilesRequest } from "./validators/batchGetViewerProfilesRequest.zod.js";
 
@@ -64,8 +59,8 @@ import { SyncItemRequest } from "./validators/syncItemRequest.zod.js";
 import { UpdateDatasetRequest } from "./validators/updateDatasetRequest.zod.js";
 
 /**
- * Returns a project overview covering dataset totals, catalog counts, active models,
- * training activity, interaction metrics over the requested window, and top trending items.
+ * Returns a project overview covering dataset totals, catalog counts, personalization readiness,
+ * interaction metrics over the requested window, and top trending items.
  * @summary Get project dashboard
  */
 export const GetDashboardQueryParams = zod.strictObject({
@@ -135,7 +130,7 @@ export const QueryDatasetsQueryParams = zod.strictObject({
 export const QueryDatasetsBody = DatasetQuery;
 
 /**
- * Returns dataset settings, serving policy, and active model metadata.
+ * Returns dataset settings, serving policy, and personalization readiness.
  * @summary Get a dataset
  */
 export const GetDatasetParams = zod.strictObject({
@@ -154,7 +149,7 @@ export const UpdateDatasetParams = zod.strictObject({
 export const UpdateDatasetBody = UpdateDatasetRequest;
 
 /**
- * Deletes the dataset and its associated items, models, and metrics.
+ * Deletes the dataset and its associated items, viewer state, and metrics.
  * Supply the current `revision` (`RECOMMENDATION_REVISION_CONFLICT`).
  * @summary Delete a dataset
  */
@@ -468,6 +463,52 @@ export const BatchRecordFeedbackParams = zod.strictObject({
 export const BatchRecordFeedbackBody = BatchRecordFeedbackRequest;
 
 /**
+ * Lists viewers with recorded activity or saved preferences in the dataset over the requested
+ * window. Supports substring filtering on `viewer_id` and sorting by recency or engagement volume.
+ * @summary List active viewers
+ */
+export const ListViewersParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+});
+
+export const listViewersQuerySearchMax = 200;
+
+export const listViewersQueryPageDefault = 1;
+export const listViewersQueryPageMax = 2147483647;
+
+export const listViewersQueryPageSizeDefault = 50;
+export const listViewersQueryPageSizeMax = 200;
+
+export const ListViewersQueryParams = zod.strictObject({
+  window: zod
+    .enum(["7d", "30d", "90d"])
+    .optional()
+    .describe("Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`."),
+  search: zod
+    .string()
+    .min(1)
+    .max(listViewersQuerySearchMax)
+    .optional()
+    .describe("Optional case-insensitive substring filter applied to `viewer_id`."),
+  sort: zod
+    .enum(["last_active", "events", "likes"])
+    .optional()
+    .describe("Sort order (`last_active`, `events`, or `likes`). Defaults to `last_active`."),
+  page: zod
+    .int()
+    .min(1)
+    .max(listViewersQueryPageMax)
+    .default(listViewersQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listViewersQueryPageSizeMax)
+    .default(listViewersQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
  * Returns interest profiles for up to 50 unique viewers in a single request. Viewers without
  * recorded interactions are returned as cold profiles (`maturity: "cold"`) rather than omitted.
  * Duplicate `viewer_ids` are rejected with `400 RECOMMENDATION_INVALID_REQUEST`.
@@ -651,72 +692,6 @@ export const ListViewerInteractionsQueryParams = zod.strictObject({
     .optional()
     .describe("The next_cursor returned by the previous page. Omit it for the first page."),
 });
-
-/**
- * Schedules an asynchronous training job for the dataset. If a job is already queued or running for
- * this dataset, that active job is returned instead of creating a duplicate.
- * @summary Schedule model training
- */
-export const CreateTrainingJobParams = zod.strictObject({
-  datasetId: zod.uuid().describe("Dataset UUID."),
-});
-
-/**
- * Lists recent training jobs for the dataset, newest first.
- * @summary List training jobs
- */
-export const ListTrainingJobsParams = zod.strictObject({
-  datasetId: zod.uuid().describe("Dataset UUID."),
-});
-
-export const listTrainingJobsQueryPageDefault = 1;
-export const listTrainingJobsQueryPageMax = 2147483647;
-
-export const listTrainingJobsQueryPageSizeDefault = 50;
-export const listTrainingJobsQueryPageSizeMax = 200;
-
-export const ListTrainingJobsQueryParams = zod.strictObject({
-  page: zod
-    .int()
-    .min(1)
-    .max(listTrainingJobsQueryPageMax)
-    .default(listTrainingJobsQueryPageDefault)
-    .describe("1-based page number. Defaults to 1."),
-  page_size: zod
-    .int()
-    .min(1)
-    .max(listTrainingJobsQueryPageSizeMax)
-    .default(listTrainingJobsQueryPageSizeDefault)
-    .describe("Items per page. Defaults to 50; at most 200."),
-});
-
-/**
- * Returns the current status, timing, produced model version, or failure reason of a training job.
- * @summary Get a training job
- */
-export const GetTrainingJobParams = zod.strictObject({
-  datasetId: zod.uuid().describe("Dataset UUID."),
-  jobId: zod.uuid().describe("Training job UUID."),
-});
-
-/**
- * Lists retained model versions for the dataset, newest first.
- * @summary List model versions
- */
-export const ListModelsParams = zod.strictObject({
-  datasetId: zod.uuid().describe("Dataset UUID."),
-});
-
-/**
- * Activates a retained model version for personalized ranking, or passes `model_id: null` to revert to
- * baseline ranking. Does not alter dataset serving policy.
- * @summary Set active model
- */
-export const ActivateModelParams = zod.strictObject({
-  datasetId: zod.uuid().describe("Dataset UUID."),
-});
-
-export const ActivateModelBody = ActivateModelRequest;
 
 /**
  * Returns deduplicated event and unique viewer counts grouped by event type, scene, and policy.

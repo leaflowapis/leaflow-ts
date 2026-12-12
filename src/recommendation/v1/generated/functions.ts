@@ -10,11 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
  * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
- * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
  *
@@ -25,8 +24,6 @@
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
- * - `RECOMMENDATION_MODEL_NOT_FOUND` (404) — model version does not exist in the dataset.
- * - `RECOMMENDATION_JOB_NOT_FOUND` (404) — training job does not exist in the dataset.
  * - `RECOMMENDATION_REVISION_CONFLICT` (409) — stale dataset or source revision, or conflicting content at the same revision.
  * - `RECOMMENDATION_EVENT_CONFLICT` (409) — event ID reused with a different payload.
  * - `RECOMMENDATION_INVALID_ATTRIBUTION` (400) — invalid, expired, or mismatched attribution token.
@@ -38,7 +35,6 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
-  ActivateModelRequest,
   BatchGetViewerProfilesRequest,
   BatchRecordFeedbackRequest,
   BatchSyncItemsRequest,
@@ -68,9 +64,8 @@ import type {
   ListItemsParams,
   ListSimilarItemsParams,
   ListSimilarViewersParams,
-  ListTrainingJobsParams,
   ListViewerInteractionsParams,
-  ModelList,
+  ListViewersParams,
   QueryDatasetsParams,
   QueryItemsParams,
   RankRequest,
@@ -80,11 +75,10 @@ import type {
   SimilarViewerList,
   StatList,
   SyncItemRequest,
-  TrainingJob,
-  TrainingJobList,
   TrendingList,
   UpdateDatasetRequest,
   ViewerInteractionList,
+  ViewerList,
   ViewerPreferences,
   ViewerProfile,
   ViewerProfileList,
@@ -308,8 +302,8 @@ export const getGetDashboardUrl = (params?: GetDashboardParams) => {
 };
 
 /**
- * Returns a project overview covering dataset totals, catalog counts, active models,
- * training activity, interaction metrics over the requested window, and top trending items.
+ * Returns a project overview covering dataset totals, catalog counts, personalization readiness,
+ * interaction metrics over the requested window, and top trending items.
  * @summary Get project dashboard
  */
 export const getDashboard = async (
@@ -553,7 +547,7 @@ export const getGetDatasetUrl = (datasetId: string) => {
 };
 
 /**
- * Returns dataset settings, serving policy, and active model metadata.
+ * Returns dataset settings, serving policy, and personalization readiness.
  * @summary Get a dataset
  */
 export const getDataset = async (
@@ -676,7 +670,7 @@ export const getDeleteDatasetUrl = (datasetId: string, params: DeleteDatasetPara
 };
 
 /**
- * Deletes the dataset and its associated items, models, and metrics.
+ * Deletes the dataset and its associated items, viewer state, and metrics.
  * Supply the current `revision` (`RECOMMENDATION_REVISION_CONFLICT`).
  * @summary Delete a dataset
  */
@@ -1538,6 +1532,64 @@ export const batchRecordFeedback = async (
   return { data, status: res.status, headers: res.headers } as batchRecordFeedbackResponse;
 };
 
+export type listViewersResponse200 = {
+  data: ViewerList;
+  status: 200;
+};
+
+export type listViewersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listViewersResponseSuccess = listViewersResponse200 & {
+  headers: Headers;
+};
+export type listViewersResponseError = listViewersResponseDefault & {
+  headers: Headers;
+};
+
+export type listViewersResponse = listViewersResponseSuccess | listViewersResponseError;
+
+export const getListViewersUrl = (datasetId: string, params?: ListViewersParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers?${stringifiedParams}`
+    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers`;
+};
+
+/**
+ * Lists viewers with recorded activity or saved preferences in the dataset over the requested
+ * window. Supports substring filtering on `viewer_id` and sorting by recency or engagement volume.
+ * @summary List active viewers
+ */
+export const listViewers = async (
+  datasetId: string,
+  params?: ListViewersParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listViewersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListViewersUrl(datasetId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listViewersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listViewersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listViewersResponse;
+};
+
 export type batchGetViewerProfilesResponse200 = {
   data: ViewerProfileList;
   status: 200;
@@ -1923,268 +1975,6 @@ export const listViewerInteractions = async (
     {},
   )) as listViewerInteractionsResponse["data"];
   return { data, status: res.status, headers: res.headers } as listViewerInteractionsResponse;
-};
-
-export type createTrainingJobResponse202 = {
-  data: TrainingJob;
-  status: 202;
-};
-
-export type createTrainingJobResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 202>;
-};
-
-export type createTrainingJobResponseSuccess = createTrainingJobResponse202 & {
-  headers: Headers;
-};
-export type createTrainingJobResponseError = createTrainingJobResponseDefault & {
-  headers: Headers;
-};
-
-export type createTrainingJobResponse =
-  | createTrainingJobResponseSuccess
-  | createTrainingJobResponseError;
-
-export const getCreateTrainingJobUrl = (datasetId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/training-jobs`;
-};
-
-/**
- * Schedules an asynchronous training job for the dataset. If a job is already queued or running for
- * this dataset, that active job is returned instead of creating a duplicate.
- * @summary Schedule model training
- */
-export const createTrainingJob = async (
-  datasetId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<createTrainingJobResponse> => {
-  const res = await (fetchFn ?? fetch)(getCreateTrainingJobUrl(datasetId), {
-    ...options,
-    method: "POST",
-  });
-  const data: createTrainingJobResponse["data"] = (await decodeResponse(
-    res,
-    { "202": "json", default: "json" },
-    {},
-  )) as createTrainingJobResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createTrainingJobResponse;
-};
-
-export type listTrainingJobsResponse200 = {
-  data: TrainingJobList;
-  status: 200;
-};
-
-export type listTrainingJobsResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listTrainingJobsResponseSuccess = listTrainingJobsResponse200 & {
-  headers: Headers;
-};
-export type listTrainingJobsResponseError = listTrainingJobsResponseDefault & {
-  headers: Headers;
-};
-
-export type listTrainingJobsResponse =
-  | listTrainingJobsResponseSuccess
-  | listTrainingJobsResponseError;
-
-export const getListTrainingJobsUrl = (datasetId: string, params?: ListTrainingJobsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/training-jobs?${stringifiedParams}`
-    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/training-jobs`;
-};
-
-/**
- * Lists recent training jobs for the dataset, newest first.
- * @summary List training jobs
- */
-export const listTrainingJobs = async (
-  datasetId: string,
-  params?: ListTrainingJobsParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listTrainingJobsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListTrainingJobsUrl(datasetId, params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listTrainingJobsResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listTrainingJobsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listTrainingJobsResponse;
-};
-
-export type getTrainingJobResponse200 = {
-  data: TrainingJob;
-  status: 200;
-};
-
-export type getTrainingJobResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type getTrainingJobResponseSuccess = getTrainingJobResponse200 & {
-  headers: Headers;
-};
-export type getTrainingJobResponseError = getTrainingJobResponseDefault & {
-  headers: Headers;
-};
-
-export type getTrainingJobResponse = getTrainingJobResponseSuccess | getTrainingJobResponseError;
-
-export const getGetTrainingJobUrl = (datasetId: string, jobId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/training-jobs/${encodeURIComponent(String(jobId))}`;
-};
-
-/**
- * Returns the current status, timing, produced model version, or failure reason of a training job.
- * @summary Get a training job
- */
-export const getTrainingJob = async (
-  datasetId: string,
-  jobId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<getTrainingJobResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetTrainingJobUrl(datasetId, jobId), {
-    ...options,
-    method: "GET",
-  });
-  const data: getTrainingJobResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as getTrainingJobResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getTrainingJobResponse;
-};
-
-export type listModelsResponse200 = {
-  data: ModelList;
-  status: 200;
-};
-
-export type listModelsResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listModelsResponseSuccess = listModelsResponse200 & {
-  headers: Headers;
-};
-export type listModelsResponseError = listModelsResponseDefault & {
-  headers: Headers;
-};
-
-export type listModelsResponse = listModelsResponseSuccess | listModelsResponseError;
-
-export const getListModelsUrl = (datasetId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/models`;
-};
-
-/**
- * Lists retained model versions for the dataset, newest first.
- * @summary List model versions
- */
-export const listModels = async (
-  datasetId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listModelsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListModelsUrl(datasetId), {
-    ...options,
-    method: "GET",
-  });
-  const data: listModelsResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listModelsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listModelsResponse;
-};
-
-export type activateModelResponse200 = {
-  data: Dataset;
-  status: 200;
-};
-
-export type activateModelResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type activateModelResponseSuccess = activateModelResponse200 & {
-  headers: Headers;
-};
-export type activateModelResponseError = activateModelResponseDefault & {
-  headers: Headers;
-};
-
-export type activateModelResponse = activateModelResponseSuccess | activateModelResponseError;
-
-export const getActivateModelUrl = (datasetId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/active-model`;
-};
-
-/**
- * Activates a retained model version for personalized ranking, or passes `model_id: null` to revert to
- * baseline ranking. Does not alter dataset serving policy.
- * @summary Set active model
- */
-export const activateModel = async (
-  datasetId: string,
-  activateModelRequest: ActivateModelRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<activateModelResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getActivateModelUrl(datasetId), {
-    ...options,
-    method: "PUT",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(activateModelRequest),
-  });
-  const data: activateModelResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as activateModelResponse["data"];
-  return { data, status: res.status, headers: res.headers } as activateModelResponse;
 };
 
 export type getDatasetStatsResponse200 = {
