@@ -21,7 +21,7 @@
  * Failures use the shared error envelope. Machine-readable `reason` values include:
  * - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
  * - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
- * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+ * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
@@ -42,11 +42,13 @@ import type {
   BatchRecordFeedbackRequest,
   BatchSyncItemsRequest,
   CreateDatasetRequest,
+  CreateEnablementResponse,
   Dashboard,
   Dataset,
   DatasetList,
   DatasetQuery,
   DeleteDatasetParams,
+  DeleteEnablementResponse,
   Enablement,
   Error,
   FeedPage,
@@ -153,17 +155,17 @@ export const getEnablement = async (
   return { data, status: res.status, headers: res.headers } as getEnablementResponse;
 };
 
-export type createEnablementResponse200 = {
-  data: Enablement;
-  status: 200;
+export type createEnablementResponse202 = {
+  data: CreateEnablementResponse;
+  status: 202;
 };
 
 export type createEnablementResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
-export type createEnablementResponseSuccess = createEnablementResponse200 & {
+export type createEnablementResponseSuccess = createEnablementResponse202 & {
   headers: Headers;
 };
 export type createEnablementResponseError = createEnablementResponseDefault & {
@@ -179,7 +181,12 @@ export const getCreateEnablementUrl = () => {
 };
 
 /**
- * Enables Recommendation for the current project. Returns 409 `ENABLEMENT_ALREADY_EXISTS` if already active, or 403 `ENABLEMENT_SUSPENDED` if suspended.
+ * Initiates Recommendation enablement for the authenticated project through Billing with no upfront charge.
+ * Returns the enablement as `pending` together with an open Checkout Session to complete in Billing; the
+ * enablement becomes `active` once checkout completes and Billing accepts the order.
+ *
+ * Refused with 409 `ENABLEMENT_ALREADY_EXISTS` while pending or active, or 403 `ENABLEMENT_SUSPENDED` while
+ * suspended. Billing refusals (such as `BILLING_PRICE_UNAVAILABLE`) are returned with Billing's error code.
  * @summary Enable Recommendation
  */
 export const createEnablement = async (
@@ -192,14 +199,14 @@ export const createEnablement = async (
   });
   const data: createEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
 };
 
 export type deleteEnablementResponse200 = {
-  data: Enablement;
+  data: DeleteEnablementResponse;
   status: 200;
 };
 
@@ -224,7 +231,9 @@ export const getDeleteEnablementUrl = () => {
 };
 
 /**
- * Disables Recommendation for the current project. Existing datasets are preserved; API calls are refused until re-enabled. Returns 409 `ENABLEMENT_NOT_ENABLED` if inactive, or 403 `ENABLEMENT_SUSPENDED` if suspended.
+ * Immediately disables Recommendation for the authenticated project and cancels its Billing subscription.
+ * Existing datasets are preserved; API calls are refused until re-enabled. Returns 409 `ENABLEMENT_NOT_ENABLED`
+ * if not active, or 403 `ENABLEMENT_SUSPENDED` if suspended.
  * @summary Disable Recommendation
  */
 export const deleteEnablement = async (
@@ -1002,11 +1011,12 @@ export const getRecordFeedbackUrl = (datasetId: string) => {
 };
 
 /**
- * Records a single viewer interaction (`impression`, `like`, `unlike`, `skip`, or `hide`).
+ * Records a single viewer interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `share`, `skip`, or `hide`).
  * `id` must be unique within the dataset; replaying an identical payload is idempotent while reusing `id`
  * with a different payload fails with `RECOMMENDATION_EVENT_CONFLICT`. `like` and `unlike` require a
- * strictly increasing `revision` per viewer and item. Include `attribution_token` from `recommend` for
- * feed attribution; omit it for organic interactions outside a feed.
+ * strictly increasing `revision` per viewer and item. Optional `dwell_ms` is accepted on `impression`
+ * and `click` events. Include `attribution_token` from `recommend` for feed attribution; omit it for
+ * organic interactions outside a feed.
  * @summary Record an interaction event
  */
 export const recordFeedback = async (

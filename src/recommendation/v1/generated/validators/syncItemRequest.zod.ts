@@ -21,7 +21,7 @@
  * Failures use the shared error envelope. Machine-readable `reason` values include:
  * - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
  * - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
- * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+ * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
@@ -49,7 +49,7 @@ export const syncItemRequestTagsItemMax = 64;
 
 export const syncItemRequestTagsMax = 32;
 
-export const syncItemRequestTextMax = 2000;
+export const syncItemRequestTextMax = 4000;
 
 export const SyncItemRequest = zod.strictObject({
   author_id: zod.string().min(1).max(syncItemRequestAuthorIdMax),
@@ -69,7 +69,7 @@ export const SyncItemRequest = zod.strictObject({
     .max(syncItemRequestTextMax)
     .optional()
     .describe(
-      "Optional short text summary used to improve content matching; never stored or returned on reads.",
+      "Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.",
     ),
   published_at: zod.iso.datetime({ offset: true }),
   public: zod.boolean(),

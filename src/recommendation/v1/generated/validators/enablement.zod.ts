@@ -21,7 +21,7 @@
  * Failures use the shared error envelope. Machine-readable `reason` values include:
  * - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
  * - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
- * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+ * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
@@ -40,6 +40,38 @@ import { EnablementStatus } from "./enablementStatus.zod.js";
 
 export const Enablement = zod.strictObject({
   status: EnablementStatus,
+  plan_id: zod
+    .uuid()
+    .nullish()
+    .describe(
+      "The Billing plan Recommendation is sold under; null when Billing is unavailable. Price enabling it with Billing's `query-quotes`, passing this plan with the `recurring` price type, `metered` usage type, and a quantity of 1.",
+    ),
+  failure_reason: zod
+    .union([
+      zod.literal("checkout_expired"),
+      zod.literal("order_declined"),
+      zod.literal("order_canceled"),
+      zod.literal("order_expired"),
+      zod.literal(null),
+    ])
+    .nullish()
+    .describe(
+      "Why the enablement failed; null unless `status` is `failed`. `checkout_expired` means checkout was not completed before its session expired; `order_declined` means Billing did not accept the order; `order_canceled` means the order was withdrawn; `order_expired` means the order expired before completion.",
+    ),
+  checkout_session_id: zod
+    .uuid()
+    .nullish()
+    .describe(
+      "The Billing Checkout Session of the latest enablement attempt; null before any enablement.",
+    ),
+  order_id: zod
+    .uuid()
+    .nullish()
+    .describe("The Billing order created when checkout completed; null until checkout completes."),
+  subscription_id: zod
+    .uuid()
+    .nullish()
+    .describe("The Billing subscription backing this enablement; null until checkout completes."),
   activated_at: zod.iso.datetime({ offset: true }).nullable(),
   ended_at: zod.iso.datetime({ offset: true }).nullable(),
 });

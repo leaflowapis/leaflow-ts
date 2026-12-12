@@ -21,7 +21,7 @@
  * Failures use the shared error envelope. Machine-readable `reason` values include:
  * - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
  * - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
- * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+ * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.

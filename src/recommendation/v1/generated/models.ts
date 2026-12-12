@@ -21,7 +21,7 @@
  * Failures use the shared error envelope. Machine-readable `reason` values include:
  * - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
  * - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
- * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+ * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
@@ -39,16 +39,84 @@ export type EnablementStatus = (typeof EnablementStatus)[keyof typeof Enablement
 
 export const EnablementStatus = {
   inactive: "inactive",
+  pending: "pending",
   active: "active",
   suspended: "suspended",
+  failed: "failed",
+} as const;
+
+/**
+ * Why the enablement failed; null unless `status` is `failed`. `checkout_expired` means checkout was not completed before its session expired; `order_declined` means Billing did not accept the order; `order_canceled` means the order was withdrawn; `order_expired` means the order expired before completion.
+ * @nullable
+ */
+export type EnablementFailureReason =
+  | (typeof EnablementFailureReason)[keyof typeof EnablementFailureReason]
+  | null;
+
+export const EnablementFailureReason = {
+  checkout_expired: "checkout_expired",
+  order_declined: "order_declined",
+  order_canceled: "order_canceled",
+  order_expired: "order_expired",
 } as const;
 
 export interface Enablement {
   status: EnablementStatus;
+  /**
+   * The Billing plan Recommendation is sold under; null when Billing is unavailable. Price enabling it with Billing's `query-quotes`, passing this plan with the `recurring` price type, `metered` usage type, and a quantity of 1.
+   * @nullable
+   */
+  plan_id?: string | null;
+  /**
+   * Why the enablement failed; null unless `status` is `failed`. `checkout_expired` means checkout was not completed before its session expired; `order_declined` means Billing did not accept the order; `order_canceled` means the order was withdrawn; `order_expired` means the order expired before completion.
+   * @nullable
+   */
+  failure_reason?: EnablementFailureReason;
+  /**
+   * The Billing Checkout Session of the latest enablement attempt; null before any enablement.
+   * @nullable
+   */
+  checkout_session_id?: string | null;
+  /**
+   * The Billing order created when checkout completed; null until checkout completes.
+   * @nullable
+   */
+  order_id?: string | null;
+  /**
+   * The Billing subscription backing this enablement; null until checkout completes.
+   * @nullable
+   */
+  subscription_id?: string | null;
   /** @nullable */
   activated_at: string | null;
   /** @nullable */
   ended_at: string | null;
+}
+
+/**
+ * The pending enablement and its Billing Checkout Session.
+ */
+export interface CreateEnablementResponse {
+  enablement: Enablement;
+  /** The open Billing Checkout Session to complete in Billing. */
+  checkout_session_id: string;
+  /**
+   * The Billing order created when checkout completes; null until then.
+   * @nullable
+   */
+  order_id: string | null;
+}
+
+/**
+ * The disabled enablement and its Billing cancellation ID.
+ */
+export interface DeleteEnablementResponse {
+  enablement: Enablement;
+  /**
+   * The Billing cancellation ID started for the subscription, or null if none was created.
+   * @nullable
+   */
+  cancellation_id: string | null;
 }
 
 export interface ServingPolicy {
@@ -159,8 +227,8 @@ export interface SyncItemRequest {
    */
   tags?: string[];
   /**
-   * Optional short text summary used to improve content matching; never stored or returned on reads.
-   * @maxLength 2000
+   * Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.
+   * @maxLength 4000
    */
   text?: string;
   published_at: string;
@@ -199,8 +267,8 @@ export interface BatchSyncItemEntry {
    */
   tags?: string[];
   /**
-   * Optional short text summary used to improve content matching; never stored or returned on reads.
-   * @maxLength 2000
+   * Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.
+   * @maxLength 4000
    */
   text?: string;
   published_at: string;
@@ -299,8 +367,11 @@ export type FeedbackType = (typeof FeedbackType)[keyof typeof FeedbackType];
 
 export const FeedbackType = {
   impression: "impression",
+  click: "click",
   like: "like",
   unlike: "unlike",
+  bookmark: "bookmark",
+  share: "share",
   skip: "skip",
   hide: "hide",
 } as const;
@@ -334,6 +405,12 @@ export interface FeedbackRequest {
    * @minimum 1
    */
   revision?: number;
+  /**
+   * Optional viewer dwell duration in milliseconds; accepted for `impression` and `click`, omit for other event types.
+   * @minimum 0
+   * @maximum 86400000
+   */
+  dwell_ms?: number;
 }
 
 export interface BatchRecordFeedbackRequest {

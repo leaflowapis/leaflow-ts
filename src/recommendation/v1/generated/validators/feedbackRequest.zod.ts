@@ -21,7 +21,7 @@
  * Failures use the shared error envelope. Machine-readable `reason` values include:
  * - `ENABLEMENT_REQUIRED` (403) — Recommendation has not been enabled for the authenticated project.
  * - `ENABLEMENT_SUSPENDED` (403) — Recommendation enablement is suspended for the authenticated project.
- * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already enabled for the project.
+ * - `ENABLEMENT_ALREADY_EXISTS` (409) — Recommendation is already pending or active for the project.
  * - `ENABLEMENT_NOT_ENABLED` (409) — Recommendation is not currently active for the project.
  * - `RECOMMENDATION_DATASET_NOT_FOUND` (404) — dataset does not exist in the authenticated project.
  * - `RECOMMENDATION_ITEM_NOT_FOUND` (404) — item does not exist in the dataset.
@@ -46,6 +46,9 @@ export const feedbackRequestItemIdMax = 200;
 
 export const feedbackRequestAttributionTokenMax = 1024;
 
+export const feedbackRequestDwellMsMin = 0;
+export const feedbackRequestDwellMsMax = 86400000;
+
 export const FeedbackRequest = zod.strictObject({
   id: zod
     .string()
@@ -69,6 +72,14 @@ export const FeedbackRequest = zod.strictObject({
     .optional()
     .describe(
       "Required and strictly increasing for `like` and `unlike`; omit for other event types.",
+    ),
+  dwell_ms: zod
+    .int()
+    .min(feedbackRequestDwellMsMin)
+    .max(feedbackRequestDwellMsMax)
+    .optional()
+    .describe(
+      "Optional viewer dwell duration in milliseconds; accepted for `impression` and `click`, omit for other event types.",
     ),
 });
 
