@@ -1537,6 +1537,14 @@ export interface CreateInstanceRequestBody {
   network_interface?: PrimaryNetworkInterface;
   elastic_ip?: InstanceElasticIp;
   password?: PasswordChoice;
+  /**
+   * Custom cloud-init configuration or shell script run on first boot for every instance created by this request.
+   *
+   * Accepts UTF-8 plain text up to 16 KiB (16,384 bytes): a `#cloud-config` YAML document, a shell script starting with `#!`, or a `multipart/mixed` archive containing parts of those two types (including `base64` or `quoted-printable` encoded parts within the 16 KiB limit). Content not recognized by cloud-init, invalid or multi-document `#cloud-config` YAML, YAML anchors or aliases, `merge_how`/`merge_type` overrides, unsupported MIME part types, or payloads over the limit are refused before an order is placed with 422 `INSTANCE_USER_DATA_INVALID`.
+   *
+   * Runs after the platform's own initialization (which installs SSH keys and any requested login password); a `#cloud-config` part extends it rather than replacing its keys or lists. The payload is delivered once at launch and is neither stored nor readable through the API afterwards, and is not executed when booting into rescue mode. Do not embed long-lived secrets in `user_data`, as it remains readable by root inside the instance. When booting from an existing volume, cloud-init may re-run per-instance scripts because the new instance has a new identity.
+   */
+  user_data?: string;
   /** Your own classification of each instance, as key-value pairs. A key may not contain a colon, whitespace or control characters */
   labels?: CreateInstanceRequestBodyLabels;
   /**
@@ -1614,6 +1622,11 @@ export interface ConsoleResponseBody {
   console_url: string;
 }
 
+export interface ConsoleOutputResponseBody {
+  /** The console output as raw text, in the order the instance wrote it. */
+  output: string;
+}
+
 export interface ResetInstancePasswordResponseBody {
   /**
    * The password the platform generated, returned only in this response; null when the password was supplied.
@@ -1625,6 +1638,12 @@ export interface ResetInstancePasswordResponseBody {
 export interface RebuildInstanceRequestBody {
   image_id: ImageId;
   password?: PasswordChoice;
+  /**
+   * Custom cloud-init configuration or shell script run on first boot after the rebuild, with the same formats and 16 KiB limit as `CreateInstanceRequestBody.user_data`.
+   *
+   * Previous `user_data` from creation or an earlier rebuild is never retained: omit this field (or send an empty string) to reinstall with only the platform's initialization. Delivered once and never stored or readable afterwards. Invalid payloads are refused with 422 `INSTANCE_USER_DATA_INVALID`.
+   */
+  user_data?: string;
   /** Whether the rebuilt instance joins Leaflow Fleet. If omitted, the instance's current value is retained. Because a rebuild replaces the operating system, the instance enrolls as a new Fleet machine and the previous machine is removed from Fleet. Setting the value to `true` for an image that does not support Fleet is rejected with 422 `INSTANCE_FLEET_UNSUPPORTED`. */
   join_fleet?: boolean;
 }
@@ -3707,6 +3726,15 @@ export type ListInstancesParams = {
    * @maximum 200
    */
   page_size?: number;
+};
+
+export type GetInstanceConsoleOutputParams = {
+  /**
+   * Number of trailing lines to return; 200 when omitted.
+   * @minimum 1
+   * @maximum 1000
+   */
+  lines?: number;
 };
 
 export type ListInstanceVolumesParams = {

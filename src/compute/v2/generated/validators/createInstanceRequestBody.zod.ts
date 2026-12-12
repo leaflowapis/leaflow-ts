@@ -64,6 +64,12 @@ export const CreateInstanceRequestBody = zod
     network_interface: PrimaryNetworkInterface.optional(),
     elastic_ip: InstanceElasticIp.optional(),
     password: PasswordChoice.optional(),
+    user_data: zod
+      .string()
+      .optional()
+      .describe(
+        "Custom cloud-init configuration or shell script run on first boot for every instance created by this request.\n\nAccepts UTF-8 plain text up to 16 KiB (16,384 bytes): a `#cloud-config` YAML document, a shell script starting with `#!`, or a `multipart/mixed` archive containing parts of those two types (including `base64` or `quoted-printable` encoded parts within the 16 KiB limit). Content not recognized by cloud-init, invalid or multi-document `#cloud-config` YAML, YAML anchors or aliases, `merge_how`/`merge_type` overrides, unsupported MIME part types, or payloads over the limit are refused before an order is placed with 422 `INSTANCE_USER_DATA_INVALID`.\n\nRuns after the platform's own initialization (which installs SSH keys and any requested login password); a `#cloud-config` part extends it rather than replacing its keys or lists. The payload is delivered once at launch and is neither stored nor readable through the API afterwards, and is not executed when booting into rescue mode. Do not embed long-lived secrets in `user_data`, as it remains readable by root inside the instance. When booting from an existing volume, cloud-init may re-run per-instance scripts because the new instance has a new identity.",
+      ),
     labels: zod
       .record(zod.string(), zod.string().max(createInstanceRequestBodyLabelsMaxOne))
       .optional()

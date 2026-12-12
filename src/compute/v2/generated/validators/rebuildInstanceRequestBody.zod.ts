@@ -27,6 +27,12 @@ import { PasswordChoice } from "./passwordChoice.zod.js";
 export const RebuildInstanceRequestBody = zod.strictObject({
   image_id: ImageId,
   password: PasswordChoice.optional(),
+  user_data: zod
+    .string()
+    .optional()
+    .describe(
+      "Custom cloud-init configuration or shell script run on first boot after the rebuild, with the same formats and 16 KiB limit as `CreateInstanceRequestBody.user_data`.\n\nPrevious `user_data` from creation or an earlier rebuild is never retained: omit this field (or send an empty string) to reinstall with only the platform's initialization. Delivered once and never stored or readable afterwards. Invalid payloads are refused with 422 `INSTANCE_USER_DATA_INVALID`.",
+    ),
   join_fleet: zod
     .boolean()
     .optional()

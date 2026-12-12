@@ -2672,6 +2672,15 @@ export const routes = [
   {
     service: "compute",
     contract: "compute",
+    method: "GET",
+    path: "/api/v2/instances/{instanceId}/console-output",
+    operationId: "get-instance-console-output",
+    securityScheme: "ScopedToken",
+    upstreamUrl: "https://compute.leaflow.cloud",
+  },
+  {
+    service: "compute",
+    contract: "compute",
     method: "POST",
     path: "/api/v2/instances/{instanceId}:resetPassword",
     operationId: "reset-instance-password",

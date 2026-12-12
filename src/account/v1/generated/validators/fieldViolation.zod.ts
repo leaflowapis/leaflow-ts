@@ -16,6 +16,8 @@
  *
  * A scoped token cannot be renewed. Repeat step 2 for a new one, and sign in again at auth.leaflow.net once the access token itself has expired.
  *
+ * Provisioning a new account with a disposable email domain, or changing an existing account's email address to a disposable domain, is refused on every authenticated endpoint with 403 `USER_EMAIL_DISPOSABLE` and `metadata.domain` naming the rejected domain. Existing accounts whose email address has not changed are unaffected.
+ *
  * ## Applications
  *
  * An application registered by a project signs its users in at auth.leaflow.net in the same manner as any other OAuth client. To call the Leaflow API on behalf of a user, the application requests the `iam` scope, and the user must then authorize the application for each project in which it is to act:

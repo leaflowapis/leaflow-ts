@@ -1078,6 +1078,42 @@ export const CreateInstanceConsoleUrlParams = zod.strictObject({
 });
 
 /**
+ * The raw text the instance wrote to its serial console during boot and from the kernel. Useful for diagnosing boot failures and `cloud-init` user-data output without logging in.
+ *
+ * Returns at most the trailing `lines` requested (200 by default, up to 1000) and truncates very large output to the most recent tail. Refused with 412 `INSTANCE_STILL_PENDING` while the instance is still being created, 412 `INSTANCE_SUSPENDED` while restricted or suspended, and 412 `INSTANCE_CONSOLE_UNAVAILABLE` when console output is unavailable for the instance.
+ * @summary Retrieve the console output
+ */
+export const getInstanceConsoleOutputPathInstanceIdMin = 30;
+export const getInstanceConsoleOutputPathInstanceIdMax = 30;
+
+export const getInstanceConsoleOutputPathInstanceIdRegExp = new RegExp(
+  "^ins_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetInstanceConsoleOutputParams = zod.strictObject({
+  instanceId: zod
+    .string()
+    .min(getInstanceConsoleOutputPathInstanceIdMin)
+    .max(getInstanceConsoleOutputPathInstanceIdMax)
+    .regex(getInstanceConsoleOutputPathInstanceIdRegExp)
+    .describe(
+      "The public ins resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const getInstanceConsoleOutputQueryLinesDefault = 200;
+export const getInstanceConsoleOutputQueryLinesMax = 1000;
+
+export const GetInstanceConsoleOutputQueryParams = zod.strictObject({
+  lines: zod
+    .int()
+    .min(1)
+    .max(getInstanceConsoleOutputQueryLinesMax)
+    .default(getInstanceConsoleOutputQueryLinesDefault)
+    .describe("Number of trailing lines to return; 200 when omitted."),
+});
+
+/**
  * Sets the password of the login account (`login_username`) without a reboot; root is never given one. The instance must be running.
  *
  * **Not every image supports this.** Images whose `supports_password_reset` is false cannot, and a new password can then only be set by rebuilding the instance, which erases all data on the boot volume.

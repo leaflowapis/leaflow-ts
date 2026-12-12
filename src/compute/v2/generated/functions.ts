@@ -36,6 +36,7 @@ import type {
   AvailabilityZoneResource,
   ChangeElasticIpBandwidthRequestBody,
   ChangeElasticIpChargeTypeRequestBody,
+  ConsoleOutputResponseBody,
   ConsoleResponseBody,
   CreateElasticIpRequestBody,
   CreateElasticIpResponseBody,
@@ -73,6 +74,7 @@ import type {
   ElasticIpListResponseBody,
   Error,
   FreeSubnetCidr,
+  GetInstanceConsoleOutputParams,
   GetVirtualPrivateCloudFreeSubnetCidrParams,
   ImageId,
   Instance,
@@ -2023,6 +2025,70 @@ export const createInstanceConsoleUrl = async (
     {},
   )) as createInstanceConsoleUrlResponse["data"];
   return { data, status: res.status, headers: res.headers } as createInstanceConsoleUrlResponse;
+};
+
+export type getInstanceConsoleOutputResponse200 = {
+  data: ConsoleOutputResponseBody;
+  status: 200;
+};
+
+export type getInstanceConsoleOutputResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getInstanceConsoleOutputResponseSuccess = getInstanceConsoleOutputResponse200 & {
+  headers: Headers;
+};
+export type getInstanceConsoleOutputResponseError = getInstanceConsoleOutputResponseDefault & {
+  headers: Headers;
+};
+
+export type getInstanceConsoleOutputResponse =
+  | getInstanceConsoleOutputResponseSuccess
+  | getInstanceConsoleOutputResponseError;
+
+export const getGetInstanceConsoleOutputUrl = (
+  instanceId: InstanceId,
+  params?: GetInstanceConsoleOutputParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/instances/${encodeURIComponent(String(instanceId))}/console-output?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/instances/${encodeURIComponent(String(instanceId))}/console-output`;
+};
+
+/**
+ * The raw text the instance wrote to its serial console during boot and from the kernel. Useful for diagnosing boot failures and `cloud-init` user-data output without logging in.
+ *
+ * Returns at most the trailing `lines` requested (200 by default, up to 1000) and truncates very large output to the most recent tail. Refused with 412 `INSTANCE_STILL_PENDING` while the instance is still being created, 412 `INSTANCE_SUSPENDED` while restricted or suspended, and 412 `INSTANCE_CONSOLE_UNAVAILABLE` when console output is unavailable for the instance.
+ * @summary Retrieve the console output
+ */
+export const getInstanceConsoleOutput = async (
+  instanceId: InstanceId,
+  params?: GetInstanceConsoleOutputParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getInstanceConsoleOutputResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetInstanceConsoleOutputUrl(instanceId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: getInstanceConsoleOutputResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getInstanceConsoleOutputResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getInstanceConsoleOutputResponse;
 };
 
 export type resetInstancePasswordResponse200 = {
