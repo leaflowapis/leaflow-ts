@@ -41,6 +41,8 @@ export const feedbackRequestViewerIdMax = 200;
 
 export const feedbackRequestItemIdMax = 200;
 
+export const feedbackRequestSessionIdMax = 200;
+
 export const feedbackRequestAttributionTokenMax = 1024;
 
 export const feedbackRequestDwellMsMin = 0;
@@ -55,6 +57,14 @@ export const FeedbackRequest = zod.strictObject({
   viewer_id: zod.string().min(1).max(feedbackRequestViewerIdMax),
   item_id: zod.string().min(1).max(feedbackRequestItemIdMax),
   type: FeedbackType,
+  session_id: zod
+    .string()
+    .min(1)
+    .max(feedbackRequestSessionIdMax)
+    .optional()
+    .describe(
+      "Optional viewer session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.",
+    ),
   attribution_token: zod
     .string()
     .min(1)

@@ -448,6 +448,12 @@ export interface FeedbackRequest {
   item_id: string;
   type: FeedbackType;
   /**
+   * Optional viewer session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.
+   * @minLength 1
+   * @maxLength 200
+   */
+  session_id?: string;
+  /**
    * Opaque token returned by `recommend` or `rank-items`. Omit for organic interactions outside a feed.
    * @minLength 1
    * @maxLength 1024
