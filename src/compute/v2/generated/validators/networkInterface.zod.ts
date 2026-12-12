@@ -25,6 +25,7 @@ import { LatestOperation } from "./latestOperation.zod.js";
 import { NetworkInterfaceAddress } from "./networkInterfaceAddress.zod.js";
 import { NetworkInterfaceAttachment } from "./networkInterfaceAttachment.zod.js";
 import { NetworkInterfaceId } from "./networkInterfaceId.zod.js";
+import { ResourceLease } from "./resourceLease.zod.js";
 import { SecurityGroupId } from "./securityGroupId.zod.js";
 import { VirtualPrivateCloudId } from "./virtualPrivateCloudId.zod.js";
 
@@ -47,6 +48,12 @@ export const NetworkInterface = zod.strictObject({
       "IPv4 and IPv6 addresses of this network interface. Each interface has one primary IPv4 address and may have secondary IPv4 addresses. When an IPv6 CIDR block is associated with its virtual private cloud, the interface also receives one primary IPv6 address automatically, including interfaces created before the association. Disassociating the block removes that IPv6 address without removing IPv4 addresses.",
     ),
   attachment: zod.union([NetworkInterfaceAttachment, zod.null()]),
+  lease: zod
+    .union([ResourceLease, zod.null()])
+    .optional()
+    .describe(
+      "Platform service currently using this network interface; absent or null when not managed by another service.",
+    ),
   status: zod
     .enum([
       "pending",

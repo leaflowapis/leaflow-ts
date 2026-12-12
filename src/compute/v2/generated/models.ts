@@ -1982,6 +1982,17 @@ export interface NetworkInterfaceAttachment {
   released_at: string | null;
 }
 
+/**
+ * Read-only reference to the platform service currently using this Compute resource.
+ */
+export interface ResourceLease {
+  /** Name of the platform service using this resource. */
+  service: string;
+  /** Identifier of the resource using this resource. */
+  resource_id: string;
+  leased_at: string;
+}
+
 export interface NetworkInterface {
   id: NetworkInterfaceId;
   /** @nullable */
@@ -1995,6 +2006,8 @@ export interface NetworkInterface {
   /** IPv4 and IPv6 addresses of this network interface. Each interface has one primary IPv4 address and may have secondary IPv4 addresses. When an IPv6 CIDR block is associated with its virtual private cloud, the interface also receives one primary IPv6 address automatically, including interfaces created before the association. Disassociating the block removes that IPv6 address without removing IPv4 addresses. */
   addresses: NetworkInterfaceAddress[];
   attachment: NetworkInterfaceAttachment | null;
+  /** Platform service currently using this network interface; absent or null when not managed by another service. */
+  lease?: ResourceLease | null;
   /** `pending` until the interface is created, then `available`. `error` means its creation failed or it is broken; delete it and create another. A value naming an operation in progress (`attaching`, `detaching`, `associating_elastic_ip`, `updating_security_groups`, `adding_address`, `removing_address`, `deleting`) is shown while that operation runs; the interface refuses another operation until it ends. */
   status: NetworkInterfaceStatus;
   /** The most recent operation started on the network interface; null when none has been recorded. */
