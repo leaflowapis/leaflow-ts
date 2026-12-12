@@ -10,10 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
- * - `recommendation:item.write` — synchronize single or batched items.
- * - `recommendation:feed.serve` — request recommendation pages and record interaction feedback.
+ * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
  * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
@@ -48,6 +48,26 @@ export const feedRequestCurrentItemIdMax = 200;
 
 export const feedRequestTopicMax = 128;
 
+export const feedRequestTopicsItemMax = 128;
+
+export const feedRequestTopicsMax = 32;
+
+export const feedRequestExcludeTopicsItemMax = 128;
+
+export const feedRequestExcludeTopicsMax = 50;
+
+export const feedRequestTagsItemMax = 64;
+
+export const feedRequestTagsMax = 32;
+
+export const feedRequestExcludeTagsItemMax = 64;
+
+export const feedRequestExcludeTagsMax = 32;
+
+export const feedRequestExcludeItemIdsItemMax = 200;
+
+export const feedRequestExcludeItemIdsMax = 200;
+
 export const feedRequestFollowingAuthorIdsItemMax = 200;
 
 export const feedRequestFollowingAuthorIdsMax = 5000;
@@ -72,7 +92,42 @@ export const FeedRequest = zod.strictObject({
     .min(1)
     .max(feedRequestTopicMax)
     .optional()
-    .describe("Optional topic filter restricting returned candidates to a single topic."),
+    .describe("Optional single-topic include filter. Mutually exclusive with `topics`."),
+  topics: zod
+    .array(zod.string().min(1).max(feedRequestTopicsItemMax))
+    .min(1)
+    .max(feedRequestTopicsMax)
+    .optional()
+    .describe(
+      "Optional multi-topic include filter (matches any listed topic). Mutually exclusive with `topic`.",
+    ),
+  exclude_topics: zod
+    .array(zod.string().min(1).max(feedRequestExcludeTopicsItemMax))
+    .max(feedRequestExcludeTopicsMax)
+    .optional()
+    .describe("Optional topics to exclude from this response."),
+  tags: zod
+    .array(zod.string().min(1).max(feedRequestTagsItemMax))
+    .min(1)
+    .max(feedRequestTagsMax)
+    .optional()
+    .describe("Optional tag include filter (matches items carrying any listed tag)."),
+  exclude_tags: zod
+    .array(zod.string().min(1).max(feedRequestExcludeTagsItemMax))
+    .max(feedRequestExcludeTagsMax)
+    .optional()
+    .describe("Optional tags to exclude from this response."),
+  exclude_item_ids: zod
+    .array(zod.string().min(1).max(feedRequestExcludeItemIdsItemMax))
+    .max(feedRequestExcludeItemIdsMax)
+    .optional()
+    .describe("Optional item IDs to exclude from this response without recording impressions."),
+  published_after: zod.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "Optional UTC freshness floor; only items published at or after this timestamp are returned.",
+    ),
   following_author_ids: zod
     .array(zod.string().min(1).max(feedRequestFollowingAuthorIdsItemMax))
     .max(feedRequestFollowingAuthorIdsMax)

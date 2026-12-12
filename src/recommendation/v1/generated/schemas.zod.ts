@@ -10,10 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
- * - `recommendation:item.write` — synchronize single or batched items.
- * - `recommendation:feed.serve` — request recommendation pages and record interaction feedback.
+ * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
  * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
@@ -39,6 +39,8 @@ import * as zod from "zod";
 
 import { ActivateModelRequest } from "./validators/activateModelRequest.zod.js";
 
+import { BatchGetViewerProfilesRequest } from "./validators/batchGetViewerProfilesRequest.zod.js";
+
 import { BatchRecordFeedbackRequest } from "./validators/batchRecordFeedbackRequest.zod.js";
 
 import { BatchSyncItemsRequest } from "./validators/batchSyncItemsRequest.zod.js";
@@ -50,6 +52,12 @@ import { DatasetQuery } from "./validators/datasetQuery.zod.js";
 import { FeedRequest } from "./validators/feedRequest.zod.js";
 
 import { FeedbackRequest } from "./validators/feedbackRequest.zod.js";
+
+import { ItemQuery } from "./validators/itemQuery.zod.js";
+
+import { RankRequest } from "./validators/rankRequest.zod.js";
+
+import { SetViewerPreferencesRequest } from "./validators/setViewerPreferencesRequest.zod.js";
 
 import { SyncItemRequest } from "./validators/syncItemRequest.zod.js";
 
@@ -159,6 +167,67 @@ export const DeleteDatasetQueryParams = zod.strictObject({
 });
 
 /**
+ * Lists items in the dataset, ordered by `published_at` descending then `item_id` descending, including non-public items.
+ * @summary List items
+ */
+export const ListItemsParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+});
+
+export const listItemsQueryPageDefault = 1;
+export const listItemsQueryPageMax = 2147483647;
+
+export const listItemsQueryPageSizeDefault = 50;
+export const listItemsQueryPageSizeMax = 200;
+
+export const ListItemsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listItemsQueryPageMax)
+    .default(listItemsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listItemsQueryPageSizeMax)
+    .default(listItemsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Filters items in the dataset. Different fields combine with AND; values within a list match any
+ * member (including `tags`). Each sort field may appear at most once.
+ * @summary Query items
+ */
+export const QueryItemsParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+});
+
+export const queryItemsQueryPageDefault = 1;
+export const queryItemsQueryPageMax = 2147483647;
+
+export const queryItemsQueryPageSizeDefault = 50;
+export const queryItemsQueryPageSizeMax = 200;
+
+export const QueryItemsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(queryItemsQueryPageMax)
+    .default(queryItemsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(queryItemsQueryPageSizeMax)
+    .default(queryItemsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+export const QueryItemsBody = ItemQuery;
+
+/**
  * Returns the current state for a single item, including non-public items.
  * @summary Get an item
  */
@@ -170,7 +239,7 @@ export const GetItemParams = zod.strictObject({
     .string()
     .min(1)
     .max(getItemPathItemIdMax)
-    .describe("Application-scoped item identifier."),
+    .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
 });
 
 /**
@@ -187,10 +256,105 @@ export const SyncItemParams = zod.strictObject({
     .string()
     .min(1)
     .max(syncItemPathItemIdMax)
-    .describe("Application-scoped item identifier."),
+    .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
 });
 
 export const SyncItemBody = SyncItemRequest;
+
+/**
+ * Permanently deletes an item from the dataset catalog, similarity index, and serving pool.
+ * Idempotent: deleting an absent item succeeds with `204 No Content`. Use `sync-item` with
+ * `public: false` instead when you want to keep draft or withdrawn revision history.
+ * @summary Delete an item
+ */
+export const deleteItemPathItemIdMax = 200;
+
+export const DeleteItemParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  itemId: zod
+    .string()
+    .min(1)
+    .max(deleteItemPathItemIdMax)
+    .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+/**
+ * Returns stateless, cacheable similar public items for a seed item without requiring a viewer
+ * or session. Strictly excludes non-public and future-dated items. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND`
+ * if the seed item does not exist or is not public. For viewer-personalized, session-deduplicated
+ * next-item feeds, use `recommend` with `scene: "next"`.
+ * @summary List similar items
+ */
+export const listSimilarItemsPathItemIdMax = 200;
+
+export const ListSimilarItemsParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  itemId: zod
+    .string()
+    .min(1)
+    .max(listSimilarItemsPathItemIdMax)
+    .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const listSimilarItemsQueryLimitMax = 50;
+
+export const listSimilarItemsQueryTopicMax = 128;
+
+export const listSimilarItemsQueryTagMax = 64;
+
+export const listSimilarItemsQueryMinScoreMin = 0;
+export const listSimilarItemsQueryMinScoreMax = 1;
+
+export const ListSimilarItemsQueryParams = zod.strictObject({
+  limit: zod
+    .int()
+    .min(1)
+    .max(listSimilarItemsQueryLimitMax)
+    .optional()
+    .describe("Maximum number of similar items to return (1-50). Defaults to 20."),
+  topic: zod
+    .string()
+    .min(1)
+    .max(listSimilarItemsQueryTopicMax)
+    .optional()
+    .describe("Optional topic filter restricting returned items to a single topic."),
+  tag: zod
+    .string()
+    .min(1)
+    .max(listSimilarItemsQueryTagMax)
+    .optional()
+    .describe("Optional tag filter restricting returned items to those carrying the tag."),
+  min_score: zod
+    .number()
+    .min(listSimilarItemsQueryMinScoreMin)
+    .max(listSimilarItemsQueryMinScoreMax)
+    .optional()
+    .describe("Optional minimum normalized similarity score in `[0, 1]`. Defaults to 0."),
+});
+
+/**
+ * Returns engagement metrics for a single item over the requested window together with its
+ * rolling 24-hour reader counts and growth velocity. Succeeds for withdrawn (`public: false`) items
+ * and returns `404 RECOMMENDATION_ITEM_NOT_FOUND` only when the item does not exist.
+ * @summary Get item performance metrics
+ */
+export const getItemStatsPathItemIdMax = 200;
+
+export const GetItemStatsParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  itemId: zod
+    .string()
+    .min(1)
+    .max(getItemStatsPathItemIdMax)
+    .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const GetItemStatsQueryParams = zod.strictObject({
+  window: zod
+    .enum(["24h", "7d", "30d", "90d"])
+    .optional()
+    .describe("Aggregation window (`24h`, `7d`, `30d`, or `90d`). Defaults to `30d`."),
+});
 
 /**
  * Synchronizes up to 100 items in a single atomic request. Each entry follows the same revision
@@ -204,10 +368,10 @@ export const BatchSyncItemsParams = zod.strictObject({
 export const BatchSyncItemsBody = BatchSyncItemsRequest;
 
 /**
- * Returns the public site-wide (or topic-scoped) leaderboard for the dataset without requiring a
+ * Returns the public site-wide (or topic/tag-scoped) leaderboard for the dataset without requiring a
  * viewer session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
  * relative to the prior 24-hour window). Non-public and future-dated items are strictly excluded.
- * When `topic` is supplied, results are filtered from the dataset's top 500 trending pool.
+ * When `topic` or `tag` is supplied, results are filtered from the dataset's top 500 trending pool.
  * @summary Get site-wide trending items
  */
 export const GetTrendingParams = zod.strictObject({
@@ -215,6 +379,8 @@ export const GetTrendingParams = zod.strictObject({
 });
 
 export const getTrendingQueryTopicMax = 128;
+
+export const getTrendingQueryTagMax = 64;
 
 export const getTrendingQueryLimitMax = 50;
 
@@ -229,6 +395,12 @@ export const GetTrendingQueryParams = zod.strictObject({
     .max(getTrendingQueryTopicMax)
     .optional()
     .describe("Optional topic filter restricting the leaderboard to a single topic."),
+  tag: zod
+    .string()
+    .min(1)
+    .max(getTrendingQueryTagMax)
+    .optional()
+    .describe("Optional tag filter restricting the leaderboard to items carrying this tag."),
   limit: zod
     .int()
     .min(1)
@@ -239,8 +411,11 @@ export const GetTrendingQueryParams = zod.strictObject({
 
 /**
  * Returns a ranked page of item identifiers for `home`, `next`, or `hot`. Use a stable `session_id`
- * for pagination and rotate it on pull-to-refresh. Pass each item's `attribution_token` back when
- * reporting attributed feedback. Only report impressions once an item becomes visible.
+ * for pagination and rotate it on pull-to-refresh. `home` and `next` share session deduplication so
+ * inline "more like this" splicing avoids duplicating items already shown in the main feed; pass a
+ * separate `session_id` when independent detail-page deduplication is desired. Pass each item's
+ * `attribution_token` back when reporting attributed feedback. Only report impressions once an item
+ * becomes visible.
  * @summary Request a recommendation page
  */
 export const RecommendParams = zod.strictObject({
@@ -250,12 +425,28 @@ export const RecommendParams = zod.strictObject({
 export const RecommendBody = FeedRequest;
 
 /**
- * Records a single viewer interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `share`, `skip`, or `hide`).
- * `id` must be unique within the dataset; replaying an identical payload is idempotent while reusing `id`
- * with a different payload fails with `RECOMMENDATION_EVENT_CONFLICT`. `like` and `unlike` require a
- * strictly increasing `revision` per viewer and item. Optional `dwell_ms` is accepted on `impression`
- * and `click` events. Include `attribution_token` from `recommend` for feed attribution; omit it for
- * organic interactions outside a feed.
+ * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a viewer (for example,
+ * personalizing search results, following timelines, or curated collections). Does not require a
+ * session and does not mutate main-feed pagination deduplication. Non-public, future-dated, or
+ * blocked-author items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the bottom
+ * with `score: 0` and `revision: 0` rather than failing the request.
+ * @summary Rerank candidate items for a viewer
+ */
+export const RankItemsParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+});
+
+export const RankItemsBody = RankRequest;
+
+/**
+ * Records a single viewer interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `unbookmark`,
+ * `share`, `comment`, `complete`, `skip`, `hide`, or `unhide`). `id` must be unique within the dataset;
+ * replaying an identical payload is idempotent while reusing `id` with a different payload fails with
+ * `RECOMMENDATION_EVENT_CONFLICT`. `like` and `unlike` require a strictly increasing `revision` per
+ * viewer and item. Optional `dwell_ms` is accepted on `impression`, `click`, and `complete` events.
+ * Optional `occurred_at` records historical event timestamps (up to 90 days in the past) for backfill
+ * or offline batching. Include `attribution_token` from `recommend` or `rank-items` for attribution;
+ * omit it for organic interactions outside a feed.
  * @summary Record an interaction event
  */
 export const RecordFeedbackParams = zod.strictObject({
@@ -275,6 +466,191 @@ export const BatchRecordFeedbackParams = zod.strictObject({
 });
 
 export const BatchRecordFeedbackBody = BatchRecordFeedbackRequest;
+
+/**
+ * Returns interest profiles for up to 50 unique viewers in a single request. Viewers without
+ * recorded interactions are returned as cold profiles (`maturity: "cold"`) rather than omitted.
+ * Duplicate `viewer_ids` are rejected with `400 RECOMMENDATION_INVALID_REQUEST`.
+ * @summary Batch get viewer interest profiles
+ */
+export const BatchGetViewerProfilesParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+});
+
+export const BatchGetViewerProfilesBody = BatchGetViewerProfilesRequest;
+
+/**
+ * Idempotently clears a viewer's online personalization state, explicit preferences, hidden-item
+ * state, and historical profile baseline. Takes effect immediately for serving, profile queries,
+ * and subsequent training runs; archived event records are purged asynchronously. Reusing the same
+ * `viewer_id` afterwards starts cleanly as a cold viewer.
+ * @summary Reset and erase a viewer profile
+ */
+export const deleteViewerPathViewerIdMax = 200;
+
+export const DeleteViewerParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  viewerId: zod
+    .string()
+    .min(1)
+    .max(deleteViewerPathViewerIdMax)
+    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+/**
+ * Returns a viewer's aggregated interest profile over the requested window blended with real-time
+ * recent interactions, together with explicit preferences and engagement statistics. Always returns
+ * `200 OK`; unseen viewers return `maturity: "cold"` with zeroed activity and empty affinity lists.
+ * @summary Get viewer interest profile
+ */
+export const getViewerProfilePathViewerIdMax = 200;
+
+export const GetViewerProfileParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  viewerId: zod
+    .string()
+    .min(1)
+    .max(getViewerProfilePathViewerIdMax)
+    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const getViewerProfileQueryLimitMax = 50;
+
+export const GetViewerProfileQueryParams = zod.strictObject({
+  window: zod
+    .enum(["7d", "30d", "90d"])
+    .optional()
+    .describe("Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`."),
+  limit: zod
+    .int()
+    .min(1)
+    .max(getViewerProfileQueryLimitMax)
+    .optional()
+    .describe(
+      "Maximum number of entries per affinity list (`topics`, `tags`, `authors`). Defaults to 20 (1-50).",
+    ),
+});
+
+/**
+ * Replaces a viewer's explicit onboarding interests (`preferred_topics`, `preferred_tags`) and
+ * persistent mute filters (`blocked_topics`, `blocked_tags`). Optional: viewers never need to be
+ * pre-registered before calling `recommend` or `record-feedback`. Passing empty lists clears the
+ * corresponding preferences.
+ * @summary Set explicit viewer preferences
+ */
+export const setViewerPreferencesPathViewerIdMax = 200;
+
+export const SetViewerPreferencesParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  viewerId: zod
+    .string()
+    .min(1)
+    .max(setViewerPreferencesPathViewerIdMax)
+    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const SetViewerPreferencesBody = SetViewerPreferencesRequest;
+
+/**
+ * Returns viewers with closely aligned interaction tastes within the dataset. Always returns
+ * `200 OK`, with an empty `items` array for cold viewers or datasets without a trained model.
+ * @summary List viewers with similar interests
+ */
+export const listSimilarViewersPathViewerIdMax = 200;
+
+export const ListSimilarViewersParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  viewerId: zod
+    .string()
+    .min(1)
+    .max(listSimilarViewersPathViewerIdMax)
+    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const listSimilarViewersQueryLimitMax = 50;
+
+export const listSimilarViewersQueryMinScoreMin = 0;
+export const listSimilarViewersQueryMinScoreMax = 1;
+
+export const ListSimilarViewersQueryParams = zod.strictObject({
+  limit: zod
+    .int()
+    .min(1)
+    .max(listSimilarViewersQueryLimitMax)
+    .optional()
+    .describe("Maximum number of similar viewers to return (1-50). Defaults to 20."),
+  min_score: zod
+    .number()
+    .min(listSimilarViewersQueryMinScoreMin)
+    .max(listSimilarViewersQueryMinScoreMax)
+    .optional()
+    .describe("Optional minimum normalized similarity score in `[0, 1]`. Defaults to 0."),
+});
+
+/**
+ * Lists a viewer's recent item interactions within the dataset, aggregated per item and ordered
+ * newest first with cursor pagination. Filter by `type` (for example `like` or `bookmark`) to
+ * inspect explicit signals without impression volume.
+ * @summary List viewer interaction history
+ */
+export const listViewerInteractionsPathViewerIdMax = 200;
+
+export const ListViewerInteractionsParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  viewerId: zod
+    .string()
+    .min(1)
+    .max(listViewerInteractionsPathViewerIdMax)
+    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const listViewerInteractionsQueryItemIdMax = 200;
+
+export const listViewerInteractionsQueryLimitMax = 100;
+
+export const listViewerInteractionsQueryCursorMax = 1024;
+
+export const ListViewerInteractionsQueryParams = zod.strictObject({
+  window: zod
+    .enum(["7d", "30d", "90d"])
+    .optional()
+    .describe("Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`."),
+  type: zod
+    .enum([
+      "impression",
+      "click",
+      "like",
+      "unlike",
+      "bookmark",
+      "unbookmark",
+      "share",
+      "comment",
+      "complete",
+      "skip",
+      "hide",
+      "unhide",
+    ])
+    .optional()
+    .describe("Optional interaction type filter."),
+  item_id: zod
+    .string()
+    .min(1)
+    .max(listViewerInteractionsQueryItemIdMax)
+    .optional()
+    .describe("Optional item identifier filter."),
+  limit: zod
+    .int()
+    .min(1)
+    .max(listViewerInteractionsQueryLimitMax)
+    .optional()
+    .describe("Maximum number of entries to return (1-100). Defaults to 20."),
+  cursor: zod
+    .string()
+    .min(1)
+    .max(listViewerInteractionsQueryCursorMax)
+    .optional()
+    .describe("The next_cursor returned by the previous page. Omit it for the first page."),
+});
 
 /**
  * Schedules an asynchronous training job for the dataset. If a job is already queued or running for

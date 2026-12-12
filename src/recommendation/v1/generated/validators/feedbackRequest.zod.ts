@@ -10,10 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
- * - `recommendation:item.write` — synchronize single or batched items.
- * - `recommendation:feed.serve` — request recommendation pages and record interaction feedback.
+ * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
  * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
@@ -64,14 +64,14 @@ export const FeedbackRequest = zod.strictObject({
     .max(feedbackRequestAttributionTokenMax)
     .optional()
     .describe(
-      "Opaque token returned by `recommend`. Omit for organic interactions outside a feed.",
+      "Opaque token returned by `recommend` or `rank-items`. Omit for organic interactions outside a feed.",
     ),
   revision: zod
     .int()
     .min(1)
     .optional()
     .describe(
-      "Required and strictly increasing for `like` and `unlike`; omit for other event types.",
+      "Required and strictly increasing for `like` and `unlike`; optional for other stateful types.",
     ),
   dwell_ms: zod
     .int()
@@ -79,7 +79,13 @@ export const FeedbackRequest = zod.strictObject({
     .max(feedbackRequestDwellMsMax)
     .optional()
     .describe(
-      "Optional viewer dwell duration in milliseconds; accepted for `impression` and `click`, omit for other event types.",
+      "Optional viewer dwell duration in milliseconds; accepted for `impression`, `click`, and `complete`.",
+    ),
+  occurred_at: zod.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "Optional UTC timestamp when the interaction occurred (defaults to server receive time; up to 90 days in the past).",
     ),
 });
 

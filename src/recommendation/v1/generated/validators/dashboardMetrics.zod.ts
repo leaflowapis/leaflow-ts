@@ -10,10 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
- * - `recommendation:item.write` — synchronize single or batched items.
- * - `recommendation:feed.serve` — request recommendation pages and record interaction feedback.
+ * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
  * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
@@ -41,15 +41,23 @@ export const dashboardMetricsServedMin = 0;
 
 export const dashboardMetricsImpressionsMin = 0;
 
+export const dashboardMetricsClicksMin = 0;
+
 export const dashboardMetricsLikesMin = 0;
 
 export const dashboardMetricsUnlikesMin = 0;
+
+export const dashboardMetricsBookmarksMin = 0;
+
+export const dashboardMetricsSharesMin = 0;
 
 export const dashboardMetricsSkipsMin = 0;
 
 export const dashboardMetricsHidesMin = 0;
 
 export const dashboardMetricsUniqueViewersMin = 0;
+
+export const dashboardMetricsCtrMin = 0;
 
 export const dashboardMetricsLikeRateMin = 0;
 
@@ -58,11 +66,19 @@ export const dashboardMetricsSkipRateMin = 0;
 export const DashboardMetrics = zod.strictObject({
   served: zod.int().min(dashboardMetricsServedMin),
   impressions: zod.int().min(dashboardMetricsImpressionsMin),
+  clicks: zod.int().min(dashboardMetricsClicksMin).optional(),
   likes: zod.int().min(dashboardMetricsLikesMin),
   unlikes: zod.int().min(dashboardMetricsUnlikesMin),
+  bookmarks: zod.int().min(dashboardMetricsBookmarksMin).optional(),
+  shares: zod.int().min(dashboardMetricsSharesMin).optional(),
   skips: zod.int().min(dashboardMetricsSkipsMin),
   hides: zod.int().min(dashboardMetricsHidesMin),
   unique_viewers: zod.int().min(dashboardMetricsUniqueViewersMin),
+  ctr: zod
+    .number()
+    .min(dashboardMetricsCtrMin)
+    .optional()
+    .describe("Ratio of clicks to impressions (0 when impressions is 0)."),
   like_rate: zod
     .number()
     .min(dashboardMetricsLikeRateMin)

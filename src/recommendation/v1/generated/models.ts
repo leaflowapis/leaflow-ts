@@ -10,10 +10,10 @@
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, inspect datasets, items, models, training jobs, and metrics.
+ * - `recommendation:dataset.read` — list, query, inspect datasets, items, item stats, models, training jobs, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
- * - `recommendation:item.write` — synchronize single or batched items.
- * - `recommendation:feed.serve` — request recommendation pages and record interaction feedback.
+ * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
  * - `recommendation:model.train` — schedule training jobs and activate or roll back models.
  *
  * ## Error Reasons
@@ -317,11 +317,50 @@ export interface FeedRequest {
    */
   current_item_id?: string;
   /**
-   * Optional topic filter restricting returned candidates to a single topic.
+   * Optional single-topic include filter. Mutually exclusive with `topics`.
    * @minLength 1
    * @maxLength 128
    */
   topic?: string;
+  /**
+   * Optional multi-topic include filter (matches any listed topic). Mutually exclusive with `topic`.
+   * @minItems 1
+   * @maxItems 32
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  topics?: string[];
+  /**
+   * Optional topics to exclude from this response.
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  exclude_topics?: string[];
+  /**
+   * Optional tag include filter (matches items carrying any listed tag).
+   * @minItems 1
+   * @maxItems 32
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  tags?: string[];
+  /**
+   * Optional tags to exclude from this response.
+   * @maxItems 32
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  exclude_tags?: string[];
+  /**
+   * Optional item IDs to exclude from this response without recording impressions.
+   * @maxItems 200
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  exclude_item_ids?: string[];
+  /** Optional UTC freshness floor; only items published at or after this timestamp are returned. */
+  published_after?: string;
   /**
    * @maxItems 5000
    * @items.minLength 1
@@ -371,9 +410,13 @@ export const FeedbackType = {
   like: "like",
   unlike: "unlike",
   bookmark: "bookmark",
+  unbookmark: "unbookmark",
   share: "share",
+  comment: "comment",
+  complete: "complete",
   skip: "skip",
   hide: "hide",
+  unhide: "unhide",
 } as const;
 
 export interface FeedbackRequest {
@@ -395,22 +438,24 @@ export interface FeedbackRequest {
   item_id: string;
   type: FeedbackType;
   /**
-   * Opaque token returned by `recommend`. Omit for organic interactions outside a feed.
+   * Opaque token returned by `recommend` or `rank-items`. Omit for organic interactions outside a feed.
    * @minLength 1
    * @maxLength 1024
    */
   attribution_token?: string;
   /**
-   * Required and strictly increasing for `like` and `unlike`; omit for other event types.
+   * Required and strictly increasing for `like` and `unlike`; optional for other stateful types.
    * @minimum 1
    */
   revision?: number;
   /**
-   * Optional viewer dwell duration in milliseconds; accepted for `impression` and `click`, omit for other event types.
+   * Optional viewer dwell duration in milliseconds; accepted for `impression`, `click`, and `complete`.
    * @minimum 0
    * @maximum 86400000
    */
   dwell_ms?: number;
+  /** Optional UTC timestamp when the interaction occurred (defaults to server receive time; up to 90 days in the past). */
+  occurred_at?: string;
 }
 
 export interface BatchRecordFeedbackRequest {
@@ -606,15 +651,26 @@ export interface DashboardMetrics {
   /** @minimum 0 */
   impressions: number;
   /** @minimum 0 */
+  clicks?: number;
+  /** @minimum 0 */
   likes: number;
   /** @minimum 0 */
   unlikes: number;
+  /** @minimum 0 */
+  bookmarks?: number;
+  /** @minimum 0 */
+  shares?: number;
   /** @minimum 0 */
   skips: number;
   /** @minimum 0 */
   hides: number;
   /** @minimum 0 */
   unique_viewers: number;
+  /**
+   * Ratio of clicks to impressions (0 when impressions is 0).
+   * @minimum 0
+   */
+  ctr?: number;
   /**
    * Ratio of likes to impressions (0 when impressions is 0).
    * @minimum 0
@@ -722,6 +778,517 @@ export interface DatasetQuery {
   order_by?: DatasetSort[];
 }
 
+export interface ItemList {
+  items: Item[];
+  pagination: OffsetPagination;
+}
+
+export type ItemSortField = (typeof ItemSortField)[keyof typeof ItemSortField];
+
+export const ItemSortField = {
+  item_id: "item_id",
+  published_at: "published_at",
+  created_at: "created_at",
+  updated_at: "updated_at",
+} as const;
+
+export interface ItemSort {
+  field: ItemSortField;
+  direction?: SortDirection;
+}
+
+export interface ItemQuery {
+  /**
+   * @minItems 1
+   * @maxItems 200
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  item_ids?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 200
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  author_ids?: string[];
+  /**
+   * @minItems 1
+   * @maxItems 100
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  topics?: string[];
+  /**
+   * Matches items carrying any of the listed tags.
+   * @minItems 1
+   * @maxItems 32
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  tags?: string[];
+  public?: boolean;
+  /**
+   * Case-insensitive literal substring.
+   * @minLength 1
+   * @maxLength 200
+   */
+  title_contains?: string;
+  published_at?: TimestampRange;
+  created_at?: TimestampRange;
+  updated_at?: TimestampRange;
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  order_by?: ItemSort[];
+}
+
+export interface SimilarItem {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id: string;
+  /** @minimum 1 */
+  rank: number;
+  /**
+   * Normalized similarity score in `[0, 1]`.
+   * @minimum 0
+   * @maximum 1
+   */
+  score: number;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  author_id: string;
+  /** @maxLength 200 */
+  title: string;
+  /** @maxLength 1024 */
+  url: string;
+  /** @maxLength 128 */
+  topic: string;
+  published_at: string;
+  /** @minimum 1 */
+  revision: number;
+}
+
+export interface SimilarItemList {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id: string;
+  generated_at: string;
+  items: SimilarItem[];
+}
+
+export type StatsWindow = (typeof StatsWindow)[keyof typeof StatsWindow];
+
+export const StatsWindow = {
+  "24h": "24h",
+  "7d": "7d",
+  "30d": "30d",
+  "90d": "90d",
+} as const;
+
+export interface ItemStats {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id: string;
+  window: StatsWindow;
+  window_start: string;
+  window_end: string;
+  generated_at: string;
+  /** @minimum 0 */
+  impressions: number;
+  /** @minimum 0 */
+  clicks: number;
+  /** @minimum 0 */
+  likes: number;
+  /** @minimum 0 */
+  unlikes: number;
+  /** @minimum 0 */
+  bookmarks: number;
+  /** @minimum 0 */
+  shares: number;
+  /** @minimum 0 */
+  comments: number;
+  /** @minimum 0 */
+  completes: number;
+  /** @minimum 0 */
+  skips: number;
+  /** @minimum 0 */
+  hides: number;
+  /** @minimum 0 */
+  unique_viewers: number;
+  /**
+   * Ratio of clicks to impressions (0 when impressions is 0).
+   * @minimum 0
+   */
+  ctr: number;
+  /**
+   * Ratio of positive engagements (`clicks + likes + bookmarks + shares + comments + completes`) to impressions (0 when impressions is 0).
+   * @minimum 0
+   */
+  engagement_rate: number;
+  /**
+   * Average reported dwell duration in milliseconds across events carrying `dwell_ms > 0`.
+   * @minimum 0
+   */
+  avg_dwell_ms: number;
+  /**
+   * Deduplicated readers in the rolling 24-hour window.
+   * @minimum 0
+   */
+  readers_24h: number;
+  /**
+   * Deduplicated readers in the preceding 24-hour window.
+   * @minimum 0
+   */
+  previous_readers_24h: number;
+  /**
+   * Growth score comparing rolling 24-hour readers against the preceding 24-hour window.
+   * @minimum 0
+   */
+  velocity: number;
+}
+
+export interface RankRequest {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  viewer_id: string;
+  /**
+   * @minItems 1
+   * @maxItems 200
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  item_ids: string[];
+  /**
+   * Optional cap on returned items after scoring. Defaults to all eligible candidates.
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+  /**
+   * Optional caller session identifier for attribution analytics.
+   * @minLength 1
+   * @maxLength 200
+   */
+  session_id?: string;
+  /**
+   * Optional seed item identifier when reranking detail-page candidates.
+   * @minLength 1
+   * @maxLength 200
+   */
+  context_item_id?: string;
+  /**
+   * @maxItems 5000
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  following_author_ids?: string[];
+  /**
+   * @maxItems 5000
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  blocked_author_ids?: string[];
+}
+
+export interface RankedItem {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id: string;
+  /** @minimum 1 */
+  position: number;
+  /**
+   * Monotonic personalized relevance score (`0` for unindexed items preserved at the tail).
+   * @minimum 0
+   */
+  score: number;
+  /**
+   * Catalog item revision (`0` for unindexed items).
+   * @minimum 0
+   */
+  revision: number;
+  /**
+   * Signed opaque token linking downstream feedback back to this ranking.
+   * @minLength 1
+   */
+  attribution_token: string;
+}
+
+export interface RankResponse {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  request_id: string;
+  policy: string;
+  items: RankedItem[];
+}
+
+export type ProfileWindow = (typeof ProfileWindow)[keyof typeof ProfileWindow];
+
+export const ProfileWindow = {
+  "7d": "7d",
+  "30d": "30d",
+  "90d": "90d",
+} as const;
+
+export type ViewerMaturity = (typeof ViewerMaturity)[keyof typeof ViewerMaturity];
+
+export const ViewerMaturity = {
+  cold: "cold",
+  warming: "warming",
+  established: "established",
+} as const;
+
+export interface ViewerActivity {
+  /** @minimum 0 */
+  impressions: number;
+  /** @minimum 0 */
+  clicks: number;
+  /** @minimum 0 */
+  likes: number;
+  /** @minimum 0 */
+  bookmarks: number;
+  /** @minimum 0 */
+  shares: number;
+  /** @minimum 0 */
+  comments: number;
+  /** @minimum 0 */
+  completes: number;
+  /** @minimum 0 */
+  skips: number;
+  /** @minimum 0 */
+  hides: number;
+  /** @minimum 0 */
+  total_dwell_ms: number;
+  /** @minimum 0 */
+  avg_dwell_ms: number;
+  /** @minimum 0 */
+  active_days: number;
+  /** @nullable */
+  first_seen_at: string | null;
+  /** @nullable */
+  last_active_at: string | null;
+}
+
+export interface TopicAffinity {
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  topic: string;
+  /**
+   * @minimum 0
+   * @maximum 1
+   */
+  score: number;
+  /** @minimum 1 */
+  interactions: number;
+  last_interacted_at: string;
+}
+
+export interface TagAffinity {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  tag: string;
+  /**
+   * @minimum 0
+   * @maximum 1
+   */
+  score: number;
+  /** @minimum 1 */
+  interactions: number;
+  last_interacted_at: string;
+}
+
+export interface AuthorAffinity {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  author_id: string;
+  /**
+   * @minimum 0
+   * @maximum 1
+   */
+  score: number;
+  /** @minimum 1 */
+  interactions: number;
+  last_interacted_at: string;
+}
+
+export interface SetViewerPreferencesRequest {
+  /**
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  preferred_topics?: string[];
+  /**
+   * @maxItems 100
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  preferred_tags?: string[];
+  /**
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  blocked_topics?: string[];
+  /**
+   * @maxItems 100
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  blocked_tags?: string[];
+}
+
+export interface ViewerPreferences {
+  /**
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  preferred_topics: string[];
+  /**
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  preferred_tags: string[];
+  /**
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  blocked_topics: string[];
+  /**
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  blocked_tags: string[];
+  /** @nullable */
+  updated_at: string | null;
+}
+
+export interface ViewerProfile {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  viewer_id: string;
+  window: ProfileWindow;
+  window_start: string;
+  window_end: string;
+  generated_at: string;
+  maturity: ViewerMaturity;
+  activity: ViewerActivity;
+  preferences: ViewerPreferences;
+  topics: TopicAffinity[];
+  tags: TagAffinity[];
+  authors: AuthorAffinity[];
+  disliked_topics: TopicAffinity[];
+  disliked_authors: AuthorAffinity[];
+}
+
+export interface BatchGetViewerProfilesRequest {
+  /**
+   * @minItems 1
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  viewer_ids: string[];
+  window?: ProfileWindow;
+  /**
+   * @minimum 1
+   * @maximum 50
+   */
+  limit?: number;
+}
+
+export interface ViewerProfileList {
+  items: ViewerProfile[];
+}
+
+export interface SimilarViewer {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  viewer_id: string;
+  /**
+   * Normalized taste similarity score in `[0, 1]`.
+   * @minimum 0
+   * @maximum 1
+   */
+  score: number;
+}
+
+export interface SimilarViewerList {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  viewer_id: string;
+  generated_at: string;
+  items: SimilarViewer[];
+}
+
+export interface ViewerInteraction {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id: string;
+  /** @maxLength 200 */
+  author_id: string;
+  /** @maxLength 200 */
+  title: string;
+  /** @maxLength 1024 */
+  url: string;
+  /** @maxLength 128 */
+  topic: string;
+  types: FeedbackType[];
+  /** @minimum 0 */
+  dwell_ms: number;
+  last_interacted_at: string;
+}
+
+/**
+ * Pagination metadata for keyset traversal. Pass next_cursor as cursor to read the following page; null means there is no following page.
+ */
+export interface CursorPagination {
+  /** @minimum 1 */
+  page_size: number;
+  /** @nullable */
+  next_cursor?: string | null;
+}
+
+export interface ViewerInteractionList {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  viewer_id: string;
+  window: ProfileWindow;
+  items: ViewerInteraction[];
+  pagination: CursorPagination;
+}
+
 export interface FieldViolation {
   /** The path to the rejected field in the request body, such as `items[2].price_id`. */
   field: string;
@@ -790,16 +1357,6 @@ export interface Error {
 }
 
 /**
- * Pagination metadata for keyset traversal. Pass next_cursor as cursor to read the following page; null means there is no following page.
- */
-export interface CursorPagination {
-  /** @minimum 1 */
-  page_size: number;
-  /** @nullable */
-  next_cursor?: string | null;
-}
-
-/**
  * Inclusive and exclusive bounds on a decimal string value, combined with AND.
  */
 export interface DecimalRange {
@@ -863,6 +1420,70 @@ export type DeleteDatasetParams = {
   revision: number;
 };
 
+export type ListItemsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type QueryItemsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListSimilarItemsParams = {
+  /**
+   * Maximum number of similar items to return (1-50). Defaults to 20.
+   * @minimum 1
+   * @maximum 50
+   */
+  limit?: number;
+  /**
+   * Optional topic filter restricting returned items to a single topic.
+   * @minLength 1
+   * @maxLength 128
+   */
+  topic?: string;
+  /**
+   * Optional tag filter restricting returned items to those carrying the tag.
+   * @minLength 1
+   * @maxLength 64
+   */
+  tag?: string;
+  /**
+   * Optional minimum normalized similarity score in `[0, 1]`. Defaults to 0.
+   * @minimum 0
+   * @maximum 1
+   */
+  min_score?: number;
+};
+
+export type GetItemStatsParams = {
+  /**
+   * Aggregation window (`24h`, `7d`, `30d`, or `90d`). Defaults to `30d`.
+   */
+  window?: StatsWindow;
+};
+
 export type GetTrendingParams = {
   /**
    * Ranking type (`hot` or `rising`). Defaults to `hot`.
@@ -875,11 +1496,74 @@ export type GetTrendingParams = {
    */
   topic?: string;
   /**
+   * Optional tag filter restricting the leaderboard to items carrying this tag.
+   * @minLength 1
+   * @maxLength 64
+   */
+  tag?: string;
+  /**
    * Maximum number of items to return (1-50). Defaults to 20.
    * @minimum 1
    * @maximum 50
    */
   limit?: number;
+};
+
+export type GetViewerProfileParams = {
+  /**
+   * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
+   */
+  window?: ProfileWindow;
+  /**
+   * Maximum number of entries per affinity list (`topics`, `tags`, `authors`). Defaults to 20 (1-50).
+   * @minimum 1
+   * @maximum 50
+   */
+  limit?: number;
+};
+
+export type ListSimilarViewersParams = {
+  /**
+   * Maximum number of similar viewers to return (1-50). Defaults to 20.
+   * @minimum 1
+   * @maximum 50
+   */
+  limit?: number;
+  /**
+   * Optional minimum normalized similarity score in `[0, 1]`. Defaults to 0.
+   * @minimum 0
+   * @maximum 1
+   */
+  min_score?: number;
+};
+
+export type ListViewerInteractionsParams = {
+  /**
+   * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
+   */
+  window?: ProfileWindow;
+  /**
+   * Optional interaction type filter.
+   */
+  type?: FeedbackType;
+  /**
+   * Optional item identifier filter.
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id?: string;
+  /**
+   * Maximum number of entries to return (1-100). Defaults to 20.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * The next_cursor returned by the previous page. Omit it for the first page.
+   * @minLength 1
+   * @maxLength 1024
+   */
+  cursor?: string;
 };
 
 export type ListTrainingJobsParams = {
