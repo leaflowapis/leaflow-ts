@@ -21,19 +21,35 @@
  * - **Idempotency**: Supply `Idempotency-Key` on `POST /api/v1/moderations` (optional) and `POST /api/v1/jobs`
  *   (required). Keys are scoped to project, caller, and operation for 24 hours and require byte-identical UTF-8 JSON.
  * - **Zero raw-content retention in analytics**: Inputs, context, media, and custom rule text are excluded from
- *   analytics and request logs. Asynchronous payloads are stored temporarily in encrypted form during processing
- *   and removed once the job reaches a terminal state.
+ *   analytics and request logs. Asynchronous payloads are retained only while processing and removed once the job
+ *   reaches a terminal state.
  * - **Pagination & snapshots**: List endpoints use opaque pagination cursors (`next_cursor`). Analytics endpoints
  *   return `as_of` UTC timestamps and tolerate brief indexing delays when `as_of` is omitted.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { DataImprovementMode } from "./dataImprovementMode.zod.js";
 import { EnablementStatus } from "./enablementStatus.zod.js";
 
 export const EnablementResource = zod.strictObject({
   status: EnablementStatus,
-  activated_at: zod.iso.datetime({ offset: true }).optional(),
-  ended_at: zod.iso.datetime({ offset: true }).optional(),
+  failure_reason: zod
+    .union([
+      zod.literal("checkout_expired"),
+      zod.literal("order_declined"),
+      zod.literal("order_canceled"),
+      zod.literal("order_expired"),
+      zod.literal(null),
+    ])
+    .nullish(),
+  plan_id: zod.uuid().nullish(),
+  checkout_session_id: zod.uuid().nullish(),
+  order_id: zod.uuid().nullish(),
+  subscription_id: zod.uuid().nullish(),
+  activated_at: zod.iso.datetime({ offset: true }).nullish(),
+  ended_at: zod.iso.datetime({ offset: true }).nullish(),
+  data_improvement_mode: DataImprovementMode.optional(),
+  data_improvement_updated_at: zod.iso.datetime({ offset: true }).nullish(),
 });
 
 export type EnablementResource = zod.input<typeof EnablementResource>;

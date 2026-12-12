@@ -21,8 +21,8 @@
  * - **Idempotency**: Supply `Idempotency-Key` on `POST /api/v1/moderations` (optional) and `POST /api/v1/jobs`
  *   (required). Keys are scoped to project, caller, and operation for 24 hours and require byte-identical UTF-8 JSON.
  * - **Zero raw-content retention in analytics**: Inputs, context, media, and custom rule text are excluded from
- *   analytics and request logs. Asynchronous payloads are stored temporarily in encrypted form during processing
- *   and removed once the job reaches a terminal state.
+ *   analytics and request logs. Asynchronous payloads are retained only while processing and removed once the job
+ *   reaches a terminal state.
  * - **Pagination & snapshots**: List endpoints use opaque pagination cursors (`next_cursor`). Analytics endpoints
  *   return `as_of` UTC timestamps and tolerate brief indexing delays when `as_of` is omitted.
  * OpenAPI spec version: 1.0.0
@@ -33,8 +33,10 @@ import type {
   BatchGetJobsRequest,
   BatchGetJobsResponse,
   CheckType,
+  CreateEnablementResponseBody,
   CreateJobHeaders,
   CreateModerationHeaders,
+  DeleteEnablementResponseBody,
   EnablementResource,
   Error,
   Feedback,
@@ -66,6 +68,7 @@ import type {
   RequestDetail,
   RequestPage,
   RuleID,
+  UpdateEnablementRequest,
   UsageBreakdown,
   UsageSummary,
   UsageTimeline,
@@ -138,8 +141,8 @@ export const getGetEnablementUrl = () => {
 };
 
 /**
- * Returns the current activation state of Content Moderation for the authenticated project.
- * Read-only operation available to any member of the project.
+ * Returns the current activation state, Billing subscription linkage, and data improvement setting of Content
+ * Moderation for the authenticated project. Read-only operation available to any member of the project.
  * @summary Get project Content Moderation enablement status
  */
 export const getEnablement = async (
@@ -158,17 +161,17 @@ export const getEnablement = async (
   return { data, status: res.status, headers: res.headers } as getEnablementResponse;
 };
 
-export type createEnablementResponse200 = {
-  data: EnablementResource;
-  status: 200;
+export type createEnablementResponse202 = {
+  data: CreateEnablementResponseBody;
+  status: 202;
 };
 
 export type createEnablementResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
+  status: Exclude<HTTPStatusCodes, 202>;
 };
 
-export type createEnablementResponseSuccess = createEnablementResponse200 & {
+export type createEnablementResponseSuccess = createEnablementResponse202 & {
   headers: Headers;
 };
 export type createEnablementResponseError = createEnablementResponseDefault & {
@@ -184,9 +187,11 @@ export const getCreateEnablementUrl = () => {
 };
 
 /**
- * Requires `moderation:enablement.create`. Activates Content Moderation for the authenticated project
- * so synchronous assessments and asynchronous jobs can be submitted.
- * Returns `409` (`ENABLEMENT_ALREADY_EXISTS`) when already active or suspended.
+ * Requires `moderation:enablement.create`. Initiates Content Moderation enablement for the authenticated project
+ * by creating a zero-upfront Billing Checkout Session under the project's billing account. Returns `202` with
+ * `status: pending` and `checkout_session_id`; the enablement becomes `active` once checkout completes and
+ * Billing accepts the order. Returns `409` (`ENABLEMENT_ALREADY_EXISTS`) when already pending, active, or
+ * suspended.
  * @summary Enable Content Moderation for the project
  */
 export const createEnablement = async (
@@ -199,14 +204,86 @@ export const createEnablement = async (
   });
   const data: createEnablementResponse["data"] = (await decodeResponse(
     res,
-    { "200": "json", default: "json" },
+    { "202": "json", default: "json" },
     {},
   )) as createEnablementResponse["data"];
   return { data, status: res.status, headers: res.headers } as createEnablementResponse;
 };
 
-export type deleteEnablementResponse200 = {
+export type updateEnablementResponse200 = {
   data: EnablementResource;
+  status: 200;
+};
+
+export type updateEnablementResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateEnablementResponseSuccess = updateEnablementResponse200 & {
+  headers: Headers;
+};
+export type updateEnablementResponseError = updateEnablementResponseDefault & {
+  headers: Headers;
+};
+
+export type updateEnablementResponse =
+  | updateEnablementResponseSuccess
+  | updateEnablementResponseError;
+
+export const getUpdateEnablementUrl = () => {
+  return `https://moderation.leaflow.cloud/api/v1/enablement`;
+};
+
+/**
+ * Requires `moderation:enablement.create`. Updates the project's data improvement mode while Content Moderation
+ * is active. Defaults to `none` (zero raw-content retention). Switching to `project_private` permits storing
+ * explicitly consented feedback samples solely for project-isolated calibration. Switching to `platform_opt_in`
+ * additionally permits privacy-scrubbed, de-identified text edge cases to contribute to platform quality evaluation.
+ * Switching back to `none` immediately removes any stored project calibration samples.
+ * Returns `403` (`ENABLEMENT_REQUIRED`) when inactive and `403` (`ENABLEMENT_SUSPENDED`) when suspended.
+ * @summary Update project data improvement settings
+ */
+export const updateEnablement = async (
+  updateEnablementRequest: UpdateEnablementRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateEnablementResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateEnablementUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateEnablementRequest),
+  });
+  const data: updateEnablementResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateEnablementResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateEnablementResponse;
+};
+
+export type deleteEnablementResponse200 = {
+  data: DeleteEnablementResponseBody;
   status: 200;
 };
 
@@ -231,12 +308,11 @@ export const getDeleteEnablementUrl = () => {
 };
 
 /**
- * Requires `moderation:enablement.create`. Immediately disables an active Content Moderation enablement
- * for the authenticated project. New synchronous assessments and asynchronous job submissions return
- * `403` (`ENABLEMENT_REQUIRED`), and queued asynchronous jobs fail with `AUTHORIZATION_REVOKED`, while
- * existing history, analytics, policy, feedback, and job cancellation endpoints remain accessible.
- * Returns `403` (`ENABLEMENT_SUSPENDED`) when suspended by platform operations and `409`
- * (`ENABLEMENT_NOT_ENABLED`) when not currently active.
+ * Requires `moderation:enablement.create`. Immediately disables an active Content Moderation enablement and
+ * cancels its Billing subscription. New synchronous assessments and asynchronous job submissions return
+ * `403` (`ENABLEMENT_REQUIRED`), while existing history, analytics, policy, feedback, and job cancellation
+ * endpoints remain accessible. Returns `403` (`ENABLEMENT_SUSPENDED`) when suspended by platform operations
+ * and `409` (`ENABLEMENT_NOT_ENABLED`) when not currently active.
  * @summary Disable Content Moderation for the project
  */
 export const deleteEnablement = async (

@@ -21,8 +21,8 @@
  * - **Idempotency**: Supply `Idempotency-Key` on `POST /api/v1/moderations` (optional) and `POST /api/v1/jobs`
  *   (required). Keys are scoped to project, caller, and operation for 24 hours and require byte-identical UTF-8 JSON.
  * - **Zero raw-content retention in analytics**: Inputs, context, media, and custom rule text are excluded from
- *   analytics and request logs. Asynchronous payloads are stored temporarily in encrypted form during processing
- *   and removed once the job reaches a terminal state.
+ *   analytics and request logs. Asynchronous payloads are retained only while processing and removed once the job
+ *   reaches a terminal state.
  * - **Pagination & snapshots**: List endpoints use opaque pagination cursors (`next_cursor`). Analytics endpoints
  *   return `as_of` UTC timestamps and tolerate brief indexing delays when `as_of` is omitted.
  * OpenAPI spec version: 1.0.0
@@ -309,14 +309,56 @@ export type EnablementStatus = (typeof EnablementStatus)[keyof typeof Enablement
 
 export const EnablementStatus = {
   inactive: "inactive",
+  pending: "pending",
   active: "active",
   suspended: "suspended",
+  failed: "failed",
+} as const;
+
+/**
+ * @nullable
+ */
+export type EnablementResourceFailureReason =
+  | (typeof EnablementResourceFailureReason)[keyof typeof EnablementResourceFailureReason]
+  | null;
+
+export const EnablementResourceFailureReason = {
+  checkout_expired: "checkout_expired",
+  order_declined: "order_declined",
+  order_canceled: "order_canceled",
+  order_expired: "order_expired",
+} as const;
+
+/**
+ * Project-level data retention and quality improvement preference.
+ */
+export type DataImprovementMode = (typeof DataImprovementMode)[keyof typeof DataImprovementMode];
+
+export const DataImprovementMode = {
+  none: "none",
+  project_private: "project_private",
+  platform_opt_in: "platform_opt_in",
 } as const;
 
 export interface EnablementResource {
   status: EnablementStatus;
-  activated_at?: string;
-  ended_at?: string;
+  /** @nullable */
+  failure_reason?: EnablementResourceFailureReason;
+  /** @nullable */
+  plan_id?: string | null;
+  /** @nullable */
+  checkout_session_id?: string | null;
+  /** @nullable */
+  order_id?: string | null;
+  /** @nullable */
+  subscription_id?: string | null;
+  /** @nullable */
+  activated_at?: string | null;
+  /** @nullable */
+  ended_at?: string | null;
+  data_improvement_mode?: DataImprovementMode;
+  /** @nullable */
+  data_improvement_updated_at?: string | null;
 }
 
 export type ModerationRequestRules = { [key: string]: string };
@@ -648,6 +690,33 @@ export interface RequestDetail {
   media: MediaUsage;
 }
 
+export type EnablementFailureReason =
+  (typeof EnablementFailureReason)[keyof typeof EnablementFailureReason];
+
+export const EnablementFailureReason = {
+  checkout_expired: "checkout_expired",
+  order_declined: "order_declined",
+  order_canceled: "order_canceled",
+  order_expired: "order_expired",
+} as const;
+
+export interface UpdateEnablementRequest {
+  data_improvement_mode: DataImprovementMode;
+}
+
+export interface CreateEnablementResponseBody {
+  enablement: EnablementResource;
+  checkout_session_id: string;
+  /** @nullable */
+  order_id?: string | null;
+}
+
+export interface DeleteEnablementResponseBody {
+  enablement: EnablementResource;
+  /** @nullable */
+  cancellation_id?: string | null;
+}
+
 export interface FieldViolation {
   /** The path to the rejected field in the request body, such as `items[2].price_id`. */
   field: string;
@@ -720,7 +789,7 @@ export type IdempotencyKeyOptionalParameter = string;
 export type IdempotencyKeyRequiredParameter = string;
 
 /**
- * Required strong policy ETag (such as `"policy-1"`). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
+ * Required policy ETag (such as `"policy-1"`, or weak `W/"policy-1"` when downgraded by a proxy). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
  */
 export type IfMatchParameter = string;
 
@@ -834,7 +903,7 @@ export type GetJobSummaryParams = {
 
 export type ReplacePolicyHeaders = {
   /**
-   * Required strong policy ETag (such as `"policy-1"`). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
+   * Required policy ETag (such as `"policy-1"`, or weak `W/"policy-1"` when downgraded by a proxy). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
    * @minLength 1
    * @maxLength 64
    */
@@ -856,7 +925,7 @@ export type ListPolicyVersionsParams = {
 
 export type PreviewPolicyHeaders = {
   /**
-   * Required strong policy ETag (such as `"policy-1"`). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
+   * Required policy ETag (such as `"policy-1"`, or weak `W/"policy-1"` when downgraded by a proxy). Returns 428 PRECONDITION_REQUIRED when omitted and 412 POLICY_VERSION_CONFLICT when stale.
    * @minLength 1
    * @maxLength 64
    */

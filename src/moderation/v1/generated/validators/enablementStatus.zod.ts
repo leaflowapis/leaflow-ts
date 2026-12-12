@@ -21,15 +21,15 @@
  * - **Idempotency**: Supply `Idempotency-Key` on `POST /api/v1/moderations` (optional) and `POST /api/v1/jobs`
  *   (required). Keys are scoped to project, caller, and operation for 24 hours and require byte-identical UTF-8 JSON.
  * - **Zero raw-content retention in analytics**: Inputs, context, media, and custom rule text are excluded from
- *   analytics and request logs. Asynchronous payloads are stored temporarily in encrypted form during processing
- *   and removed once the job reaches a terminal state.
+ *   analytics and request logs. Asynchronous payloads are retained only while processing and removed once the job
+ *   reaches a terminal state.
  * - **Pagination & snapshots**: List endpoints use opaque pagination cursors (`next_cursor`). Analytics endpoints
  *   return `as_of` UTC timestamps and tolerate brief indexing delays when `as_of` is omitted.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 
-export const EnablementStatus = zod.enum(["inactive", "active", "suspended"]);
+export const EnablementStatus = zod.enum(["inactive", "pending", "active", "suspended", "failed"]);
 
 export type EnablementStatus = zod.input<typeof EnablementStatus>;
 export type EnablementStatusOutput = zod.output<typeof EnablementStatus>;

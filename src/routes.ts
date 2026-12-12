@@ -6161,6 +6161,15 @@ export const routes = [
   {
     service: "moderation",
     contract: "moderation",
+    method: "PATCH",
+    path: "/api/v1/enablement",
+    operationId: "update-enablement",
+    securityScheme: "ScopedToken",
+    upstreamUrl: "https://moderation.leaflow.cloud",
+  },
+  {
+    service: "moderation",
+    contract: "moderation",
     method: "DELETE",
     path: "/api/v1/enablement",
     operationId: "delete-enablement",
