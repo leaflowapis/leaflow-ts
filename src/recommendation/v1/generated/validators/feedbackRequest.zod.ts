@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -37,7 +37,7 @@ import { FeedbackType } from "./feedbackType.zod.js";
 
 export const feedbackRequestIdMax = 200;
 
-export const feedbackRequestViewerIdMax = 200;
+export const feedbackRequestUserIdMax = 200;
 
 export const feedbackRequestItemIdMax = 200;
 
@@ -54,7 +54,13 @@ export const FeedbackRequest = zod.strictObject({
     .min(1)
     .max(feedbackRequestIdMax)
     .describe("Caller-supplied unique event identifier within the dataset."),
-  viewer_id: zod.string().min(1).max(feedbackRequestViewerIdMax),
+  user_id: zod
+    .string()
+    .min(1)
+    .max(feedbackRequestUserIdMax)
+    .describe(
+      "Authenticated user identifier or persistent anonymous visitor/device identifier within the dataset.",
+    ),
   item_id: zod.string().min(1).max(feedbackRequestItemIdMax),
   type: FeedbackType,
   session_id: zod
@@ -63,7 +69,7 @@ export const FeedbackRequest = zod.strictObject({
     .max(feedbackRequestSessionIdMax)
     .optional()
     .describe(
-      "Optional viewer session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.",
+      "Optional user session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.",
     ),
   attribution_token: zod
     .string()
@@ -86,7 +92,7 @@ export const FeedbackRequest = zod.strictObject({
     .max(feedbackRequestDwellMsMax)
     .optional()
     .describe(
-      "Optional viewer dwell duration in milliseconds; accepted for `impression`, `click`, and `complete`.",
+      "Optional user dwell duration in milliseconds; accepted for `impression`, `click`, and `complete`.",
     ),
   occurred_at: zod.iso
     .datetime({ offset: true })

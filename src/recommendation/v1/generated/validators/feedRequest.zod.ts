@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -33,13 +33,18 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { FeedOrder } from "./feedOrder.zod.js";
 import { FeedScene } from "./feedScene.zod.js";
+import { FollowingSet } from "./followingSet.zod.js";
 
-export const feedRequestViewerIdMax = 200;
+export const feedRequestUserIdMax = 200;
 
 export const feedRequestSessionIdMax = 200;
 
+export const feedRequestOrderDefault = "recommended";
 export const feedRequestLimitMax = 50;
+
+export const feedRequestCursorMax = 512;
 
 export const feedRequestCurrentItemIdMax = 200;
 
@@ -74,10 +79,33 @@ export const feedRequestBlockedAuthorIdsItemMax = 200;
 export const feedRequestBlockedAuthorIdsMax = 5000;
 
 export const FeedRequest = zod.strictObject({
-  viewer_id: zod.string().min(1).max(feedRequestViewerIdMax),
-  session_id: zod.string().min(1).max(feedRequestSessionIdMax),
+  user_id: zod
+    .string()
+    .min(1)
+    .max(feedRequestUserIdMax)
+    .describe(
+      "Authenticated user identifier or persistent anonymous visitor/device identifier within the dataset. Pair with `POST /users:merge` to transfer anonymous state on sign-in.",
+    ),
+  session_id: zod
+    .string()
+    .min(1)
+    .max(feedRequestSessionIdMax)
+    .describe(
+      "Caller session identifier for pagination deduplication (`recommended`) and attribution analytics.",
+    ),
   scene: FeedScene,
+  order: FeedOrder.default(feedRequestOrderDefault).describe(
+    "Ranking strategy. Defaults to `recommended`. `latest` returns a strictly chronological stream with cursor pagination and is supported for `home` and `following` scenes.",
+  ),
   limit: zod.int().min(1).max(feedRequestLimitMax),
+  cursor: zod
+    .string()
+    .min(1)
+    .max(feedRequestCursorMax)
+    .optional()
+    .describe(
+      "Opaque pagination cursor returned by the previous response. Only valid when `order` is `latest`.",
+    ),
   current_item_id: zod
     .string()
     .min(1)
@@ -128,7 +156,11 @@ export const FeedRequest = zod.strictObject({
   following_author_ids: zod
     .array(zod.string().min(1).max(feedRequestFollowingAuthorIdsItemMax))
     .max(feedRequestFollowingAuthorIdsMax)
-    .optional(),
+    .optional()
+    .describe("Optional inline followed author IDs. Mutually exclusive with `following`."),
+  following: FollowingSet.optional().describe(
+    "Optional per-request subscription set overriding stored user following entries for this request. Mutually exclusive with `following_author_ids`.",
+  ),
   blocked_author_ids: zod
     .array(zod.string().min(1).max(feedRequestBlockedAuthorIdsItemMax))
     .max(feedRequestBlockedAuthorIdsMax)

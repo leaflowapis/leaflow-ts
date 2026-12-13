@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -35,7 +35,7 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
-  BatchGetViewerProfilesRequest,
+  BatchGetUserProfilesRequest,
   BatchRecordFeedbackRequest,
   BatchSyncItemsRequest,
   CreateDatasetRequest,
@@ -51,11 +51,12 @@ import type {
   FeedPage,
   FeedRequest,
   FeedbackRequest,
+  FollowingSet,
   GetDashboardParams,
   GetDatasetStatsParams,
   GetItemStatsParams,
   GetTrendingParams,
-  GetViewerProfileParams,
+  GetUserProfileParams,
   Item,
   ItemList,
   ItemQuery,
@@ -63,25 +64,29 @@ import type {
   ListDatasetsParams,
   ListItemsParams,
   ListSimilarItemsParams,
-  ListSimilarViewersParams,
-  ListViewerInteractionsParams,
-  ListViewersParams,
+  ListSimilarUsersParams,
+  ListUserInteractionsParams,
+  ListUsersParams,
+  MergeUsersRequest,
+  MergeUsersResponse,
+  PatchUserFollowingRequest,
   QueryDatasetsParams,
   QueryItemsParams,
   RankRequest,
   RankResponse,
-  SetViewerPreferencesRequest,
+  SetUserPreferencesRequest,
   SimilarItemList,
-  SimilarViewerList,
+  SimilarUserList,
   StatList,
   SyncItemRequest,
   TrendingList,
   UpdateDatasetRequest,
-  ViewerInteractionList,
-  ViewerList,
-  ViewerPreferences,
-  ViewerProfile,
-  ViewerProfileList,
+  UserFollowing,
+  UserInteractionList,
+  UserList,
+  UserPreferences,
+  UserProfile,
+  UserProfileList,
 } from "./models.js";
 
 export type HTTPStatusCode1xx = 100 | 101 | 102 | 103;
@@ -670,7 +675,7 @@ export const getDeleteDatasetUrl = (datasetId: string, params: DeleteDatasetPara
 };
 
 /**
- * Deletes the dataset and its associated items, viewer state, and metrics.
+ * Deletes the dataset and its associated items, user state, and metrics.
  * Supply the current `revision` (`RECOMMENDATION_REVISION_CONFLICT`).
  * @summary Delete a dataset
  */
@@ -1032,9 +1037,9 @@ export const getListSimilarItemsUrl = (
 };
 
 /**
- * Returns stateless, cacheable similar public items for a seed item without requiring a viewer
+ * Returns stateless, cacheable similar public items for a seed item without requiring a user
  * or session. Strictly excludes non-public and future-dated items. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND`
- * if the seed item does not exist or is not public. For viewer-personalized, session-deduplicated
+ * if the seed item does not exist or is not public. For user-personalized, session-deduplicated
  * next-item feeds, use `recommend` with `scene: "next"`.
  * @summary List similar items
  */
@@ -1225,7 +1230,7 @@ export const getGetTrendingUrl = (datasetId: string, params?: GetTrendingParams)
 
 /**
  * Returns the public site-wide (or topic/tag-scoped) leaderboard for the dataset without requiring a
- * viewer session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
+ * user session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
  * relative to the prior 24-hour window). Non-public and future-dated items are strictly excluded.
  * When `topic` or `tag` is supplied, results are filtered from the dataset's top 500 trending pool.
  * @summary Get site-wide trending items
@@ -1343,12 +1348,12 @@ export const getRankItemsUrl = (datasetId: string) => {
 };
 
 /**
- * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a viewer (for example,
+ * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a user (for example,
  * personalizing search results, following timelines, or curated collections). Does not require a
  * session and does not mutate main-feed pagination deduplication. Non-public, future-dated, or
  * blocked-author items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the bottom
  * with `score: 0` and `revision: 0` rather than failing the request.
- * @summary Rerank candidate items for a viewer
+ * @summary Rerank candidate items for a user
  */
 export const rankItems = async (
   datasetId: string,
@@ -1413,11 +1418,11 @@ export const getRecordFeedbackUrl = (datasetId: string) => {
 };
 
 /**
- * Records a single viewer interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `unbookmark`,
+ * Records a single user interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `unbookmark`,
  * `share`, `comment`, `complete`, `skip`, `hide`, or `unhide`). `id` must be unique within the dataset;
  * replaying an identical payload is idempotent while reusing `id` with a different payload fails with
  * `RECOMMENDATION_EVENT_CONFLICT`. `like` and `unlike` require a strictly increasing `revision` per
- * viewer and item. Optional `dwell_ms` is accepted on `impression`, `click`, and `complete` events.
+ * user and item. Optional `dwell_ms` is accepted on `impression`, `click`, and `complete` events.
  * Optional `occurred_at` records historical event timestamps (up to 90 days in the past) for backfill
  * or offline batching. Include `attribution_token` from `recommend` or `rank-items` for attribution;
  * omit it for organic interactions outside a feed.
@@ -1532,26 +1537,26 @@ export const batchRecordFeedback = async (
   return { data, status: res.status, headers: res.headers } as batchRecordFeedbackResponse;
 };
 
-export type listViewersResponse200 = {
-  data: ViewerList;
+export type listUsersResponse200 = {
+  data: UserList;
   status: 200;
 };
 
-export type listViewersResponseDefault = {
+export type listUsersResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listViewersResponseSuccess = listViewersResponse200 & {
+export type listUsersResponseSuccess = listUsersResponse200 & {
   headers: Headers;
 };
-export type listViewersResponseError = listViewersResponseDefault & {
+export type listUsersResponseError = listUsersResponseDefault & {
   headers: Headers;
 };
 
-export type listViewersResponse = listViewersResponseSuccess | listViewersResponseError;
+export type listUsersResponse = listUsersResponseSuccess | listUsersResponseError;
 
-export const getListViewersUrl = (datasetId: string, params?: ListViewersParams) => {
+export const getListUsersUrl = (datasetId: string, params?: ListUsersParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1563,70 +1568,70 @@ export const getListViewersUrl = (datasetId: string, params?: ListViewersParams)
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers?${stringifiedParams}`
-    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers`;
+    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users?${stringifiedParams}`
+    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users`;
 };
 
 /**
- * Lists viewers with recorded activity or saved preferences in the dataset over the requested
- * window. Supports substring filtering on `viewer_id` and sorting by recency or engagement volume.
- * @summary List active viewers
+ * Lists users with recorded activity or saved preferences in the dataset over the requested
+ * window. Supports substring filtering on `user_id` and sorting by recency or engagement volume.
+ * @summary List active users
  */
-export const listViewers = async (
+export const listUsers = async (
   datasetId: string,
-  params?: ListViewersParams,
+  params?: ListUsersParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listViewersResponse> => {
-  const res = await (fetchFn ?? fetch)(getListViewersUrl(datasetId, params), {
+): Promise<listUsersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListUsersUrl(datasetId, params), {
     ...options,
     method: "GET",
   });
-  const data: listViewersResponse["data"] = (await decodeResponse(
+  const data: listUsersResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listViewersResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listViewersResponse;
+  )) as listUsersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listUsersResponse;
 };
 
-export type batchGetViewerProfilesResponse200 = {
-  data: ViewerProfileList;
+export type batchGetUserProfilesResponse200 = {
+  data: UserProfileList;
   status: 200;
 };
 
-export type batchGetViewerProfilesResponseDefault = {
+export type batchGetUserProfilesResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type batchGetViewerProfilesResponseSuccess = batchGetViewerProfilesResponse200 & {
+export type batchGetUserProfilesResponseSuccess = batchGetUserProfilesResponse200 & {
   headers: Headers;
 };
-export type batchGetViewerProfilesResponseError = batchGetViewerProfilesResponseDefault & {
+export type batchGetUserProfilesResponseError = batchGetUserProfilesResponseDefault & {
   headers: Headers;
 };
 
-export type batchGetViewerProfilesResponse =
-  | batchGetViewerProfilesResponseSuccess
-  | batchGetViewerProfilesResponseError;
+export type batchGetUserProfilesResponse =
+  | batchGetUserProfilesResponseSuccess
+  | batchGetUserProfilesResponseError;
 
-export const getBatchGetViewerProfilesUrl = (datasetId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers:batchGetProfiles`;
+export const getBatchGetUserProfilesUrl = (datasetId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users:batchGetProfiles`;
 };
 
 /**
- * Returns interest profiles for up to 50 unique viewers in a single request. Viewers without
+ * Returns interest profiles for up to 50 unique users in a single request. Users without
  * recorded interactions are returned as cold profiles (`maturity: "cold"`) rather than omitted.
- * Duplicate `viewer_ids` are rejected with `400 RECOMMENDATION_INVALID_REQUEST`.
- * @summary Batch get viewer interest profiles
+ * Duplicate `user_ids` are rejected with `400 RECOMMENDATION_INVALID_REQUEST`.
+ * @summary Batch get user interest profiles
  */
-export const batchGetViewerProfiles = async (
+export const batchGetUserProfiles = async (
   datasetId: string,
-  batchGetViewerProfilesRequest: BatchGetViewerProfilesRequest,
+  batchGetUserProfilesRequest: BatchGetUserProfilesRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<batchGetViewerProfilesResponse> => {
+): Promise<batchGetUserProfilesResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -1646,93 +1651,160 @@ export const batchGetViewerProfiles = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getBatchGetViewerProfilesUrl(datasetId), {
+  const res = await (fetchFn ?? fetch)(getBatchGetUserProfilesUrl(datasetId), {
     ...options,
     method: "QUERY",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(batchGetViewerProfilesRequest),
+    body: JSON.stringify(batchGetUserProfilesRequest),
   });
-  const data: batchGetViewerProfilesResponse["data"] = (await decodeResponse(
+  const data: batchGetUserProfilesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as batchGetViewerProfilesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as batchGetViewerProfilesResponse;
+  )) as batchGetUserProfilesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as batchGetUserProfilesResponse;
 };
 
-export type deleteViewerResponse204 = {
+export type mergeUsersResponse200 = {
+  data: MergeUsersResponse;
+  status: 200;
+};
+
+export type mergeUsersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type mergeUsersResponseSuccess = mergeUsersResponse200 & {
+  headers: Headers;
+};
+export type mergeUsersResponseError = mergeUsersResponseDefault & {
+  headers: Headers;
+};
+
+export type mergeUsersResponse = mergeUsersResponseSuccess | mergeUsersResponseError;
+
+export const getMergeUsersUrl = (datasetId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users:merge`;
+};
+
+/**
+ * Idempotently transfers real-time interactions, durable likes and hides, explicit preferences,
+ * and stored following entries from `source_user_id` (such as an unauthenticated visitor or
+ * device identifier) into `target_user_id` (such as an authenticated account identifier), then
+ * retires `source_user_id`. Safe to retry; rejects `source_user_id == target_user_id`.
+ * @summary Merge an anonymous or temporary user into a target user
+ */
+export const mergeUsers = async (
+  datasetId: string,
+  mergeUsersRequest: MergeUsersRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<mergeUsersResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getMergeUsersUrl(datasetId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(mergeUsersRequest),
+  });
+  const data: mergeUsersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as mergeUsersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as mergeUsersResponse;
+};
+
+export type deleteUserResponse204 = {
   data: void;
   status: 204;
 };
 
-export type deleteViewerResponseDefault = {
+export type deleteUserResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 204>;
 };
 
-export type deleteViewerResponseSuccess = deleteViewerResponse204 & {
+export type deleteUserResponseSuccess = deleteUserResponse204 & {
   headers: Headers;
 };
-export type deleteViewerResponseError = deleteViewerResponseDefault & {
+export type deleteUserResponseError = deleteUserResponseDefault & {
   headers: Headers;
 };
 
-export type deleteViewerResponse = deleteViewerResponseSuccess | deleteViewerResponseError;
+export type deleteUserResponse = deleteUserResponseSuccess | deleteUserResponseError;
 
-export const getDeleteViewerUrl = (datasetId: string, viewerId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}`;
+export const getDeleteUserUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}`;
 };
 
 /**
- * Idempotently clears a viewer's online personalization state, explicit preferences, hidden-item
+ * Idempotently clears a user's online personalization state, explicit preferences, hidden-item
  * state, and historical profile baseline. Takes effect immediately for serving, profile queries,
  * and subsequent training runs; archived event records are purged asynchronously. Reusing the same
- * `viewer_id` afterwards starts cleanly as a cold viewer.
- * @summary Reset and erase a viewer profile
+ * `user_id` afterwards starts cleanly as a cold user.
+ * @summary Reset and erase a user profile
  */
-export const deleteViewer = async (
+export const deleteUser = async (
   datasetId: string,
-  viewerId: string,
+  userId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<deleteViewerResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteViewerUrl(datasetId, viewerId), {
+): Promise<deleteUserResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteUserUrl(datasetId, userId), {
     ...options,
     method: "DELETE",
   });
-  const data: deleteViewerResponse["data"] = (await decodeResponse(
+  const data: deleteUserResponse["data"] = (await decodeResponse(
     res,
     { "204": "json", default: "json" },
     undefined,
-  )) as deleteViewerResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteViewerResponse;
+  )) as deleteUserResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteUserResponse;
 };
 
-export type getViewerProfileResponse200 = {
-  data: ViewerProfile;
+export type getUserProfileResponse200 = {
+  data: UserProfile;
   status: 200;
 };
 
-export type getViewerProfileResponseDefault = {
+export type getUserProfileResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getViewerProfileResponseSuccess = getViewerProfileResponse200 & {
+export type getUserProfileResponseSuccess = getUserProfileResponse200 & {
   headers: Headers;
 };
-export type getViewerProfileResponseError = getViewerProfileResponseDefault & {
+export type getUserProfileResponseError = getUserProfileResponseDefault & {
   headers: Headers;
 };
 
-export type getViewerProfileResponse =
-  | getViewerProfileResponseSuccess
-  | getViewerProfileResponseError;
+export type getUserProfileResponse = getUserProfileResponseSuccess | getUserProfileResponseError;
 
-export const getGetViewerProfileUrl = (
+export const getGetUserProfileUrl = (
   datasetId: string,
-  viewerId: string,
-  params?: GetViewerProfileParams,
+  userId: string,
+  params?: GetUserProfileParams,
 ) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1745,74 +1817,123 @@ export const getGetViewerProfileUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/profile?${stringifiedParams}`
-    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/profile`;
+    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/profile?${stringifiedParams}`
+    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/profile`;
 };
 
 /**
- * Returns a viewer's aggregated interest profile over the requested window blended with real-time
+ * Returns a user's aggregated interest profile over the requested window blended with real-time
  * recent interactions, together with explicit preferences and engagement statistics. Always returns
- * `200 OK`; unseen viewers return `maturity: "cold"` with zeroed activity and empty affinity lists.
- * @summary Get viewer interest profile
+ * `200 OK`; unseen users return `maturity: "cold"` with zeroed activity and empty affinity lists.
+ * @summary Get user interest profile
  */
-export const getViewerProfile = async (
+export const getUserProfile = async (
   datasetId: string,
-  viewerId: string,
-  params?: GetViewerProfileParams,
+  userId: string,
+  params?: GetUserProfileParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getViewerProfileResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetViewerProfileUrl(datasetId, viewerId, params), {
+): Promise<getUserProfileResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetUserProfileUrl(datasetId, userId, params), {
     ...options,
     method: "GET",
   });
-  const data: getViewerProfileResponse["data"] = (await decodeResponse(
+  const data: getUserProfileResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getViewerProfileResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getViewerProfileResponse;
+  )) as getUserProfileResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getUserProfileResponse;
 };
 
-export type setViewerPreferencesResponse200 = {
-  data: ViewerPreferences;
+export type getUserPreferencesResponse200 = {
+  data: UserPreferences;
   status: 200;
 };
 
-export type setViewerPreferencesResponseDefault = {
+export type getUserPreferencesResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type setViewerPreferencesResponseSuccess = setViewerPreferencesResponse200 & {
+export type getUserPreferencesResponseSuccess = getUserPreferencesResponse200 & {
   headers: Headers;
 };
-export type setViewerPreferencesResponseError = setViewerPreferencesResponseDefault & {
+export type getUserPreferencesResponseError = getUserPreferencesResponseDefault & {
   headers: Headers;
 };
 
-export type setViewerPreferencesResponse =
-  | setViewerPreferencesResponseSuccess
-  | setViewerPreferencesResponseError;
+export type getUserPreferencesResponse =
+  | getUserPreferencesResponseSuccess
+  | getUserPreferencesResponseError;
 
-export const getSetViewerPreferencesUrl = (datasetId: string, viewerId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/preferences`;
+export const getGetUserPreferencesUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/preferences`;
 };
 
 /**
- * Replaces a viewer's explicit onboarding interests (`preferred_topics`, `preferred_tags`) and
- * persistent mute filters (`blocked_topics`, `blocked_tags`). Optional: viewers never need to be
- * pre-registered before calling `recommend` or `record-feedback`. Passing empty lists clears the
- * corresponding preferences.
- * @summary Set explicit viewer preferences
+ * Returns a user's saved explicit onboarding interests and persistent mute filters. Always
+ * returns `200 OK`, with empty arrays and `updated_at: null` for users without saved
+ * preferences.
+ * @summary Get explicit user preferences
  */
-export const setViewerPreferences = async (
+export const getUserPreferences = async (
   datasetId: string,
-  viewerId: string,
-  setViewerPreferencesRequest: SetViewerPreferencesRequest,
+  userId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<setViewerPreferencesResponse> => {
+): Promise<getUserPreferencesResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetUserPreferencesUrl(datasetId, userId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getUserPreferencesResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getUserPreferencesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getUserPreferencesResponse;
+};
+
+export type setUserPreferencesResponse200 = {
+  data: UserPreferences;
+  status: 200;
+};
+
+export type setUserPreferencesResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type setUserPreferencesResponseSuccess = setUserPreferencesResponse200 & {
+  headers: Headers;
+};
+export type setUserPreferencesResponseError = setUserPreferencesResponseDefault & {
+  headers: Headers;
+};
+
+export type setUserPreferencesResponse =
+  | setUserPreferencesResponseSuccess
+  | setUserPreferencesResponseError;
+
+export const getSetUserPreferencesUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/preferences`;
+};
+
+/**
+ * Replaces a user's explicit onboarding interests (`preferred_topics`, `preferred_tags`) and
+ * persistent mute filters (`blocked_topics`, `blocked_tags`, `blocked_authors`). Optional:
+ * users never need to be pre-registered before calling `recommend` or `record-feedback`.
+ * Passing empty lists clears the corresponding preferences.
+ * @summary Set explicit user preferences
+ */
+export const setUserPreferences = async (
+  datasetId: string,
+  userId: string,
+  setUserPreferencesRequest: SetUserPreferencesRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<setUserPreferencesResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -1832,110 +1953,282 @@ export const setViewerPreferences = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getSetViewerPreferencesUrl(datasetId, viewerId), {
+  const res = await (fetchFn ?? fetch)(getSetUserPreferencesUrl(datasetId, userId), {
     ...options,
     method: "PUT",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(setViewerPreferencesRequest),
+    body: JSON.stringify(setUserPreferencesRequest),
   });
-  const data: setViewerPreferencesResponse["data"] = (await decodeResponse(
+  const data: setUserPreferencesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as setViewerPreferencesResponse["data"];
-  return { data, status: res.status, headers: res.headers } as setViewerPreferencesResponse;
+  )) as setUserPreferencesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as setUserPreferencesResponse;
 };
 
-export type listSimilarViewersResponse200 = {
-  data: SimilarViewerList;
+export type getUserFollowingResponse200 = {
+  data: UserFollowing;
   status: 200;
 };
 
-export type listSimilarViewersResponseDefault = {
+export type getUserFollowingResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listSimilarViewersResponseSuccess = listSimilarViewersResponse200 & {
+export type getUserFollowingResponseSuccess = getUserFollowingResponse200 & {
   headers: Headers;
 };
-export type listSimilarViewersResponseError = listSimilarViewersResponseDefault & {
+export type getUserFollowingResponseError = getUserFollowingResponseDefault & {
   headers: Headers;
 };
 
-export type listSimilarViewersResponse =
-  | listSimilarViewersResponseSuccess
-  | listSimilarViewersResponseError;
+export type getUserFollowingResponse =
+  | getUserFollowingResponseSuccess
+  | getUserFollowingResponseError;
 
-export const getListSimilarViewersUrl = (
-  datasetId: string,
-  viewerId: string,
-  params?: ListSimilarViewersParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/similar?${stringifiedParams}`
-    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/similar`;
+export const getGetUserFollowingUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/following`;
 };
 
 /**
- * Returns viewers with closely aligned interaction tastes within the dataset. Always returns
- * `200 OK`, with an empty `items` array for cold viewers or datasets without a trained model.
- * @summary List viewers with similar interests
+ * Returns the user's stored following set used by `following` feeds and personalized boosts.
+ * Always returns `200 OK`, with empty arrays and `updated_at: null` when nothing is stored.
+ * @summary Get user following projection
  */
-export const listSimilarViewers = async (
+export const getUserFollowing = async (
   datasetId: string,
-  viewerId: string,
-  params?: ListSimilarViewersParams,
+  userId: string,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listSimilarViewersResponse> => {
-  const res = await (fetchFn ?? fetch)(getListSimilarViewersUrl(datasetId, viewerId, params), {
+): Promise<getUserFollowingResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetUserFollowingUrl(datasetId, userId), {
     ...options,
     method: "GET",
   });
-  const data: listSimilarViewersResponse["data"] = (await decodeResponse(
+  const data: getUserFollowingResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listSimilarViewersResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listSimilarViewersResponse;
+  )) as getUserFollowingResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getUserFollowingResponse;
 };
 
-export type listViewerInteractionsResponse200 = {
-  data: ViewerInteractionList;
+export type setUserFollowingResponse200 = {
+  data: UserFollowing;
   status: 200;
 };
 
-export type listViewerInteractionsResponseDefault = {
+export type setUserFollowingResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listViewerInteractionsResponseSuccess = listViewerInteractionsResponse200 & {
+export type setUserFollowingResponseSuccess = setUserFollowingResponse200 & {
   headers: Headers;
 };
-export type listViewerInteractionsResponseError = listViewerInteractionsResponseDefault & {
+export type setUserFollowingResponseError = setUserFollowingResponseDefault & {
   headers: Headers;
 };
 
-export type listViewerInteractionsResponse =
-  | listViewerInteractionsResponseSuccess
-  | listViewerInteractionsResponseError;
+export type setUserFollowingResponse =
+  | setUserFollowingResponseSuccess
+  | setUserFollowingResponseError;
 
-export const getListViewerInteractionsUrl = (
+export const getSetUserFollowingUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/following`;
+};
+
+/**
+ * Replaces the user's stored following set (`author_ids`, `topics`, `tags`). Intended as an
+ * optional recommendation projection synced from your application's authoritative relationship
+ * store. Passing empty arrays clears the corresponding dimensions.
+ * @summary Replace user following projection
+ */
+export const setUserFollowing = async (
   datasetId: string,
-  viewerId: string,
-  params?: ListViewerInteractionsParams,
+  userId: string,
+  followingSet: FollowingSet,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<setUserFollowingResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getSetUserFollowingUrl(datasetId, userId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(followingSet),
+  });
+  const data: setUserFollowingResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as setUserFollowingResponse["data"];
+  return { data, status: res.status, headers: res.headers } as setUserFollowingResponse;
+};
+
+export type patchUserFollowingResponse200 = {
+  data: UserFollowing;
+  status: 200;
+};
+
+export type patchUserFollowingResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type patchUserFollowingResponseSuccess = patchUserFollowingResponse200 & {
+  headers: Headers;
+};
+export type patchUserFollowingResponseError = patchUserFollowingResponseDefault & {
+  headers: Headers;
+};
+
+export type patchUserFollowingResponse =
+  | patchUserFollowingResponseSuccess
+  | patchUserFollowingResponseError;
+
+export const getPatchUserFollowingUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/following`;
+};
+
+/**
+ * Adds and/or removes entries from the user's stored following set without resending the full
+ * list. Rejects empty patches, items present in both `add` and `remove`, or updates that would
+ * exceed per-dimension limits.
+ * @summary Incrementally update user following projection
+ */
+export const patchUserFollowing = async (
+  datasetId: string,
+  userId: string,
+  patchUserFollowingRequest: PatchUserFollowingRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<patchUserFollowingResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getPatchUserFollowingUrl(datasetId, userId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(patchUserFollowingRequest),
+  });
+  const data: patchUserFollowingResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as patchUserFollowingResponse["data"];
+  return { data, status: res.status, headers: res.headers } as patchUserFollowingResponse;
+};
+
+export type clearUserFollowingResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type clearUserFollowingResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type clearUserFollowingResponseSuccess = clearUserFollowingResponse204 & {
+  headers: Headers;
+};
+export type clearUserFollowingResponseError = clearUserFollowingResponseDefault & {
+  headers: Headers;
+};
+
+export type clearUserFollowingResponse =
+  | clearUserFollowingResponseSuccess
+  | clearUserFollowingResponseError;
+
+export const getClearUserFollowingUrl = (datasetId: string, userId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/following`;
+};
+
+/**
+ * Removes all stored following entries for this user within the dataset.
+ * @summary Clear user following projection
+ */
+export const clearUserFollowing = async (
+  datasetId: string,
+  userId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<clearUserFollowingResponse> => {
+  const res = await (fetchFn ?? fetch)(getClearUserFollowingUrl(datasetId, userId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: clearUserFollowingResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as clearUserFollowingResponse["data"];
+  return { data, status: res.status, headers: res.headers } as clearUserFollowingResponse;
+};
+
+export type listSimilarUsersResponse200 = {
+  data: SimilarUserList;
+  status: 200;
+};
+
+export type listSimilarUsersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listSimilarUsersResponseSuccess = listSimilarUsersResponse200 & {
+  headers: Headers;
+};
+export type listSimilarUsersResponseError = listSimilarUsersResponseDefault & {
+  headers: Headers;
+};
+
+export type listSimilarUsersResponse =
+  | listSimilarUsersResponseSuccess
+  | listSimilarUsersResponseError;
+
+export const getListSimilarUsersUrl = (
+  datasetId: string,
+  userId: string,
+  params?: ListSimilarUsersParams,
 ) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1948,33 +2241,98 @@ export const getListViewerInteractionsUrl = (
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/interactions?${stringifiedParams}`
-    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/viewers/${encodeURIComponent(String(viewerId))}/interactions`;
+    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/similar?${stringifiedParams}`
+    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/similar`;
 };
 
 /**
- * Lists a viewer's recent item interactions within the dataset, aggregated per item and ordered
+ * Returns users with closely aligned interaction tastes within the dataset. Always returns
+ * `200 OK`, with an empty `items` array for cold users or datasets without a trained model.
+ * @summary List users with similar interests
+ */
+export const listSimilarUsers = async (
+  datasetId: string,
+  userId: string,
+  params?: ListSimilarUsersParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listSimilarUsersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListSimilarUsersUrl(datasetId, userId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listSimilarUsersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listSimilarUsersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listSimilarUsersResponse;
+};
+
+export type listUserInteractionsResponse200 = {
+  data: UserInteractionList;
+  status: 200;
+};
+
+export type listUserInteractionsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listUserInteractionsResponseSuccess = listUserInteractionsResponse200 & {
+  headers: Headers;
+};
+export type listUserInteractionsResponseError = listUserInteractionsResponseDefault & {
+  headers: Headers;
+};
+
+export type listUserInteractionsResponse =
+  | listUserInteractionsResponseSuccess
+  | listUserInteractionsResponseError;
+
+export const getListUserInteractionsUrl = (
+  datasetId: string,
+  userId: string,
+  params?: ListUserInteractionsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/interactions?${stringifiedParams}`
+    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/users/${encodeURIComponent(String(userId))}/interactions`;
+};
+
+/**
+ * Lists a user's recent item interactions within the dataset, aggregated per item and ordered
  * newest first with cursor pagination. Filter by `type` (for example `like` or `bookmark`) to
  * inspect explicit signals without impression volume.
- * @summary List viewer interaction history
+ * @summary List user interaction history
  */
-export const listViewerInteractions = async (
+export const listUserInteractions = async (
   datasetId: string,
-  viewerId: string,
-  params?: ListViewerInteractionsParams,
+  userId: string,
+  params?: ListUserInteractionsParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listViewerInteractionsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListViewerInteractionsUrl(datasetId, viewerId, params), {
+): Promise<listUserInteractionsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListUserInteractionsUrl(datasetId, userId, params), {
     ...options,
     method: "GET",
   });
-  const data: listViewerInteractionsResponse["data"] = (await decodeResponse(
+  const data: listUserInteractionsResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listViewerInteractionsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listViewerInteractionsResponse;
+  )) as listUserInteractionsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listUserInteractionsResponse;
 };
 
 export type getDatasetStatsResponse200 = {
@@ -2013,7 +2371,7 @@ export const getGetDatasetStatsUrl = (datasetId: string, params?: GetDatasetStat
 };
 
 /**
- * Returns deduplicated event and unique viewer counts grouped by event type, scene, and policy.
+ * Returns deduplicated event and unique user counts grouped by event type, scene, and policy.
  * Defaults to the last 24 hours when `from` and `to` are omitted. Maximum window span is 90 days.
  * @summary Get interaction metrics
  */

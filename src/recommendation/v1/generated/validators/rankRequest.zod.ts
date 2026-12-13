@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -33,8 +33,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { FollowingSet } from "./followingSet.zod.js";
 
-export const rankRequestViewerIdMax = 200;
+export const rankRequestUserIdMax = 200;
 
 export const rankRequestItemIdsItemMax = 200;
 
@@ -55,7 +56,13 @@ export const rankRequestBlockedAuthorIdsItemMax = 200;
 export const rankRequestBlockedAuthorIdsMax = 5000;
 
 export const RankRequest = zod.strictObject({
-  viewer_id: zod.string().min(1).max(rankRequestViewerIdMax),
+  user_id: zod
+    .string()
+    .min(1)
+    .max(rankRequestUserIdMax)
+    .describe(
+      "Authenticated user identifier or persistent anonymous visitor/device identifier within the dataset.",
+    ),
   item_ids: zod
     .array(zod.string().min(1).max(rankRequestItemIdsItemMax))
     .min(1)
@@ -81,7 +88,11 @@ export const RankRequest = zod.strictObject({
   following_author_ids: zod
     .array(zod.string().min(1).max(rankRequestFollowingAuthorIdsItemMax))
     .max(rankRequestFollowingAuthorIdsMax)
-    .optional(),
+    .optional()
+    .describe("Optional inline followed author IDs. Mutually exclusive with `following`."),
+  following: FollowingSet.optional().describe(
+    "Optional per-request subscription set overriding stored user following entries. Mutually exclusive with `following_author_ids`.",
+  ),
   blocked_author_ids: zod
     .array(zod.string().min(1).max(rankRequestBlockedAuthorIdsItemMax))
     .max(rankRequestBlockedAuthorIdsMax)

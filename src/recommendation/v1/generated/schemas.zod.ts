@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -34,7 +34,7 @@
  */
 import * as zod from "zod";
 
-import { BatchGetViewerProfilesRequest } from "./validators/batchGetViewerProfilesRequest.zod.js";
+import { BatchGetUserProfilesRequest } from "./validators/batchGetUserProfilesRequest.zod.js";
 
 import { BatchRecordFeedbackRequest } from "./validators/batchRecordFeedbackRequest.zod.js";
 
@@ -48,11 +48,17 @@ import { FeedRequest } from "./validators/feedRequest.zod.js";
 
 import { FeedbackRequest } from "./validators/feedbackRequest.zod.js";
 
+import { FollowingSet } from "./validators/followingSet.zod.js";
+
 import { ItemQuery } from "./validators/itemQuery.zod.js";
+
+import { MergeUsersRequest } from "./validators/mergeUsersRequest.zod.js";
+
+import { PatchUserFollowingRequest } from "./validators/patchUserFollowingRequest.zod.js";
 
 import { RankRequest } from "./validators/rankRequest.zod.js";
 
-import { SetViewerPreferencesRequest } from "./validators/setViewerPreferencesRequest.zod.js";
+import { SetUserPreferencesRequest } from "./validators/setUserPreferencesRequest.zod.js";
 
 import { SyncItemRequest } from "./validators/syncItemRequest.zod.js";
 
@@ -149,7 +155,7 @@ export const UpdateDatasetParams = zod.strictObject({
 export const UpdateDatasetBody = UpdateDatasetRequest;
 
 /**
- * Deletes the dataset and its associated items, viewer state, and metrics.
+ * Deletes the dataset and its associated items, user state, and metrics.
  * Supply the current `revision` (`RECOMMENDATION_REVISION_CONFLICT`).
  * @summary Delete a dataset
  */
@@ -274,9 +280,9 @@ export const DeleteItemParams = zod.strictObject({
 });
 
 /**
- * Returns stateless, cacheable similar public items for a seed item without requiring a viewer
+ * Returns stateless, cacheable similar public items for a seed item without requiring a user
  * or session. Strictly excludes non-public and future-dated items. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND`
- * if the seed item does not exist or is not public. For viewer-personalized, session-deduplicated
+ * if the seed item does not exist or is not public. For user-personalized, session-deduplicated
  * next-item feeds, use `recommend` with `scene: "next"`.
  * @summary List similar items
  */
@@ -364,7 +370,7 @@ export const BatchSyncItemsBody = BatchSyncItemsRequest;
 
 /**
  * Returns the public site-wide (or topic/tag-scoped) leaderboard for the dataset without requiring a
- * viewer session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
+ * user session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
  * relative to the prior 24-hour window). Non-public and future-dated items are strictly excluded.
  * When `topic` or `tag` is supplied, results are filtered from the dataset's top 500 trending pool.
  * @summary Get site-wide trending items
@@ -420,12 +426,12 @@ export const RecommendParams = zod.strictObject({
 export const RecommendBody = FeedRequest;
 
 /**
- * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a viewer (for example,
+ * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a user (for example,
  * personalizing search results, following timelines, or curated collections). Does not require a
  * session and does not mutate main-feed pagination deduplication. Non-public, future-dated, or
  * blocked-author items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the bottom
  * with `score: 0` and `revision: 0` rather than failing the request.
- * @summary Rerank candidate items for a viewer
+ * @summary Rerank candidate items for a user
  */
 export const RankItemsParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
@@ -434,11 +440,11 @@ export const RankItemsParams = zod.strictObject({
 export const RankItemsBody = RankRequest;
 
 /**
- * Records a single viewer interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `unbookmark`,
+ * Records a single user interaction (`impression`, `click`, `like`, `unlike`, `bookmark`, `unbookmark`,
  * `share`, `comment`, `complete`, `skip`, `hide`, or `unhide`). `id` must be unique within the dataset;
  * replaying an identical payload is idempotent while reusing `id` with a different payload fails with
  * `RECOMMENDATION_EVENT_CONFLICT`. `like` and `unlike` require a strictly increasing `revision` per
- * viewer and item. Optional `dwell_ms` is accepted on `impression`, `click`, and `complete` events.
+ * user and item. Optional `dwell_ms` is accepted on `impression`, `click`, and `complete` events.
  * Optional `occurred_at` records historical event timestamps (up to 90 days in the past) for backfill
  * or offline batching. Include `attribution_token` from `recommend` or `rank-items` for attribution;
  * omit it for organic interactions outside a feed.
@@ -463,23 +469,23 @@ export const BatchRecordFeedbackParams = zod.strictObject({
 export const BatchRecordFeedbackBody = BatchRecordFeedbackRequest;
 
 /**
- * Lists viewers with recorded activity or saved preferences in the dataset over the requested
- * window. Supports substring filtering on `viewer_id` and sorting by recency or engagement volume.
- * @summary List active viewers
+ * Lists users with recorded activity or saved preferences in the dataset over the requested
+ * window. Supports substring filtering on `user_id` and sorting by recency or engagement volume.
+ * @summary List active users
  */
-export const ListViewersParams = zod.strictObject({
+export const ListUsersParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
 });
 
-export const listViewersQuerySearchMax = 200;
+export const listUsersQuerySearchMax = 200;
 
-export const listViewersQueryPageDefault = 1;
-export const listViewersQueryPageMax = 2147483647;
+export const listUsersQueryPageDefault = 1;
+export const listUsersQueryPageMax = 2147483647;
 
-export const listViewersQueryPageSizeDefault = 50;
-export const listViewersQueryPageSizeMax = 200;
+export const listUsersQueryPageSizeDefault = 50;
+export const listUsersQueryPageSizeMax = 200;
 
-export const ListViewersQueryParams = zod.strictObject({
+export const ListUsersQueryParams = zod.strictObject({
   window: zod
     .enum(["7d", "30d", "90d"])
     .optional()
@@ -487,9 +493,9 @@ export const ListViewersQueryParams = zod.strictObject({
   search: zod
     .string()
     .min(1)
-    .max(listViewersQuerySearchMax)
+    .max(listUsersQuerySearchMax)
     .optional()
-    .describe("Optional case-insensitive substring filter applied to `viewer_id`."),
+    .describe("Optional case-insensitive substring filter applied to `user_id`."),
   sort: zod
     .enum(["last_active", "events", "likes"])
     .optional()
@@ -497,67 +503,84 @@ export const ListViewersQueryParams = zod.strictObject({
   page: zod
     .int()
     .min(1)
-    .max(listViewersQueryPageMax)
-    .default(listViewersQueryPageDefault)
+    .max(listUsersQueryPageMax)
+    .default(listUsersQueryPageDefault)
     .describe("1-based page number. Defaults to 1."),
   page_size: zod
     .int()
     .min(1)
-    .max(listViewersQueryPageSizeMax)
-    .default(listViewersQueryPageSizeDefault)
+    .max(listUsersQueryPageSizeMax)
+    .default(listUsersQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
 });
 
 /**
- * Returns interest profiles for up to 50 unique viewers in a single request. Viewers without
+ * Returns interest profiles for up to 50 unique users in a single request. Users without
  * recorded interactions are returned as cold profiles (`maturity: "cold"`) rather than omitted.
- * Duplicate `viewer_ids` are rejected with `400 RECOMMENDATION_INVALID_REQUEST`.
- * @summary Batch get viewer interest profiles
+ * Duplicate `user_ids` are rejected with `400 RECOMMENDATION_INVALID_REQUEST`.
+ * @summary Batch get user interest profiles
  */
-export const BatchGetViewerProfilesParams = zod.strictObject({
+export const BatchGetUserProfilesParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
 });
 
-export const BatchGetViewerProfilesBody = BatchGetViewerProfilesRequest;
+export const BatchGetUserProfilesBody = BatchGetUserProfilesRequest;
 
 /**
- * Idempotently clears a viewer's online personalization state, explicit preferences, hidden-item
+ * Idempotently transfers real-time interactions, durable likes and hides, explicit preferences,
+ * and stored following entries from `source_user_id` (such as an unauthenticated visitor or
+ * device identifier) into `target_user_id` (such as an authenticated account identifier), then
+ * retires `source_user_id`. Safe to retry; rejects `source_user_id == target_user_id`.
+ * @summary Merge an anonymous or temporary user into a target user
+ */
+export const MergeUsersParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+});
+
+export const MergeUsersBody = MergeUsersRequest;
+
+/**
+ * Idempotently clears a user's online personalization state, explicit preferences, hidden-item
  * state, and historical profile baseline. Takes effect immediately for serving, profile queries,
  * and subsequent training runs; archived event records are purged asynchronously. Reusing the same
- * `viewer_id` afterwards starts cleanly as a cold viewer.
- * @summary Reset and erase a viewer profile
+ * `user_id` afterwards starts cleanly as a cold user.
+ * @summary Reset and erase a user profile
  */
-export const deleteViewerPathViewerIdMax = 200;
+export const deleteUserPathUserIdMax = 200;
 
-export const DeleteViewerParams = zod.strictObject({
+export const DeleteUserParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
-  viewerId: zod
+  userId: zod
     .string()
     .min(1)
-    .max(deleteViewerPathViewerIdMax)
-    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+    .max(deleteUserPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
 });
 
 /**
- * Returns a viewer's aggregated interest profile over the requested window blended with real-time
+ * Returns a user's aggregated interest profile over the requested window blended with real-time
  * recent interactions, together with explicit preferences and engagement statistics. Always returns
- * `200 OK`; unseen viewers return `maturity: "cold"` with zeroed activity and empty affinity lists.
- * @summary Get viewer interest profile
+ * `200 OK`; unseen users return `maturity: "cold"` with zeroed activity and empty affinity lists.
+ * @summary Get user interest profile
  */
-export const getViewerProfilePathViewerIdMax = 200;
+export const getUserProfilePathUserIdMax = 200;
 
-export const GetViewerProfileParams = zod.strictObject({
+export const GetUserProfileParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
-  viewerId: zod
+  userId: zod
     .string()
     .min(1)
-    .max(getViewerProfilePathViewerIdMax)
-    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+    .max(getUserProfilePathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
 });
 
-export const getViewerProfileQueryLimitMax = 50;
+export const getUserProfileQueryLimitMax = 50;
 
-export const GetViewerProfileQueryParams = zod.strictObject({
+export const GetUserProfileQueryParams = zod.strictObject({
   window: zod
     .enum(["7d", "30d", "90d"])
     .optional()
@@ -565,7 +588,7 @@ export const GetViewerProfileQueryParams = zod.strictObject({
   limit: zod
     .int()
     .min(1)
-    .max(getViewerProfileQueryLimitMax)
+    .max(getUserProfileQueryLimitMax)
     .optional()
     .describe(
       "Maximum number of entries per affinity list (`topics`, `tags`, `authors`). Defaults to 20 (1-50).",
@@ -573,85 +596,187 @@ export const GetViewerProfileQueryParams = zod.strictObject({
 });
 
 /**
- * Replaces a viewer's explicit onboarding interests (`preferred_topics`, `preferred_tags`) and
- * persistent mute filters (`blocked_topics`, `blocked_tags`). Optional: viewers never need to be
- * pre-registered before calling `recommend` or `record-feedback`. Passing empty lists clears the
- * corresponding preferences.
- * @summary Set explicit viewer preferences
+ * Returns a user's saved explicit onboarding interests and persistent mute filters. Always
+ * returns `200 OK`, with empty arrays and `updated_at: null` for users without saved
+ * preferences.
+ * @summary Get explicit user preferences
  */
-export const setViewerPreferencesPathViewerIdMax = 200;
+export const getUserPreferencesPathUserIdMax = 200;
 
-export const SetViewerPreferencesParams = zod.strictObject({
+export const GetUserPreferencesParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
-  viewerId: zod
+  userId: zod
     .string()
     .min(1)
-    .max(setViewerPreferencesPathViewerIdMax)
-    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+    .max(getUserPreferencesPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
 });
-
-export const SetViewerPreferencesBody = SetViewerPreferencesRequest;
 
 /**
- * Returns viewers with closely aligned interaction tastes within the dataset. Always returns
- * `200 OK`, with an empty `items` array for cold viewers or datasets without a trained model.
- * @summary List viewers with similar interests
+ * Replaces a user's explicit onboarding interests (`preferred_topics`, `preferred_tags`) and
+ * persistent mute filters (`blocked_topics`, `blocked_tags`, `blocked_authors`). Optional:
+ * users never need to be pre-registered before calling `recommend` or `record-feedback`.
+ * Passing empty lists clears the corresponding preferences.
+ * @summary Set explicit user preferences
  */
-export const listSimilarViewersPathViewerIdMax = 200;
+export const setUserPreferencesPathUserIdMax = 200;
 
-export const ListSimilarViewersParams = zod.strictObject({
+export const SetUserPreferencesParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
-  viewerId: zod
+  userId: zod
     .string()
     .min(1)
-    .max(listSimilarViewersPathViewerIdMax)
-    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+    .max(setUserPreferencesPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
 });
 
-export const listSimilarViewersQueryLimitMax = 50;
+export const SetUserPreferencesBody = SetUserPreferencesRequest;
 
-export const listSimilarViewersQueryMinScoreMin = 0;
-export const listSimilarViewersQueryMinScoreMax = 1;
+/**
+ * Returns the user's stored following set used by `following` feeds and personalized boosts.
+ * Always returns `200 OK`, with empty arrays and `updated_at: null` when nothing is stored.
+ * @summary Get user following projection
+ */
+export const getUserFollowingPathUserIdMax = 200;
 
-export const ListSimilarViewersQueryParams = zod.strictObject({
+export const GetUserFollowingParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  userId: zod
+    .string()
+    .min(1)
+    .max(getUserFollowingPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
+});
+
+/**
+ * Replaces the user's stored following set (`author_ids`, `topics`, `tags`). Intended as an
+ * optional recommendation projection synced from your application's authoritative relationship
+ * store. Passing empty arrays clears the corresponding dimensions.
+ * @summary Replace user following projection
+ */
+export const setUserFollowingPathUserIdMax = 200;
+
+export const SetUserFollowingParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  userId: zod
+    .string()
+    .min(1)
+    .max(setUserFollowingPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
+});
+
+export const SetUserFollowingBody = FollowingSet;
+
+/**
+ * Adds and/or removes entries from the user's stored following set without resending the full
+ * list. Rejects empty patches, items present in both `add` and `remove`, or updates that would
+ * exceed per-dimension limits.
+ * @summary Incrementally update user following projection
+ */
+export const patchUserFollowingPathUserIdMax = 200;
+
+export const PatchUserFollowingParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  userId: zod
+    .string()
+    .min(1)
+    .max(patchUserFollowingPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
+});
+
+export const PatchUserFollowingBody = PatchUserFollowingRequest;
+
+/**
+ * Removes all stored following entries for this user within the dataset.
+ * @summary Clear user following projection
+ */
+export const clearUserFollowingPathUserIdMax = 200;
+
+export const ClearUserFollowingParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  userId: zod
+    .string()
+    .min(1)
+    .max(clearUserFollowingPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
+});
+
+/**
+ * Returns users with closely aligned interaction tastes within the dataset. Always returns
+ * `200 OK`, with an empty `items` array for cold users or datasets without a trained model.
+ * @summary List users with similar interests
+ */
+export const listSimilarUsersPathUserIdMax = 200;
+
+export const ListSimilarUsersParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  userId: zod
+    .string()
+    .min(1)
+    .max(listSimilarUsersPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
+});
+
+export const listSimilarUsersQueryLimitMax = 50;
+
+export const listSimilarUsersQueryMinScoreMin = 0;
+export const listSimilarUsersQueryMinScoreMax = 1;
+
+export const ListSimilarUsersQueryParams = zod.strictObject({
   limit: zod
     .int()
     .min(1)
-    .max(listSimilarViewersQueryLimitMax)
+    .max(listSimilarUsersQueryLimitMax)
     .optional()
-    .describe("Maximum number of similar viewers to return (1-50). Defaults to 20."),
+    .describe("Maximum number of similar users to return (1-50). Defaults to 20."),
   min_score: zod
     .number()
-    .min(listSimilarViewersQueryMinScoreMin)
-    .max(listSimilarViewersQueryMinScoreMax)
+    .min(listSimilarUsersQueryMinScoreMin)
+    .max(listSimilarUsersQueryMinScoreMax)
     .optional()
     .describe("Optional minimum normalized similarity score in `[0, 1]`. Defaults to 0."),
 });
 
 /**
- * Lists a viewer's recent item interactions within the dataset, aggregated per item and ordered
+ * Lists a user's recent item interactions within the dataset, aggregated per item and ordered
  * newest first with cursor pagination. Filter by `type` (for example `like` or `bookmark`) to
  * inspect explicit signals without impression volume.
- * @summary List viewer interaction history
+ * @summary List user interaction history
  */
-export const listViewerInteractionsPathViewerIdMax = 200;
+export const listUserInteractionsPathUserIdMax = 200;
 
-export const ListViewerInteractionsParams = zod.strictObject({
+export const ListUserInteractionsParams = zod.strictObject({
   datasetId: zod.uuid().describe("Dataset UUID."),
-  viewerId: zod
+  userId: zod
     .string()
     .min(1)
-    .max(listViewerInteractionsPathViewerIdMax)
-    .describe("Application-scoped viewer identifier (URL-encoded; must not contain raw `/`)."),
+    .max(listUserInteractionsPathUserIdMax)
+    .describe(
+      "Application-scoped user identifier (authenticated user ID, or an anonymous cookie/device/session ID; URL-encoded, must not contain raw `/`).",
+    ),
 });
 
-export const listViewerInteractionsQueryItemIdMax = 200;
+export const listUserInteractionsQueryItemIdMax = 200;
 
-export const listViewerInteractionsQueryLimitMax = 100;
+export const listUserInteractionsQueryLimitMax = 100;
 
-export const listViewerInteractionsQueryCursorMax = 1024;
+export const listUserInteractionsQueryCursorMax = 1024;
 
-export const ListViewerInteractionsQueryParams = zod.strictObject({
+export const ListUserInteractionsQueryParams = zod.strictObject({
   window: zod
     .enum(["7d", "30d", "90d"])
     .optional()
@@ -676,25 +801,25 @@ export const ListViewerInteractionsQueryParams = zod.strictObject({
   item_id: zod
     .string()
     .min(1)
-    .max(listViewerInteractionsQueryItemIdMax)
+    .max(listUserInteractionsQueryItemIdMax)
     .optional()
     .describe("Optional item identifier filter."),
   limit: zod
     .int()
     .min(1)
-    .max(listViewerInteractionsQueryLimitMax)
+    .max(listUserInteractionsQueryLimitMax)
     .optional()
     .describe("Maximum number of entries to return (1-100). Defaults to 20."),
   cursor: zod
     .string()
     .min(1)
-    .max(listViewerInteractionsQueryCursorMax)
+    .max(listUserInteractionsQueryCursorMax)
     .optional()
     .describe("The next_cursor returned by the previous page. Omit it for the first page."),
 });
 
 /**
- * Returns deduplicated event and unique viewer counts grouped by event type, scene, and policy.
+ * Returns deduplicated event and unique user counts grouped by event type, scene, and policy.
  * Defaults to the last 24 hours when `from` and `to` are omitted. Maximum window span is 90 days.
  * @summary Get interaction metrics
  */

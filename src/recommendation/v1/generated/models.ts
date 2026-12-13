@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -188,7 +188,7 @@ export interface Item {
    */
   item_id: string;
   /**
-   * @minLength 1
+   * Optional content creator, publisher, or owner identifier (empty string when unattributed).
    * @maxLength 200
    */
   author_id: string;
@@ -214,10 +214,10 @@ export interface Item {
 
 export interface SyncItemRequest {
   /**
-   * @minLength 1
+   * Optional content creator, publisher, or owner identifier. Omit for unattributed catalog items.
    * @maxLength 200
    */
-  author_id: string;
+  author_id?: string;
   /**
    * Optional display title.
    * @maxLength 200
@@ -254,10 +254,10 @@ export interface BatchSyncItemEntry {
    */
   item_id: string;
   /**
-   * @minLength 1
+   * Optional content creator, publisher, or owner identifier. Omit for unattributed catalog items.
    * @maxLength 200
    */
-  author_id: string;
+  author_id?: string;
   /**
    * Optional display title.
    * @maxLength 200
@@ -299,27 +299,66 @@ export type FeedScene = (typeof FeedScene)[keyof typeof FeedScene];
 
 export const FeedScene = {
   home: "home",
+  following: "following",
   next: "next",
   hot: "hot",
 } as const;
 
+export type FeedOrder = (typeof FeedOrder)[keyof typeof FeedOrder];
+
+export const FeedOrder = {
+  recommended: "recommended",
+  latest: "latest",
+} as const;
+
+export interface FollowingSet {
+  /**
+   * @maxItems 5000
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  author_ids?: string[];
+  /**
+   * @maxItems 200
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  topics?: string[];
+  /**
+   * @maxItems 200
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  tags?: string[];
+}
+
 export interface FeedRequest {
   /**
+   * Authenticated user identifier or persistent anonymous visitor/device identifier within the dataset. Pair with `POST /users:merge` to transfer anonymous state on sign-in.
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  user_id: string;
   /**
+   * Caller session identifier for pagination deduplication (`recommended`) and attribution analytics.
    * @minLength 1
    * @maxLength 200
    */
   session_id: string;
   scene: FeedScene;
+  /** Ranking strategy. Defaults to `recommended`. `latest` returns a strictly chronological stream with cursor pagination and is supported for `home` and `following` scenes. */
+  order?: FeedOrder;
   /**
    * @minimum 1
    * @maximum 50
    */
   limit: number;
+  /**
+   * Opaque pagination cursor returned by the previous response. Only valid when `order` is `latest`.
+   * @minLength 1
+   * @maxLength 512
+   */
+  cursor?: string;
   /**
    * Required when `scene` is `next`; must be omitted otherwise.
    * @minLength 1
@@ -372,11 +411,14 @@ export interface FeedRequest {
   /** Optional UTC freshness floor; only items published at or after this timestamp are returned. */
   published_after?: string;
   /**
+   * Optional inline followed author IDs. Mutually exclusive with `following`.
    * @maxItems 5000
    * @items.minLength 1
    * @items.maxLength 200
    */
   following_author_ids?: string[];
+  /** Optional per-request subscription set overriding stored user following entries for this request. Mutually exclusive with `following_author_ids`. */
+  following?: FollowingSet;
   /**
    * @maxItems 5000
    * @items.minLength 1
@@ -410,6 +452,11 @@ export interface FeedPage {
   request_id: string;
   policy: string;
   items: FeedItem[];
+  /**
+   * Opaque cursor for fetching the next chronological page. Present only when `order` is `latest` and more items may be available.
+   * @nullable
+   */
+  next_cursor?: string | null;
 }
 
 export type FeedbackType = (typeof FeedbackType)[keyof typeof FeedbackType];
@@ -437,10 +484,11 @@ export interface FeedbackRequest {
    */
   id: string;
   /**
+   * Authenticated user identifier or persistent anonymous visitor/device identifier within the dataset.
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  user_id: string;
   /**
    * @minLength 1
    * @maxLength 200
@@ -448,7 +496,7 @@ export interface FeedbackRequest {
   item_id: string;
   type: FeedbackType;
   /**
-   * Optional viewer session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.
+   * Optional user session identifier for organic interactions outside a feed. When `attribution_token` is supplied, the feed session is inherited automatically.
    * @minLength 1
    * @maxLength 200
    */
@@ -465,7 +513,7 @@ export interface FeedbackRequest {
    */
   revision?: number;
   /**
-   * Optional viewer dwell duration in milliseconds; accepted for `impression`, `click`, and `complete`.
+   * Optional user dwell duration in milliseconds; accepted for `impression`, `click`, and `complete`.
    * @minimum 0
    * @maximum 86400000
    */
@@ -489,7 +537,7 @@ export interface Statistic {
   /** @minimum 0 */
   events: number;
   /** @minimum 0 */
-  viewers: number;
+  users: number;
 }
 
 export interface StatList {
@@ -553,10 +601,7 @@ export interface TrendingItem {
   item_id: string;
   /** @minimum 1 */
   rank: number;
-  /**
-   * @minLength 1
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   author_id: string;
   /** @maxLength 200 */
   title: string;
@@ -619,7 +664,7 @@ export interface DashboardMetrics {
   /** @minimum 0 */
   hides: number;
   /** @minimum 0 */
-  unique_viewers: number;
+  unique_users: number;
   /**
    * Ratio of clicks to impressions (0 when impressions is 0).
    * @minimum 0
@@ -787,10 +832,7 @@ export interface SimilarItem {
    * @maximum 1
    */
   score: number;
-  /**
-   * @minLength 1
-   * @maxLength 200
-   */
+  /** @maxLength 200 */
   author_id: string;
   /** @maxLength 200 */
   title: string;
@@ -853,7 +895,7 @@ export interface ItemStats {
   /** @minimum 0 */
   hides: number;
   /** @minimum 0 */
-  unique_viewers: number;
+  unique_users: number;
   /**
    * Ratio of clicks to impressions (0 when impressions is 0).
    * @minimum 0
@@ -888,10 +930,11 @@ export interface ItemStats {
 
 export interface RankRequest {
   /**
+   * Authenticated user identifier or persistent anonymous visitor/device identifier within the dataset.
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  user_id: string;
   /**
    * @minItems 1
    * @maxItems 200
@@ -918,11 +961,14 @@ export interface RankRequest {
    */
   context_item_id?: string;
   /**
+   * Optional inline followed author IDs. Mutually exclusive with `following`.
    * @maxItems 5000
    * @items.minLength 1
    * @items.maxLength 200
    */
   following_author_ids?: string[];
+  /** Optional per-request subscription set overriding stored user following entries. Mutually exclusive with `following_author_ids`. */
+  following?: FollowingSet;
   /**
    * @maxItems 5000
    * @items.minLength 1
@@ -974,15 +1020,15 @@ export const ProfileWindow = {
   "90d": "90d",
 } as const;
 
-export type ViewerMaturity = (typeof ViewerMaturity)[keyof typeof ViewerMaturity];
+export type UserMaturity = (typeof UserMaturity)[keyof typeof UserMaturity];
 
-export const ViewerMaturity = {
+export const UserMaturity = {
   cold: "cold",
   warming: "warming",
   established: "established",
 } as const;
 
-export interface ViewerActivity {
+export interface UserActivity {
   /** @minimum 0 */
   impressions: number;
   /** @minimum 0 */
@@ -1061,9 +1107,9 @@ export interface AuthorAffinity {
   last_interacted_at: string;
 }
 
-export interface SetViewerPreferencesRequest {
+export interface SetUserPreferencesRequest {
   /**
-   * @maxItems 50
+   * @maxItems 100
    * @items.minLength 1
    * @items.maxLength 128
    */
@@ -1075,7 +1121,7 @@ export interface SetViewerPreferencesRequest {
    */
   preferred_tags?: string[];
   /**
-   * @maxItems 50
+   * @maxItems 100
    * @items.minLength 1
    * @items.maxLength 128
    */
@@ -1086,9 +1132,15 @@ export interface SetViewerPreferencesRequest {
    * @items.maxLength 64
    */
   blocked_tags?: string[];
+  /**
+   * @maxItems 500
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  blocked_authors?: string[];
 }
 
-export interface ViewerPreferences {
+export interface UserPreferences {
   /**
    * @items.minLength 1
    * @items.maxLength 128
@@ -1109,23 +1161,92 @@ export interface ViewerPreferences {
    * @items.maxLength 64
    */
   blocked_tags: string[];
+  /**
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  blocked_authors?: string[];
   /** @nullable */
   updated_at: string | null;
 }
 
-export interface ViewerProfile {
+export interface UserFollowing {
+  /**
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  author_ids: string[];
+  /**
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  topics: string[];
+  /**
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  tags: string[];
+  /** @nullable */
+  updated_at: string | null;
+}
+
+export interface PatchUserFollowingRequest {
+  add?: FollowingSet;
+  remove?: FollowingSet;
+}
+
+export interface MergeUsersRequest {
+  /**
+   * Temporary or anonymous user identifier whose state will be merged and retired.
+   * @minLength 1
+   * @maxLength 200
+   */
+  source_user_id: string;
+  /**
+   * Permanent destination user identifier receiving the merged state.
+   * @minLength 1
+   * @maxLength 200
+   */
+  target_user_id: string;
+}
+
+export interface MergeUsersResponse {
   /**
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  source_user_id: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  target_user_id: string;
+  /**
+   * Number of durable item interaction states merged from source to target.
+   * @minimum 0
+   */
+  merged_item_states: number;
+  /**
+   * Number of following entries merged from source to target.
+   * @minimum 0
+   */
+  merged_follows: number;
+  merged_at: string;
+}
+
+export interface UserProfile {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  user_id: string;
   window: ProfileWindow;
   window_start: string;
   window_end: string;
   generated_at: string;
-  maturity: ViewerMaturity;
-  activity: ViewerActivity;
-  preferences: ViewerPreferences;
+  maturity: UserMaturity;
+  activity: UserActivity;
+  preferences: UserPreferences;
   topics: TopicAffinity[];
   tags: TagAffinity[];
   authors: AuthorAffinity[];
@@ -1133,14 +1254,14 @@ export interface ViewerProfile {
   disliked_authors: AuthorAffinity[];
 }
 
-export interface BatchGetViewerProfilesRequest {
+export interface BatchGetUserProfilesRequest {
   /**
    * @minItems 1
    * @maxItems 50
    * @items.minLength 1
    * @items.maxLength 200
    */
-  viewer_ids: string[];
+  user_ids: string[];
   window?: ProfileWindow;
   /**
    * @minimum 1
@@ -1149,42 +1270,42 @@ export interface BatchGetViewerProfilesRequest {
   limit?: number;
 }
 
-export type ViewerListSort = (typeof ViewerListSort)[keyof typeof ViewerListSort];
+export type UserListSort = (typeof UserListSort)[keyof typeof UserListSort];
 
-export const ViewerListSort = {
+export const UserListSort = {
   last_active: "last_active",
   events: "events",
   likes: "likes",
 } as const;
 
-export interface ViewerSummary {
+export interface UserSummary {
   /**
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
-  maturity: ViewerMaturity;
-  activity: ViewerActivity;
-  /** Whether explicit interests or mute filters are saved for this viewer. */
+  user_id: string;
+  maturity: UserMaturity;
+  activity: UserActivity;
+  /** Whether explicit interests or mute filters are saved for this user. */
   has_preferences: boolean;
 }
 
-export interface ViewerList {
+export interface UserList {
   window: ProfileWindow;
-  items: ViewerSummary[];
+  items: UserSummary[];
   pagination: OffsetPagination;
 }
 
-export interface ViewerProfileList {
-  items: ViewerProfile[];
+export interface UserProfileList {
+  items: UserProfile[];
 }
 
-export interface SimilarViewer {
+export interface SimilarUser {
   /**
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  user_id: string;
   /**
    * Normalized taste similarity score in `[0, 1]`.
    * @minimum 0
@@ -1193,17 +1314,17 @@ export interface SimilarViewer {
   score: number;
 }
 
-export interface SimilarViewerList {
+export interface SimilarUserList {
   /**
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  user_id: string;
   generated_at: string;
-  items: SimilarViewer[];
+  items: SimilarUser[];
 }
 
-export interface ViewerInteraction {
+export interface UserInteraction {
   /**
    * @minLength 1
    * @maxLength 200
@@ -1233,14 +1354,14 @@ export interface CursorPagination {
   next_cursor?: string | null;
 }
 
-export interface ViewerInteractionList {
+export interface UserInteractionList {
   /**
    * @minLength 1
    * @maxLength 200
    */
-  viewer_id: string;
+  user_id: string;
   window: ProfileWindow;
-  items: ViewerInteraction[];
+  items: UserInteraction[];
   pagination: CursorPagination;
 }
 
@@ -1464,13 +1585,13 @@ export type GetTrendingParams = {
   limit?: number;
 };
 
-export type ListViewersParams = {
+export type ListUsersParams = {
   /**
    * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
    */
   window?: ProfileWindow;
   /**
-   * Optional case-insensitive substring filter applied to `viewer_id`.
+   * Optional case-insensitive substring filter applied to `user_id`.
    * @minLength 1
    * @maxLength 200
    */
@@ -1478,7 +1599,7 @@ export type ListViewersParams = {
   /**
    * Sort order (`last_active`, `events`, or `likes`). Defaults to `last_active`.
    */
-  sort?: ViewerListSort;
+  sort?: UserListSort;
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
@@ -1493,7 +1614,7 @@ export type ListViewersParams = {
   page_size?: number;
 };
 
-export type GetViewerProfileParams = {
+export type GetUserProfileParams = {
   /**
    * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
    */
@@ -1506,9 +1627,9 @@ export type GetViewerProfileParams = {
   limit?: number;
 };
 
-export type ListSimilarViewersParams = {
+export type ListSimilarUsersParams = {
   /**
-   * Maximum number of similar viewers to return (1-50). Defaults to 20.
+   * Maximum number of similar users to return (1-50). Defaults to 20.
    * @minimum 1
    * @maximum 50
    */
@@ -1521,7 +1642,7 @@ export type ListSimilarViewersParams = {
   min_score?: number;
 };
 
-export type ListViewerInteractionsParams = {
+export type ListUserInteractionsParams = {
   /**
    * Lookback window (`7d`, `30d`, or `90d`). Defaults to `30d`.
    */

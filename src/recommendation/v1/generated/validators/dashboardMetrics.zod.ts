@@ -3,17 +3,17 @@
  * Do not edit manually.
  * Leaflow Recommendation API
  * Project-scoped recommendations for application backends. Each project is an isolated tenant that may
- * manage one or more datasets. Viewer and item identifiers belong to the calling application.
+ * manage one or more datasets. User and item identifiers belong to the calling application.
  *
  * ## Authentication & Authorization
  *
  * Every request carries an IAM scoped token (`bearerAuth`). The owning project is determined by the token.
  * Enable Recommendation once per project (`recommendation:enablement.create`) before managing datasets or serving feeds.
  * - `recommendation:enablement.create` — enable or disable Recommendation for the project.
- * - `recommendation:dataset.read` — list, query, and inspect datasets, items, viewers, item stats, and metrics.
+ * - `recommendation:dataset.read` — list, query, and inspect datasets, items, users, item stats, and metrics.
  * - `recommendation:dataset.manage` — create, update, and delete datasets.
  * - `recommendation:item.write` — synchronize, batch synchronize, or delete items.
- * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or viewers, record feedback, inspect or update viewer profiles and preferences, and reset viewers.
+ * - `recommendation:feed.serve` — request recommendation pages, rerank candidates, look up similar items or users, record feedback, inspect or update user profiles and preferences, and reset users.
  *
  * ## Error Reasons
  *
@@ -52,7 +52,7 @@ export const dashboardMetricsSkipsMin = 0;
 
 export const dashboardMetricsHidesMin = 0;
 
-export const dashboardMetricsUniqueViewersMin = 0;
+export const dashboardMetricsUniqueUsersMin = 0;
 
 export const dashboardMetricsCtrMin = 0;
 
@@ -70,7 +70,7 @@ export const DashboardMetrics = zod.strictObject({
   shares: zod.int().min(dashboardMetricsSharesMin).optional(),
   skips: zod.int().min(dashboardMetricsSkipsMin),
   hides: zod.int().min(dashboardMetricsHidesMin),
-  unique_viewers: zod.int().min(dashboardMetricsUniqueViewersMin),
+  unique_users: zod.int().min(dashboardMetricsUniqueUsersMin),
   ctr: zod
     .number()
     .min(dashboardMetricsCtrMin)
