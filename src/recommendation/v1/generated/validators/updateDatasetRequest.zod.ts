@@ -33,6 +33,8 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { DataImprovementMode } from "./dataImprovementMode.zod.js";
+import { DatasetDomain } from "./datasetDomain.zod.js";
 import { ServingPolicy } from "./servingPolicy.zod.js";
 
 export const updateDatasetRequestNameMax = 160;
@@ -40,6 +42,8 @@ export const updateDatasetRequestNameMax = 160;
 export const UpdateDatasetRequest = zod.strictObject({
   revision: zod.int().min(1).describe("Current dataset revision for concurrency control."),
   name: zod.string().min(1).max(updateDatasetRequestNameMax).optional(),
+  domain: DatasetDomain.optional(),
+  data_improvement_mode: DataImprovementMode.optional(),
   policy: ServingPolicy.optional(),
 });
 

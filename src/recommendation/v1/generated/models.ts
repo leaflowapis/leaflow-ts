@@ -138,12 +138,39 @@ export interface ServingPolicy {
   author_diversity?: boolean;
 }
 
+/**
+ * Optional content vertical hint that tailors default ranking behavior for the dataset. Defaults to `general`.
+ */
+export type DatasetDomain = (typeof DatasetDomain)[keyof typeof DatasetDomain];
+
+export const DatasetDomain = {
+  general: "general",
+  forum: "forum",
+  media: "media",
+  commerce: "commerce",
+  news: "news",
+  social: "social",
+} as const;
+
+/**
+ * Controls whether de-identified numerical signals from this dataset may contribute to improving Leaflow's
+ * shared recommendation quality. Defaults to `project_private`, keeping all signals strictly isolated to the project.
+ */
+export type DataImprovementMode = (typeof DataImprovementMode)[keyof typeof DataImprovementMode];
+
+export const DataImprovementMode = {
+  project_private: "project_private",
+  platform_opt_in: "platform_opt_in",
+} as const;
+
 export interface CreateDatasetRequest {
   /**
    * @minLength 1
    * @maxLength 160
    */
   name: string;
+  domain?: DatasetDomain;
+  data_improvement_mode?: DataImprovementMode;
   policy?: ServingPolicy;
 }
 
@@ -158,6 +185,8 @@ export interface UpdateDatasetRequest {
    * @maxLength 160
    */
   name?: string;
+  domain?: DatasetDomain;
+  data_improvement_mode?: DataImprovementMode;
   policy?: ServingPolicy;
 }
 
@@ -168,6 +197,8 @@ export interface Dataset {
    * @maxLength 160
    */
   name: string;
+  domain?: DatasetDomain;
+  data_improvement_mode?: DataImprovementMode;
   policy: ServingPolicy;
   /** @minimum 1 */
   revision: number;
@@ -744,6 +775,8 @@ export interface DatasetQuery {
    */
   name_contains?: string;
   personalization_status?: PersonalizationStatus;
+  domain?: DatasetDomain;
+  data_improvement_mode?: DataImprovementMode;
   created_at?: TimestampRange;
   /**
    * @minItems 1

@@ -33,6 +33,8 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { DataImprovementMode } from "./dataImprovementMode.zod.js";
+import { DatasetDomain } from "./datasetDomain.zod.js";
 import { DatasetSort } from "./datasetSort.zod.js";
 import { PersonalizationStatus } from "./personalizationStatus.zod.js";
 import { TimestampRange } from "./timestampRange.zod.js";
@@ -52,6 +54,8 @@ export const DatasetQuery = zod.strictObject({
     .optional()
     .describe("Case-insensitive literal substring."),
   personalization_status: PersonalizationStatus.optional(),
+  domain: DatasetDomain.optional(),
+  data_improvement_mode: DataImprovementMode.optional(),
   created_at: TimestampRange.optional(),
   order_by: zod.array(DatasetSort).min(1).max(datasetQueryOrderByMax).optional(),
 });

@@ -33,12 +33,16 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { DataImprovementMode } from "./dataImprovementMode.zod.js";
+import { DatasetDomain } from "./datasetDomain.zod.js";
 import { ServingPolicy } from "./servingPolicy.zod.js";
 
 export const createDatasetRequestNameMax = 160;
 
 export const CreateDatasetRequest = zod.strictObject({
   name: zod.string().min(1).max(createDatasetRequestNameMax),
+  domain: DatasetDomain.optional(),
+  data_improvement_mode: DataImprovementMode.optional(),
   policy: ServingPolicy.optional(),
 });
 

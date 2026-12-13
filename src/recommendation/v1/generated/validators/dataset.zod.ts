@@ -33,6 +33,8 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { DataImprovementMode } from "./dataImprovementMode.zod.js";
+import { DatasetDomain } from "./datasetDomain.zod.js";
 import { PersonalizationStatus } from "./personalizationStatus.zod.js";
 import { ServingPolicy } from "./servingPolicy.zod.js";
 
@@ -41,6 +43,8 @@ export const datasetNameMax = 160;
 export const Dataset = zod.strictObject({
   id: zod.uuid(),
   name: zod.string().min(1).max(datasetNameMax),
+  domain: DatasetDomain.optional(),
+  data_improvement_mode: DataImprovementMode.optional(),
   policy: ServingPolicy,
   revision: zod.int().min(1),
   personalization_status: PersonalizationStatus,
