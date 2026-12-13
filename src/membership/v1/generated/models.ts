@@ -350,6 +350,31 @@ export interface MembershipCreate {
 }
 
 /**
+ * Request to preview or redeem a membership code for a billing account.
+ */
+export interface MembershipRedemptionRequest {
+  /** @minimum 1 */
+  billing_account_id: number;
+  /**
+   * Redemption code issued for a membership tier. Case and hyphen insensitive.
+   * @minLength 1
+   * @maxLength 64
+   */
+  code: string;
+}
+
+/**
+ * Preview of the membership tier and entitlements unlocked by a redemption code.
+ */
+export interface MembershipRedemptionPreview {
+  /** Canonical redemption code. */
+  code: string;
+  plan: Plan;
+  price: PlanPrice;
+  currency: Currency;
+}
+
+/**
  * A tier the membership can be upgraded to.
  */
 export interface UpgradeOption {

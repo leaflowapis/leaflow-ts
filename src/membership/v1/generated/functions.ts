@@ -20,6 +20,8 @@ import type {
   MembershipDowngrade,
   MembershipList,
   MembershipPurchase,
+  MembershipRedemptionPreview,
+  MembershipRedemptionRequest,
   MembershipUpgrade,
   PeriodList,
   Plan,
@@ -303,6 +305,141 @@ export const createMembership = async (
     {},
   )) as createMembershipResponse["data"];
   return { data, status: res.status, headers: res.headers } as createMembershipResponse;
+};
+
+export type previewMembershipRedemptionResponse200 = {
+  data: MembershipRedemptionPreview;
+  status: 200;
+};
+
+export type previewMembershipRedemptionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type previewMembershipRedemptionResponseSuccess = previewMembershipRedemptionResponse200 & {
+  headers: Headers;
+};
+export type previewMembershipRedemptionResponseError =
+  previewMembershipRedemptionResponseDefault & {
+    headers: Headers;
+  };
+
+export type previewMembershipRedemptionResponse =
+  | previewMembershipRedemptionResponseSuccess
+  | previewMembershipRedemptionResponseError;
+
+export const getPreviewMembershipRedemptionUrl = () => {
+  return `https://membership.leaflow.cloud/api/v1/memberships:previewRedemption`;
+};
+
+/**
+ * Resolves a redemption code for the specified billing account and returns the membership tier, period price, and benefits that redeeming it will activate, without modifying any state. Works for both publicly listed and redemption-only tiers. Returns 404 MEMBERSHIP_REDEMPTION_CODE_INVALID when the code does not exist, is disabled, or does not target a membership tier, or 422 MEMBERSHIP_REDEMPTION_CODE_UNAVAILABLE when the code is expired, exhausted, not 100% off, incompatible with the account currency, or its tier is inactive.
+ * @summary Preview a membership redemption code
+ */
+export const previewMembershipRedemption = async (
+  membershipRedemptionRequest: MembershipRedemptionRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<previewMembershipRedemptionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getPreviewMembershipRedemptionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(membershipRedemptionRequest),
+  });
+  const data: previewMembershipRedemptionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as previewMembershipRedemptionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as previewMembershipRedemptionResponse;
+};
+
+export type redeemMembershipResponse201 = {
+  data: MembershipPurchase;
+  status: 201;
+};
+
+export type redeemMembershipResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type redeemMembershipResponseSuccess = redeemMembershipResponse201 & {
+  headers: Headers;
+};
+export type redeemMembershipResponseError = redeemMembershipResponseDefault & {
+  headers: Headers;
+};
+
+export type redeemMembershipResponse =
+  | redeemMembershipResponseSuccess
+  | redeemMembershipResponseError;
+
+export const getRedeemMembershipUrl = () => {
+  return `https://membership.leaflow.cloud/api/v1/memberships:redeem`;
+};
+
+/**
+ * Creates a deferred Billing Checkout Session for the tier and price unlocked by a 100%-off redemption code and returns the membership with it. Works for both publicly listed and redemption-only tiers. The customer completes the zero-amount checkout in Billing with the code applied. Returns 404 MEMBERSHIP_REDEMPTION_CODE_INVALID, 422 MEMBERSHIP_REDEMPTION_CODE_UNAVAILABLE, 409 MEMBERSHIP_EXISTS, 403 MEMBERSHIP_ACCOUNT_DELETING, or 403 MEMBERSHIP_ACCOUNT_UNUSABLE.
+ * @summary Redeem a membership code
+ */
+export const redeemMembership = async (
+  membershipRedemptionRequest: MembershipRedemptionRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<redeemMembershipResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getRedeemMembershipUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(membershipRedemptionRequest),
+  });
+  const data: redeemMembershipResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as redeemMembershipResponse["data"];
+  return { data, status: res.status, headers: res.headers } as redeemMembershipResponse;
 };
 
 export type getMembershipResponse200 = {
