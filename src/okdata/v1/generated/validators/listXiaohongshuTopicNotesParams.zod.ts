@@ -14,6 +14,10 @@ import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
 export const ListXiaohongshuTopicNotesParams = zod.strictObject({
+  sort: zod
+    .enum(["hot", "latest"])
+    .optional()
+    .describe("The hottest notes (the default) or the newest."),
   view: View.optional(),
   fields: Fields.optional(),
 });

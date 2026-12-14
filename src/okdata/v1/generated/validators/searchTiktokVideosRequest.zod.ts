@@ -24,6 +24,10 @@ export const SearchTiktokVideosRequest = zod.strictObject({
     .enum(["relevance", "latest", "most_liked"])
     .default(searchTiktokVideosRequestSortDefault)
     .describe("Result order."),
+  published_within: zod
+    .enum(["day", "week", "month", "three_months", "half_year"])
+    .optional()
+    .describe("Only videos from the last day, week, month, three months or half year."),
   cursor: zod
     .string()
     .min(1)

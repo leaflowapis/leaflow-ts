@@ -14,6 +14,10 @@ import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
 export const ListBilibiliUserVideosParams = zod.strictObject({
+  sort: zod
+    .enum(["latest", "most_viewed", "most_favorited"])
+    .optional()
+    .describe("Newest first (the default), most viewed first, or most favorited first."),
   cursor: zod
     .string()
     .min(1)

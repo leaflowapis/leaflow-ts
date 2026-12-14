@@ -15,6 +15,7 @@ import { View } from "./view.zod.js";
 
 export const searchXiaohongshuNotesRequestSortDefault = `general`;
 export const searchXiaohongshuNotesRequestTypeDefault = `all`;
+export const searchXiaohongshuNotesRequestTimeDefault = `all`;
 
 export const SearchXiaohongshuNotesRequest = zod.strictObject({
   query: zod
@@ -29,6 +30,10 @@ export const SearchXiaohongshuNotesRequest = zod.strictObject({
     .enum(["all", "video", "image"])
     .default(searchXiaohongshuNotesRequestTypeDefault)
     .describe("Note type."),
+  time: zod
+    .enum(["all", "day", "week", "half_year"])
+    .default(searchXiaohongshuNotesRequestTimeDefault)
+    .describe("Published within: the last day, week or half year; all by default."),
   cursor: zod
     .string()
     .min(1)

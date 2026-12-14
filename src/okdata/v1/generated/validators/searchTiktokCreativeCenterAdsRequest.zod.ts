@@ -30,6 +30,13 @@ export const SearchTiktokCreativeCenterAdsRequest = zod.strictObject({
     .enum(["relevance", "likes"])
     .default(searchTiktokCreativeCenterAdsRequestSortDefault)
     .describe("Result order."),
+  industry: zod
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      "TikTok Creative Center industry code, e.g. 22102000000 bags, 22000000000 beauty & personal care, 19000000000 e-commerce. A parent code covers its sub-industries.",
+    ),
   cursor: zod
     .string()
     .min(1)

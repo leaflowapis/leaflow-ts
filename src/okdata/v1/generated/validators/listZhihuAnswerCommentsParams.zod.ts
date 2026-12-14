@@ -14,6 +14,10 @@ import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
 export const ListZhihuAnswerCommentsParams = zod.strictObject({
+  sort: zod
+    .enum(["hot", "latest"])
+    .optional()
+    .describe("Hottest first (the default) or newest first."),
   cursor: zod
     .string()
     .min(1)

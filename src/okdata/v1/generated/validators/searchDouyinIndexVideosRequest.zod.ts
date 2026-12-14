@@ -18,6 +18,20 @@ export const SearchDouyinIndexVideosRequest = zod.strictObject({
     .string()
     .min(1)
     .describe("Keywords, as a person would type them into the platform search box."),
+  published_within: zod
+    .enum(["three_days", "week", "month"])
+    .optional()
+    .describe("Only videos posted in the last 3, 7 or 30 days."),
+  duration: zod
+    .enum(["under_15_s", "15_to_30_s", "30_to_60_s", "over_60_s"])
+    .optional()
+    .describe("Only videos of this length."),
+  label: zod
+    .enum(["low_follower_hit", "high_completion_rate", "high_follower_growth", "high_like_rate"])
+    .optional()
+    .describe(
+      "Only videos with this 巨量算数 label: hits from small accounts, high completion rate, high follower growth or high like rate.",
+    ),
   view: View.optional(),
   fields: Fields.optional(),
 });

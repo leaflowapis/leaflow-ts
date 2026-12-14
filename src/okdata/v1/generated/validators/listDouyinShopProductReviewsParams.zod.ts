@@ -14,6 +14,10 @@ import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
 export const ListDouyinShopProductReviewsParams = zod.strictObject({
+  sort: zod
+    .enum(["latest", "default"])
+    .optional()
+    .describe("Newest first (the default) or Douyin Shop's own order."),
   cursor: zod
     .string()
     .min(1)

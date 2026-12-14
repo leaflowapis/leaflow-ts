@@ -14,6 +14,7 @@ import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
 export const ListXiaohongshuNoteCommentsParams = zod.strictObject({
+  sort: zod.enum(["latest", "most_liked"]).optional().describe("Newest first or most liked first."),
   cursor: zod
     .string()
     .min(1)

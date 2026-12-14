@@ -24,6 +24,20 @@ export const SearchBilibiliVideosRequest = zod.strictObject({
     .enum(["relevance", "latest", "most_viewed"])
     .default(searchBilibiliVideosRequestSortDefault)
     .describe("Result order."),
+  duration: zod
+    .enum(["under_10_min", "10_to_30_min", "30_to_60_min", "over_60_min"])
+    .optional()
+    .describe("Only videos of this length."),
+  since: zod
+    .string()
+    .min(1)
+    .optional()
+    .describe("Only videos posted on or after this date (YYYY-MM-DD)."),
+  until: zod
+    .string()
+    .min(1)
+    .optional()
+    .describe("Only videos posted on or before this date (YYYY-MM-DD)."),
   cursor: zod
     .string()
     .min(1)

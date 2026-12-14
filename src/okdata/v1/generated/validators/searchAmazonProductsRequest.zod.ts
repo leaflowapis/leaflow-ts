@@ -15,6 +15,7 @@ import { View } from "./view.zod.js";
 
 export const searchAmazonProductsRequestCountryDefault = `US`;
 export const searchAmazonProductsRequestSortDefault = `relevance`;
+export const searchAmazonProductsRequestDiscountedOnlyDefault = false;
 
 export const SearchAmazonProductsRequest = zod.strictObject({
   query: zod
@@ -56,6 +57,10 @@ export const SearchAmazonProductsRequest = zod.strictObject({
     .describe(
       "Amazon's order: relevance (the default), most reviewed, newest, or by price. best_sellers keeps the search words: the matching products, the most bought last month first (Amazon's own Best Sellers sort drops the words; for a category's Best Sellers list use amazon.bestsellers.list).",
     ),
+  discounted_only: zod
+    .boolean()
+    .default(searchAmazonProductsRequestDiscountedOnlyDefault)
+    .describe("Only products on discount (with a list price above the price)."),
   cursor: zod
     .string()
     .min(1)

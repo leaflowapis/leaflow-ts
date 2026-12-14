@@ -566,6 +566,436 @@ export interface Error {
 /**
  * Platform-specific extras. Only returned with view=full.
  */
+export type NewsArticleExt = { [key: string]: unknown };
+
+export interface NewsArticle {
+  /** 1-based position in the result list. */
+  rank?: number;
+  /** Article headline. */
+  title?: string;
+  /** Article URL. */
+  url?: string;
+  /**
+   * Publisher or outlet name.
+   * @nullable
+   */
+  source?: string | null;
+  /**
+   * Author bylines, if provided by the source.
+   * @nullable
+   */
+  authors?: string[] | null;
+  /**
+   * Publication timestamp in ISO 8601 UTC format.
+   * @nullable
+   */
+  published_at?: string | null;
+  /**
+   * Thumbnail image URL.
+   * @nullable
+   */
+  thumbnail_url?: string | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: NewsArticleExt;
+}
+
+/**
+ * Opening hours by weekday, as formatted by the platform.
+ * @nullable
+ */
+export type PlaceHours = { [key: string]: unknown } | null;
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type PlaceExt = { [key: string]: unknown };
+
+export interface Place {
+  /** Place or listing identifier on the platform. */
+  id?: string;
+  /** Place or business name. */
+  name?: string;
+  /**
+   * Listing URL on the platform.
+   * @nullable
+   */
+  url?: string | null;
+  /**
+   * Primary category assigned by the platform.
+   * @nullable
+   */
+  category?: string | null;
+  /**
+   * All categories assigned by the platform.
+   * @nullable
+   */
+  categories?: string[] | null;
+  /**
+   * Street or location address.
+   * @nullable
+   */
+  address?: string | null;
+  /**
+   * Contact phone number.
+   * @nullable
+   */
+  phone?: string | null;
+  /**
+   * Official website URL.
+   * @nullable
+   */
+  website?: string | null;
+  /**
+   * Average rating score (typically 1 to 5, or platform scale).
+   * @nullable
+   */
+  rating?: number | null;
+  /**
+   * Total number of reviews.
+   * @nullable
+   */
+  reviews?: number | null;
+  /**
+   * Price tier indicator (for example "$$"), if shown.
+   * @nullable
+   */
+  price_level?: string | null;
+  /**
+   * Geographic latitude.
+   * @nullable
+   */
+  latitude?: number | null;
+  /**
+   * Geographic longitude.
+   * @nullable
+   */
+  longitude?: number | null;
+  /**
+   * Opening hours by weekday, as formatted by the platform.
+   * @nullable
+   */
+  hours?: PlaceHours;
+  /**
+   * Current open or closed status reported at fetch time.
+   * @nullable
+   */
+  open_state?: string | null;
+  /**
+   * Short description of the place or listing.
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * Primary photo URL.
+   * @nullable
+   */
+  thumbnail_url?: string | null;
+  /**
+   * 1-based position in search or ranking results.
+   * @nullable
+   */
+  rank?: number | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: PlaceExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type SerpExt = { [key: string]: unknown };
+
+export interface SerpResult {
+  /** 1-based position in the result list. */
+  rank?: number;
+  /** Result page title. */
+  title?: string;
+  /** Result page URL. */
+  url?: string;
+  /**
+   * Display URL or breadcrumb shown by the platform.
+   * @nullable
+   */
+  displayed_url?: string | null;
+  /**
+   * Publisher or site name, if provided.
+   * @nullable
+   */
+  source?: string | null;
+  /**
+   * Excerpt or snippet returned with the result.
+   * @nullable
+   */
+  snippet?: string | null;
+  /**
+   * Publication date string as displayed by the platform; null if absent.
+   * @nullable
+   */
+  date?: string | null;
+}
+
+/**
+ * Placement relative to organic results (top or bottom).
+ */
+export type SerpAdPosition = (typeof SerpAdPosition)[keyof typeof SerpAdPosition];
+
+export const SerpAdPosition = {
+  top: "top",
+  bottom: "bottom",
+} as const;
+
+export interface SerpAd {
+  /** 1-based position in the ad list. */
+  rank?: number;
+  /** Placement relative to organic results (top or bottom). */
+  position?: SerpAdPosition;
+  /** Ad headline. */
+  title?: string;
+  /** Ad landing page URL. */
+  url?: string;
+  /**
+   * Display URL shown on the ad.
+   * @nullable
+   */
+  displayed_url?: string | null;
+  /**
+   * Ad body copy.
+   * @nullable
+   */
+  snippet?: string | null;
+}
+
+export interface KnowledgePanel {
+  /** Entity title. */
+  title?: string;
+  /**
+   * Entity category or subtitle.
+   * @nullable
+   */
+  type?: string | null;
+  /**
+   * Entity summary description.
+   * @nullable
+   */
+  description?: string | null;
+  /**
+   * Official entity website URL, if provided.
+   * @nullable
+   */
+  website?: string | null;
+  /**
+   * Representative image URL.
+   * @nullable
+   */
+  image_url?: string | null;
+}
+
+export interface Serp {
+  /** Submitted search query or prompt. */
+  query?: string;
+  /** 1-based result page number. */
+  page?: number;
+  /**
+   * Estimated total result count, if reported by the platform.
+   * @nullable
+   */
+  total_results?: number | null;
+  /** Organic or cited web results in display order. */
+  organic?: SerpResult[];
+  /** Sponsored results on the page; empty when none are returned. */
+  ads?: SerpAd[];
+  /**
+   * AI-generated answer or overview text (often Markdown); null when absent.
+   * @nullable
+   */
+  ai_overview?: string | null;
+  /** Related or suggested follow-up questions. */
+  related_questions?: string[];
+  /** Related or executed search queries. */
+  related_searches?: string[];
+  /** Structured entity summary panel when available; null otherwise. */
+  knowledge_panel?: KnowledgePanel | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: SerpExt;
+}
+
+export interface NewsArticlePageResponse {
+  items: NewsArticle[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface PlacePageResponse {
+  items: Place[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface PlaceResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: Place | null;
+  meta: ResultMetadata;
+}
+
+export interface SerpResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: Serp | null;
+  meta: ResultMetadata;
+}
+
+export interface ImageResult {
+  /** Place in the list, from 1. */
+  rank?: number;
+  /**
+   * The image's title or caption.
+   * @nullable
+   */
+  title?: string | null;
+  /**
+   * The full-size image on the site that hosts it.
+   * @nullable
+   */
+  image_url?: string | null;
+  /**
+   * Google's small copy of it.
+   * @nullable
+   */
+  thumbnail_url?: string | null;
+  /**
+   * The page the image is on.
+   * @nullable
+   */
+  page_url?: string | null;
+  /**
+   * The site, by domain.
+   * @nullable
+   */
+  source?: string | null;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type SiteIndexExt = { [key: string]: unknown };
+
+export interface SiteIndex {
+  /** The domain asked about. */
+  domain?: string;
+  /**
+   * Pages of the domain in Baidu's index.
+   * @nullable
+   */
+  indexed_pages?: number | null;
+  /**
+   * When Baidu was asked (ISO).
+   * @nullable
+   */
+  checked_at?: string | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: SiteIndexExt;
+}
+
+export interface NewsArticleListResponse {
+  items: NewsArticle[];
+  meta: ResultMetadata;
+}
+
+export interface ImageResultPageResponse {
+  items: ImageResult[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface SiteIndexResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: SiteIndex | null;
+  meta: ResultMetadata;
+}
+
+export interface QueryAiSearchBaiduAnswersRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface QueryAiSearchDeepseekAnswersRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface QueryAiSearchDoubaoAnswersRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface QueryAiSearchKimiAnswersRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface QueryAiSearchQwenAnswersRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface QueryAiSearchQwenProductsRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface QueryAiSearchYuanbaoAnswersRequest {
+  /**
+   * Question or search prompt sent to the assistant (up to 200 characters).
+   * @minLength 1
+   * @maxLength 200
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
 export type ProductExt = { [key: string]: unknown };
 
 export interface ShopRef {
@@ -720,6 +1150,240 @@ export interface ReviewResponse {
 }
 
 /**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type ProductCategoryExt = { [key: string]: unknown };
+
+export interface ProductCategory {
+  /** Category ID; give it to the endpoints that list a category. */
+  id?: string;
+  /** Category name. */
+  name?: string;
+  /**
+   * English name, where given.
+   * @nullable
+   */
+  name_en?: string | null;
+  /**
+   * The parent category; null at the top.
+   * @nullable
+   */
+  parent_id?: string | null;
+  /**
+   * Depth in the tree, 1 for the top.
+   * @nullable
+   */
+  level?: number | null;
+  /**
+   * Whether it has sub-categories.
+   * @nullable
+   */
+  has_children?: boolean | null;
+  /**
+   * Products in it, where the shop counts them.
+   * @nullable
+   */
+  products?: number | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: ProductCategoryExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type ProductSalesExt = { [key: string]: unknown };
+
+export interface ProductSales {
+  /** The product. */
+  product_id?: string;
+  /** The product page. */
+  url?: string;
+  /**
+   * Units paid for in the last 30 days.
+   * @nullable
+   */
+  sold_30d?: number | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: ProductSalesExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type QuestionExt = { [key: string]: unknown };
+
+export interface Question {
+  /** Question ID. */
+  id?: string;
+  /** The product asked about. */
+  product_id?: string;
+  /** The question. */
+  text?: string;
+  /** The answers shown with the question, text only: who answered is left out. */
+  answers?: string[];
+  /**
+   * All answers it has; answers can hold fewer.
+   * @nullable
+   */
+  answer_count?: number | null;
+  /**
+   * When it was asked.
+   * @nullable
+   */
+  published_at?: string | null;
+  /**
+   * The question page.
+   * @nullable
+   */
+  url?: string | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: QuestionExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type ShippingQuoteExt = { [key: string]: unknown };
+
+export interface ShippingQuote {
+  /** The product. */
+  product_id?: string;
+  /** Where it ships to, as shown. */
+  destination?: string;
+  /**
+   * What the fee is counted by: kg or piece.
+   * @nullable
+   */
+  unit?: string | null;
+  /**
+   * How much the first fee covers, in unit.
+   * @nullable
+   */
+  first_units?: number | null;
+  /**
+   * The first fee, in the currency given.
+   * @nullable
+   */
+  first_fee?: number | null;
+  /**
+   * Each further step, in unit.
+   * @nullable
+   */
+  next_units?: number | null;
+  /**
+   * The fee for each further step.
+   * @nullable
+   */
+  next_fee?: number | null;
+  /**
+   * Items the quote is for.
+   * @nullable
+   */
+  quantity?: number | null;
+  /**
+   * Weight the quote is for, in kg, where given.
+   * @nullable
+   */
+  weight_kg?: number | null;
+  /**
+   * The fee for that quantity or weight; null where the marketplace does not work it out (use the steps above).
+   * @nullable
+   */
+  total_fee?: number | null;
+  /** ISO 4217 currency code. */
+  currency?: string;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: ShippingQuoteExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type SkuExt = { [key: string]: unknown };
+
+export interface Sku {
+  /** Variant (SKU) ID. */
+  id?: string;
+  /** The product. */
+  product_id?: string;
+  /** The options that make the variant. */
+  name?: string;
+  /**
+   * Price of the variant, in the currency given.
+   * @nullable
+   */
+  price?: number | null;
+  /**
+   * Price before discount, where it differs.
+   * @nullable
+   */
+  original_price?: number | null;
+  /** ISO 4217 currency code. */
+  currency?: string;
+  /**
+   * Picture of the option.
+   * @nullable
+   */
+  image_url?: string | null;
+  /**
+   * Units in stock, where shown.
+   * @nullable
+   */
+  stock?: number | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: SkuExt;
+}
+
+export interface ProductCategoryListResponse {
+  items: ProductCategory[];
+  meta: ResultMetadata;
+}
+
+export interface ProductSalesResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: ProductSales | null;
+  meta: ResultMetadata;
+}
+
+export interface QuestionPageResponse {
+  items: Question[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface SkuResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: Sku | null;
+  meta: ResultMetadata;
+}
+
+export interface SkuListResponse {
+  items: Sku[];
+  meta: ResultMetadata;
+}
+
+export interface ShippingQuoteResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: ShippingQuote | null;
+  meta: ResultMetadata;
+}
+
+export interface SearchAirbnbListingsRequest {
+  /**
+   * Search keywords.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
  * 1688's order (the default), best selling, or by price.
  * @minLength 1
  */
@@ -761,6 +1425,304 @@ export interface SearchAlibaba1688ProductsRequest {
   cursor?: string;
   view?: View;
   fields?: Fields;
+}
+
+/**
+ * Language of the titles: en (the default), zh (as listed), ru, vi, ja or ko. The Chinese title is in ext.title_original.
+ * @minLength 1
+ */
+export type SearchAlibaba1688CrossBorderProductsRequestLanguage =
+  (typeof SearchAlibaba1688CrossBorderProductsRequestLanguage)[keyof typeof SearchAlibaba1688CrossBorderProductsRequestLanguage];
+
+export const SearchAlibaba1688CrossBorderProductsRequestLanguage = {
+  en: "en",
+  zh: "zh",
+  ru: "ru",
+  vi: "vi",
+  ja: "ja",
+  ko: "ko",
+} as const;
+
+/**
+ * 1688's order (the default), best selling, or by price.
+ * @minLength 1
+ */
+export type SearchAlibaba1688CrossBorderProductsRequestSort =
+  (typeof SearchAlibaba1688CrossBorderProductsRequestSort)[keyof typeof SearchAlibaba1688CrossBorderProductsRequestSort];
+
+export const SearchAlibaba1688CrossBorderProductsRequestSort = {
+  default: "default",
+  sales: "sales",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+} as const;
+
+export interface SearchAlibaba1688CrossBorderProductsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Language of the titles: en (the default), zh (as listed), ru, vi, ja or ko. The Chinese title is in ext.title_original.
+   * @minLength 1
+   */
+  language?: SearchAlibaba1688CrossBorderProductsRequestLanguage;
+  /**
+   * 1688's order (the default), best selling, or by price.
+   * @minLength 1
+   */
+  sort?: SearchAlibaba1688CrossBorderProductsRequestSort;
+  /**
+   * Lowest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_min?: string;
+  /**
+   * Highest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_max?: string;
+  /** Only offers that support dropshipping (一件代发). */
+  dropshipping?: boolean;
+  /** Only offers with free shipping. */
+  free_shipping?: boolean;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Language of the titles: en (the default) or zh (as listed). The Chinese title is in ext.title_original.
+ * @minLength 1
+ */
+export type SearchAlibaba1688CrossBorderProductsByImageRequestLanguage =
+  (typeof SearchAlibaba1688CrossBorderProductsByImageRequestLanguage)[keyof typeof SearchAlibaba1688CrossBorderProductsByImageRequestLanguage];
+
+export const SearchAlibaba1688CrossBorderProductsByImageRequestLanguage = {
+  en: "en",
+  zh: "zh",
+} as const;
+
+/**
+ * 1688's order (the default), best selling, or by price.
+ * @minLength 1
+ */
+export type SearchAlibaba1688CrossBorderProductsByImageRequestSort =
+  (typeof SearchAlibaba1688CrossBorderProductsByImageRequestSort)[keyof typeof SearchAlibaba1688CrossBorderProductsByImageRequestSort];
+
+export const SearchAlibaba1688CrossBorderProductsByImageRequestSort = {
+  default: "default",
+  sales: "sales",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+} as const;
+
+export interface SearchAlibaba1688CrossBorderProductsByImageRequest {
+  /**
+   * An alicdn.com picture link (1688, Alibaba, Taobao images), or the image_url returned by alibaba_1688.images.upload for a picture from another site.
+   * @minLength 1
+   */
+  image_url: string;
+  /**
+   * Language of the titles: en (the default) or zh (as listed). The Chinese title is in ext.title_original.
+   * @minLength 1
+   */
+  language?: SearchAlibaba1688CrossBorderProductsByImageRequestLanguage;
+  /**
+   * 1688's order (the default), best selling, or by price.
+   * @minLength 1
+   */
+  sort?: SearchAlibaba1688CrossBorderProductsByImageRequestSort;
+  /**
+   * Lowest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_min?: string;
+  /**
+   * Highest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_max?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * 1688's order (the default) or by repurchase rate.
+ * @minLength 1
+ */
+export type SearchAlibaba1688FactoriesRequestSort =
+  (typeof SearchAlibaba1688FactoriesRequestSort)[keyof typeof SearchAlibaba1688FactoriesRequestSort];
+
+export const SearchAlibaba1688FactoriesRequestSort = {
+  default: "default",
+  repurchase_rate: "repurchase_rate",
+} as const;
+
+export interface SearchAlibaba1688FactoriesRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * 1688's order (the default) or by repurchase rate.
+   * @minLength 1
+   */
+  sort?: SearchAlibaba1688FactoriesRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface CreateAlibaba1688ImageRequest {
+  /**
+   * A public link to the picture (http or https), from any site: Coupang, Amazon, Shopify, your own CDN. JPEG, PNG, WebP, GIF or AVIF, up to 15 MB.
+   * @minLength 1
+   */
+  image_url: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * 1688's order (the default), best selling, or by price.
+ * @minLength 1
+ */
+export type SearchAlibaba1688ProductsByImageRequestSort =
+  (typeof SearchAlibaba1688ProductsByImageRequestSort)[keyof typeof SearchAlibaba1688ProductsByImageRequestSort];
+
+export const SearchAlibaba1688ProductsByImageRequestSort = {
+  default: "default",
+  sales: "sales",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+} as const;
+
+export interface SearchAlibaba1688ProductsByImageRequest {
+  /**
+   * An alicdn.com picture link (1688, Alibaba, Taobao images), or the image_url returned by alibaba_1688.images.upload for a picture from another site.
+   * @minLength 1
+   */
+  image_url: string;
+  /**
+   * 1688's order (the default), best selling, or by price.
+   * @minLength 1
+   */
+  sort?: SearchAlibaba1688ProductsByImageRequestSort;
+  /**
+   * Lowest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_min?: string;
+  /**
+   * Highest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_max?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type ProductMediaExt = { [key: string]: unknown };
+
+export interface ProductMedia {
+  /** Product identifier on the platform. */
+  product_id?: string;
+  /** Product description image URLs in display order. */
+  images?: string[];
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: ProductMediaExt;
+}
+
+/**
+ * Numeric rating breakdown keyed by the platform's rating labels.
+ * @nullable
+ */
+export type ShopRatings = { [key: string]: unknown } | null;
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type ShopExt = { [key: string]: unknown };
+
+export interface Shop {
+  /** Shop, seller, or company identifier on the platform. */
+  id?: string;
+  /**
+   * Shop or profile page URL.
+   * @nullable
+   */
+  url?: string | null;
+  /** Shop or company name. */
+  name?: string;
+  /**
+   * Shop or company logo URL.
+   * @nullable
+   */
+  logo_url?: string | null;
+  /**
+   * Shop or company location as listed on the platform.
+   * @nullable
+   */
+  location?: string | null;
+  /**
+   * Number of followers or saved users.
+   * @nullable
+   */
+  followers?: number | null;
+  /**
+   * Numeric rating breakdown keyed by the platform's rating labels.
+   * @nullable
+   */
+  ratings?: ShopRatings;
+  /**
+   * Badges or labels assigned by the platform (for example flagship, verified, or service tags).
+   * @nullable
+   */
+  tags?: string[] | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: ShopExt;
+}
+
+export interface ProductMediaResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: ProductMedia | null;
+  meta: ResultMetadata;
+}
+
+export interface ShopPageResponse {
+  items: Shop[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface ShopResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: Shop | null;
+  meta: ResultMetadata;
 }
 
 /**
@@ -1483,6 +2445,259 @@ export interface TrendPageResponse {
 }
 
 /**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type DanmakuExt = { [key: string]: unknown };
+
+export interface Danmaku {
+  /** Danmaku ID. */
+  id?: string;
+  /** The video (BV ID). */
+  video_id?: string;
+  /** What it says. */
+  text?: string;
+  /**
+   * Seconds into the video when it shows.
+   * @nullable
+   */
+  position_s?: number | null;
+  /**
+   * When it was sent.
+   * @nullable
+   */
+  published_at?: string | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: DanmakuExt;
+}
+
+/**
+ * video: a video rendition (with sound unless the post has separate audio tracks); audio: a sound-only track; image: a picture.
+ */
+export type MediaFileKind = (typeof MediaFileKind)[keyof typeof MediaFileKind];
+
+export const MediaFileKind = {
+  video: "video",
+  audio: "audio",
+  image: "image",
+} as const;
+
+export interface MediaFile {
+  /** video: a video rendition (with sound unless the post has separate audio tracks); audio: a sound-only track; image: a picture. */
+  kind?: MediaFileKind;
+  /** The file. Signed, and it expires: download it soon. */
+  url?: string;
+  /**
+   * Mirrors of the same file, to try in order when url fails.
+   * @nullable
+   */
+  backup_urls?: string[] | null;
+  /**
+   * Width in pixels.
+   * @nullable
+   */
+  width?: number | null;
+  /**
+   * Height in pixels.
+   * @nullable
+   */
+  height?: number | null;
+  /**
+   * Bits per second, where given.
+   * @nullable
+   */
+  bitrate?: number | null;
+  /**
+   * The platform's name for this rendition, where given.
+   * @nullable
+   */
+  quality?: string | null;
+  /**
+   * File size in bytes, where given.
+   * @nullable
+   */
+  size_bytes?: number | null;
+}
+
+/**
+ * video: a video post; image: an image post (its images, and the clips of any live photos).
+ */
+export type PostMediaType = (typeof PostMediaType)[keyof typeof PostMediaType];
+
+export const PostMediaType = {
+  video: "video",
+  image: "image",
+} as const;
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type PostMediaExt = { [key: string]: unknown };
+
+export interface PostMedia {
+  /** The post or video ID asked for. */
+  post_id?: string;
+  /**
+   * The post's page.
+   * @nullable
+   */
+  url?: string | null;
+  /** video: a video post; image: an image post (its images, and the clips of any live photos). */
+  type?: PostMediaType;
+  /**
+   * The post's title or caption, as the platform gives it.
+   * @nullable
+   */
+  title?: string | null;
+  /**
+   * The video's length in seconds; null for image posts.
+   * @nullable
+   */
+  duration_seconds?: number | null;
+  /**
+   * Cover image (it expires too).
+   * @nullable
+   */
+  cover_url?: string | null;
+  /** The files: video renditions best first, then audio tracks, then images in the post's order. */
+  files?: MediaFile[];
+  /**
+   * Send this as the Referer header when downloading (the host refuses requests without it); null when none is needed.
+   * @nullable
+   */
+  referer?: string | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: PostMediaExt;
+}
+
+export interface TextBlock {
+  /**
+   * Which image, from 0, in the post's order; null for video frames.
+   * @nullable
+   */
+  index?: number | null;
+  /**
+   * The image read; null for video frames.
+   * @nullable
+   */
+  image_url?: string | null;
+  /**
+   * Seconds into the video where the words appear; null for images.
+   * @nullable
+   */
+  start?: number | null;
+  /**
+   * Seconds into the video where the words were last seen; null for images.
+   * @nullable
+   */
+  end?: number | null;
+  /** The words read, lines kept. */
+  text?: string;
+}
+
+/**
+ * images: an image post, one block per image with text. frames: a video, one block per stretch of frames showing the same words.
+ */
+export type MediaTextSource = (typeof MediaTextSource)[keyof typeof MediaTextSource];
+
+export const MediaTextSource = {
+  images: "images",
+  frames: "frames",
+} as const;
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type MediaTextExt = { [key: string]: unknown };
+
+export interface MediaText {
+  /** The post or video ID asked for. */
+  post_id?: string;
+  /** images: an image post, one block per image with text. frames: a video, one block per stretch of frames showing the same words. */
+  source?: MediaTextSource;
+  /**
+   * The post's own title, as the platform gives it.
+   * @nullable
+   */
+  title?: string | null;
+  /**
+   * The post's own caption, as the platform gives it.
+   * @nullable
+   */
+  description?: string | null;
+  /** Text read, image by image or by time; images and frames without text are left out. */
+  blocks?: TextBlock[];
+  /** All blocks joined with new lines. */
+  text?: string;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: MediaTextExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type TextCheckExt = { [key: string]: unknown };
+
+export interface TextCheck {
+  /** The text as sent. */
+  text?: string;
+  /** True when it has any banned or sensitive word. */
+  flagged?: boolean;
+  /** Words platforms ban outright, in order of appearance. */
+  banned_words?: string[];
+  /** Words platforms may limit or review, in order of appearance. */
+  sensitive_words?: string[];
+  /** The kinds of word found, in Chinese, as the checker names them. */
+  categories?: string[];
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: TextCheckExt;
+}
+
+export interface DanmakuPageResponse {
+  items: Danmaku[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface PostMediaResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: PostMedia | null;
+  meta: ResultMetadata;
+}
+
+export interface MediaTextResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: MediaText | null;
+  meta: ResultMetadata;
+}
+
+export interface TextCheckResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: TextCheck | null;
+  meta: ResultMetadata;
+}
+
+export interface TopicListResponse {
+  items: Topic[];
+  meta: ResultMetadata;
+}
+
+export interface TopicPageResponse {
+  items: Topic[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface CheckAllTextsRequest {
+  /**
+   * The text to check, up to 2000 characters.
+   * @minLength 1
+   */
+  text: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
  * The Amazon store, by country: US (amazon.com, the default), GB (amazon.co.uk), DE, JP and others. Prices come in that store's currency.
  * @minLength 1
  */
@@ -1546,6 +2761,70 @@ export interface SearchAmazonProductsRequest {
    * @minLength 1
    */
   sort?: SearchAmazonProductsRequestSort;
+  /** Only products on discount (with a list price above the price). */
+  discounted_only?: boolean;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchAutohomeArticlesRequest {
+  /**
+   * Search keywords.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Order: most relevant (the default) or newest first.
+ * @minLength 1
+ */
+export type SearchBaijiahaoPostsRequestSort =
+  (typeof SearchBaijiahaoPostsRequestSort)[keyof typeof SearchBaijiahaoPostsRequestSort];
+
+export const SearchBaijiahaoPostsRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+} as const;
+
+export interface SearchBaijiahaoPostsRequest {
+  /**
+   * Search keywords.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Order: most relevant (the default) or newest first.
+   * @minLength 1
+   */
+  sort?: SearchBaijiahaoPostsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchBaijiahaoUsersRequest {
+  /**
+   * Search keywords.
+   * @minLength 1
+   */
+  query: string;
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -1788,6 +3067,12 @@ export interface LiveStreamerListResponse {
 export interface LiveStreamerResponse {
   /** Returned record, or null when meta.result_status is empty. */
   item: LiveStreamer | null;
+  meta: ResultMetadata;
+}
+
+export interface LiveRoomPageResponse {
+  items: LiveRoom[];
+  pagination: DataCursorPagination;
   meta: ResultMetadata;
 }
 
@@ -4018,6 +5303,23 @@ export interface XingtuCreatorScoresResponse {
   meta: ResultMetadata;
 }
 
+export interface ChannelsCollectionResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: ChannelsCollection | null;
+  meta: ResultMetadata;
+}
+
+export interface ChannelsCollectionPageResponse {
+  items: ChannelsCollection[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface CreatorListResponse {
+  items: Creator[];
+  meta: ResultMetadata;
+}
+
 /**
  * Result order.
  * @minLength 1
@@ -4029,6 +5331,20 @@ export const SearchBilibiliVideosRequestSort = {
   relevance: "relevance",
   latest: "latest",
   most_viewed: "most_viewed",
+} as const;
+
+/**
+ * Only videos of this length.
+ * @minLength 1
+ */
+export type SearchBilibiliVideosRequestDuration =
+  (typeof SearchBilibiliVideosRequestDuration)[keyof typeof SearchBilibiliVideosRequestDuration];
+
+export const SearchBilibiliVideosRequestDuration = {
+  under_10_min: "under_10_min",
+  "10_to_30_min": "10_to_30_min",
+  "30_to_60_min": "30_to_60_min",
+  over_60_min: "over_60_min",
 } as const;
 
 export interface SearchBilibiliVideosRequest {
@@ -4043,20 +5359,20 @@ export interface SearchBilibiliVideosRequest {
    */
   sort?: SearchBilibiliVideosRequestSort;
   /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * Only videos of this length.
    * @minLength 1
    */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchBlueskyUsersRequest {
+  duration?: SearchBilibiliVideosRequestDuration;
   /**
-   * Keywords, as a person would type them into the platform search box.
+   * Only videos posted on or after this date (YYYY-MM-DD).
    * @minLength 1
    */
-  query: string;
+  since?: string;
+  /**
+   * Only videos posted on or before this date (YYYY-MM-DD).
+   * @minLength 1
+   */
+  until?: string;
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -4067,755 +5383,63 @@ export interface SearchBlueskyUsersRequest {
 }
 
 /**
- * Douyin's own order (the default), newest first, or most liked first. Douyin does not rank a day's videos by likes: with published_within=day, each page comes back sorted by likes.
+ * What the query matches: the content the creator makes (the default), or names and UIDs (comma-separated).
  * @minLength 1
  */
-export type SearchDouyinBackupVideosRequestSort =
-  (typeof SearchDouyinBackupVideosRequestSort)[keyof typeof SearchDouyinBackupVideosRequestSort];
+export type SearchBilibiliHuahuoCreatorsRequestBy =
+  (typeof SearchBilibiliHuahuoCreatorsRequestBy)[keyof typeof SearchBilibiliHuahuoCreatorsRequestBy];
 
-export const SearchDouyinBackupVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only videos posted within the last day, week or half year; any time when left out.
- * @minLength 1
- */
-export type SearchDouyinBackupVideosRequestPublishedWithin =
-  (typeof SearchDouyinBackupVideosRequestPublishedWithin)[keyof typeof SearchDouyinBackupVideosRequestPublishedWithin];
-
-export const SearchDouyinBackupVideosRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  half_year: "half_year",
-} as const;
-
-export interface SearchDouyinBackupVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Douyin's own order (the default), newest first, or most liked first. Douyin does not rank a day's videos by likes: with published_within=day, each page comes back sorted by likes.
-   * @minLength 1
-   */
-  sort?: SearchDouyinBackupVideosRequestSort;
-  /**
-   * Only videos posted within the last day, week or half year; any time when left out.
-   * @minLength 1
-   */
-  published_within?: SearchDouyinBackupVideosRequestPublishedWithin;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * How many recent days to sum: 7 (the default) or 30.
- */
-export type BatchGetDouyinUsersHistoryRequestWindow =
-  (typeof BatchGetDouyinUsersHistoryRequestWindow)[keyof typeof BatchGetDouyinUsersHistoryRequestWindow];
-
-export const BatchGetDouyinUsersHistoryRequestWindow = {
-  "7d": "7d",
-  "30d": "30d",
-} as const;
-
-export interface BatchGetDouyinUsersHistoryRequest {
-  /**
-   * Up to five numeric Douyin IDs (uid). If one is unknown the whole batch fails; ask one at a time to find which.
-   * @minItems 1
-   * @maxItems 5
-   * @items.minLength 1
-   * @items.maxLength 256
-   */
-  ids: string[];
-  /** How many recent days to sum: 7 (the default) or 30. */
-  window?: BatchGetDouyinUsersHistoryRequestWindow;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface BatchGetDouyinXingtuCreatorsRequest {
-  /**
-   * Up to 50 Xingtu creator IDs.
-   * @minItems 1
-   * @maxItems 50
-   * @items.minLength 1
-   * @items.maxLength 256
-   */
-  ids: string[];
-  view?: View;
-  fields?: Fields;
-}
-
-export type QueryDouyinIndexKeywordsHistoryRequest =
-  | {
-      /**
-       * One to five keywords, each without a comma. Give keyword or keywords.
-       * @minItems 1
-       * @maxItems 5
-       * @items.minLength 1
-       * @items.pattern ^[^,]+$
-       */
-      keywords: string[];
-      /**
-       * The first day wanted, as an ISO date or time: the China-time (UTC+8) calendar day it falls on.
-       * @minLength 1
-       */
-      since: string;
-      /**
-       * The last day wanted, read the same way. The index publishes a day or two late, so the latest days may be missing or have a null index.
-       * @minLength 1
-       */
-      until: string;
-      view?: View;
-      fields?: Fields;
-    }
-  | {
-      /**
-       * One keyword (no comma). Give keyword or keywords.
-       * @minLength 1
-       * @pattern ^[^,]+$
-       */
-      keyword: string;
-      /**
-       * The first day wanted, as an ISO date or time: the China-time (UTC+8) calendar day it falls on.
-       * @minLength 1
-       */
-      since: string;
-      /**
-       * The last day wanted, read the same way. The index publishes a day or two late, so the latest days may be missing or have a null index.
-       * @minLength 1
-       */
-      until: string;
-      view?: View;
-      fields?: Fields;
-    };
-
-export interface SearchDouyinIndexVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchDouyinUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchDouyinVideosRequestSort =
-  (typeof SearchDouyinVideosRequestSort)[keyof typeof SearchDouyinVideosRequestSort];
-
-export const SearchDouyinVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  most_liked: "most_liked",
-} as const;
-
-export interface SearchDouyinVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchDouyinVideosRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Match the words against what creators post (the default) or against their names.
- * @minLength 1
- */
-export type SearchDouyinXingtuCreatorsRequestSearchBy =
-  (typeof SearchDouyinXingtuCreatorsRequestSearchBy)[keyof typeof SearchDouyinXingtuCreatorsRequestSearchBy];
-
-export const SearchDouyinXingtuCreatorsRequestSearchBy = {
+export const SearchBilibiliHuahuoCreatorsRequestBy = {
   content: "content",
   name: "name",
 } as const;
 
 /**
- * Only female or only male creators.
+ * Most followers, highest median views or highest engagement rate first; Huahuo's own order when left out.
  * @minLength 1
  */
-export type SearchDouyinXingtuCreatorsRequestGender =
-  (typeof SearchDouyinXingtuCreatorsRequestGender)[keyof typeof SearchDouyinXingtuCreatorsRequestGender];
+export type SearchBilibiliHuahuoCreatorsRequestSort =
+  (typeof SearchBilibiliHuahuoCreatorsRequestSort)[keyof typeof SearchBilibiliHuahuoCreatorsRequestSort];
 
-export const SearchDouyinXingtuCreatorsRequestGender = {
-  female: "female",
-  male: "male",
+export const SearchBilibiliHuahuoCreatorsRequestSort = {
+  followers: "followers",
+  median_views: "median_views",
+  engagement_rate: "engagement_rate",
 } as const;
 
-export interface SearchDouyinXingtuCreatorsRequest {
+export interface SearchBilibiliHuahuoCreatorsRequest {
   /**
    * Keywords, as a person would type them into the platform search box.
    * @minLength 1
    */
   query: string;
   /**
-   * Match the words against what creators post (the default) or against their names.
+   * What the query matches: the content the creator makes (the default), or names and UIDs (comma-separated).
    * @minLength 1
    */
-  search_by?: SearchDouyinXingtuCreatorsRequestSearchBy;
+  by?: SearchBilibiliHuahuoCreatorsRequestBy;
   /**
-   * At least this many followers.
-   * @minimum 0
-   */
-  followers_min?: number;
-  /**
-   * At most this many followers.
-   * @minimum 0
-   */
-  followers_max?: number;
-  /**
-   * Engagement rate of the last 30 days at least this, in percent: 3 means 3%.
-   * @minimum 0
-   */
-  engagement_min?: number;
-  /**
-   * Only female or only male creators.
+   * Most followers, highest median views or highest engagement rate first; Huahuo's own order when left out.
    * @minLength 1
    */
-  gender?: SearchDouyinXingtuCreatorsRequestGender;
+  sort?: SearchBilibiliHuahuoCreatorsRequestSort;
   /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * Only creators with at least this many followers.
    * @minLength 1
    */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchDouyinShopProductsRequest {
+  min_followers?: string;
   /**
-   * Keywords, as a person would type them into the platform search box.
+   * Only creators with at most this many followers.
    * @minLength 1
    */
-  query: string;
+  max_followers?: string;
   /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Creative format; dynamic means the platform assembles it per viewer (catalog ads).
- * @nullable
- */
-export type AdFormat = (typeof AdFormat)[keyof typeof AdFormat] | null;
-
-export const AdFormat = {
-  image: "image",
-  video: "video",
-  carousel: "carousel",
-  text: "text",
-  dynamic: "dynamic",
-} as const;
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type AdExt = { [key: string]: unknown };
-
-export interface AdvertiserRef {
-  /**
-   * The advertiser's ID in the library.
-   * @nullable
-   */
-  id?: string | null;
-  /**
-   * The advertiser's name.
-   * @nullable
-   */
-  name?: string | null;
-  /**
-   * The advertiser's page.
-   * @nullable
-   */
-  url?: string | null;
-}
-
-export interface Ad {
-  /** Ad ID in the library. */
-  id?: string;
-  /** Link to the ad in the library. */
-  url?: string;
-  /** Who runs the ad. */
-  advertiser?: AdvertiserRef | null;
-  /**
-   * Headline, where the ad has one.
-   * @nullable
-   */
-  title?: string | null;
-  /** Ad copy as plain text; empty when the ad has none. */
-  text?: string;
-  /**
-   * Creative format; dynamic means the platform assembles it per viewer (catalog ads).
-   * @nullable
-   */
-  format?: AdFormat;
-  /**
-   * Image URLs of the creative.
-   * @nullable
-   */
-  images?: string[] | null;
-  /**
-   * Video URLs of the creative.
-   * @nullable
-   */
-  videos?: string[] | null;
-  /**
-   * Where the ad leads.
-   * @nullable
-   */
-  landing_url?: string | null;
-  /**
-   * Call-to-action button text.
-   * @nullable
-   */
-  cta?: string | null;
-  /**
-   * Where it is delivered, e.g. facebook, instagram.
-   * @nullable
-   */
-  platforms?: string[] | null;
-  /**
-   * Whether the ad is still running.
-   * @nullable
-   */
-  active?: boolean | null;
-  /**
-   * First time or day shown, ISO 8601 in UTC.
-   * @nullable
-   */
-  first_shown_at?: string | null;
-  /**
-   * Last time or day shown, ISO 8601 in UTC.
-   * @nullable
-   */
-  last_shown_at?: string | null;
-  /**
-   * People reached, as the library publishes it: a bracket such as 1K-10K, or a count (the EU reach of a Meta ad); null where none is published.
-   * @nullable
-   */
-  reach?: string | null;
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: AdExt;
-}
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type AdvertiserExt = { [key: string]: unknown };
-
-export interface Advertiser {
-  /** Advertiser ID in the library. */
-  id?: string;
-  /** The advertiser's page in the library. */
-  url?: string;
-  /** The name the library shows, often the legal entity. */
-  name?: string;
-  /**
-   * Country or region it is registered in (ISO code).
-   * @nullable
-   */
-  region?: string | null;
-  /**
-   * The library's estimate of how many ads it has.
-   * @nullable
-   */
-  ads?: number | null;
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: AdvertiserExt;
-}
-
-export interface AdPageResponse {
-  items: Ad[];
-  pagination: DataCursorPagination;
-  meta: ResultMetadata;
-}
-
-export interface AdResponse {
-  /** Returned record, or null when meta.result_status is empty. */
-  item: Ad | null;
-  meta: ResultMetadata;
-}
-
-export interface AdvertiserPageResponse {
-  items: Advertiser[];
-  pagination: DataCursorPagination;
-  meta: ResultMetadata;
-}
-
-export interface SearchGoogleAdvertisersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Country to search in (ISO code); US by default.
-   * @minLength 1
-   */
-  country?: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchInstagramUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Only verified accounts, or only those live now.
- * @minLength 1
- */
-export type SearchKuaishouUsersRequestFilter =
-  (typeof SearchKuaishouUsersRequestFilter)[keyof typeof SearchKuaishouUsersRequestFilter];
-
-export const SearchKuaishouUsersRequestFilter = {
-  verified: "verified",
-  live: "live",
-} as const;
-
-/**
- * Only female or only male accounts (as the profile says).
- * @minLength 1
- */
-export type SearchKuaishouUsersRequestGender =
-  (typeof SearchKuaishouUsersRequestGender)[keyof typeof SearchKuaishouUsersRequestGender];
-
-export const SearchKuaishouUsersRequestGender = {
-  female: "female",
-  male: "male",
-} as const;
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchKuaishouUsersRequestSort =
-  (typeof SearchKuaishouUsersRequestSort)[keyof typeof SearchKuaishouUsersRequestSort];
-
-export const SearchKuaishouUsersRequestSort = {
-  relevance: "relevance",
-  most_followers: "most_followers",
-  fewest_followers: "fewest_followers",
-} as const;
-
-export interface SearchKuaishouUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Only verified accounts, or only those live now.
-   * @minLength 1
-   */
-  filter?: SearchKuaishouUsersRequestFilter;
-  /**
-   * Only female or only male accounts (as the profile says).
-   * @minLength 1
-   */
-  gender?: SearchKuaishouUsersRequestGender;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchKuaishouUsersRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchKuaishouVideosRequestSort =
-  (typeof SearchKuaishouVideosRequestSort)[keyof typeof SearchKuaishouVideosRequestSort];
-
-export const SearchKuaishouVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only videos from the last day, week or month.
- * @minLength 1
- */
-export type SearchKuaishouVideosRequestPublishedWithin =
-  (typeof SearchKuaishouVideosRequestPublishedWithin)[keyof typeof SearchKuaishouVideosRequestPublishedWithin];
-
-export const SearchKuaishouVideosRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  month: "month",
-} as const;
-
-/**
- * Only videos of this length.
- * @minLength 1
- */
-export type SearchKuaishouVideosRequestDuration =
-  (typeof SearchKuaishouVideosRequestDuration)[keyof typeof SearchKuaishouVideosRequestDuration];
-
-export const SearchKuaishouVideosRequestDuration = {
-  under_1_min: "under_1_min",
-  "1_to_5_min": "1_to_5_min",
-  over_5_min: "over_5_min",
-} as const;
-
-export interface SearchKuaishouVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchKuaishouVideosRequestSort;
-  /**
-   * Only videos from the last day, week or month.
-   * @minLength 1
-   */
-  published_within?: SearchKuaishouVideosRequestPublishedWithin;
-  /**
-   * Only videos of this length.
-   * @minLength 1
-   */
-  duration?: SearchKuaishouVideosRequestDuration;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Ads running now (the default), stopped ones, or both.
- * @minLength 1
- */
-export type SearchMetaAdsRequestStatus =
-  (typeof SearchMetaAdsRequestStatus)[keyof typeof SearchMetaAdsRequestStatus];
-
-export const SearchMetaAdsRequestStatus = {
-  active: "active",
-  inactive: "inactive",
-  all: "all",
-} as const;
-
-/**
- * Only image or only video ads; all by default.
- * @minLength 1
- */
-export type SearchMetaAdsRequestMedia =
-  (typeof SearchMetaAdsRequestMedia)[keyof typeof SearchMetaAdsRequestMedia];
-
-export const SearchMetaAdsRequestMedia = {
-  all: "all",
-  image: "image",
-  video: "video",
-} as const;
-
-/**
- * Most impressions first (the default) or newest first.
- * @minLength 1
- */
-export type SearchMetaAdsRequestSort =
-  (typeof SearchMetaAdsRequestSort)[keyof typeof SearchMetaAdsRequestSort];
-
-export const SearchMetaAdsRequestSort = {
-  impressions: "impressions",
-  newest: "newest",
-} as const;
-
-export interface SearchMetaAdsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Only ads shown in this country (ISO code); all countries when left out.
-   * @minLength 1
-   */
-  country?: string;
-  /**
-   * Ads running now (the default), stopped ones, or both.
-   * @minLength 1
-   */
-  status?: SearchMetaAdsRequestStatus;
-  /**
-   * Only image or only video ads; all by default.
-   * @minLength 1
-   */
-  media?: SearchMetaAdsRequestMedia;
-  /**
-   * Most impressions first (the default) or newest first.
-   * @minLength 1
-   */
-  sort?: SearchMetaAdsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchRedditPostsRequestSort =
-  (typeof SearchRedditPostsRequestSort)[keyof typeof SearchRedditPostsRequestSort];
-
-export const SearchRedditPostsRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only posts from the last day, week, month or year.
- * @minLength 1
- */
-export type SearchRedditPostsRequestPublishedWithin =
-  (typeof SearchRedditPostsRequestPublishedWithin)[keyof typeof SearchRedditPostsRequestPublishedWithin];
-
-export const SearchRedditPostsRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  month: "month",
-  year: "year",
-} as const;
-
-export interface SearchRedditPostsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchRedditPostsRequestSort;
-  /**
-   * Only posts from the last day, week, month or year.
-   * @minLength 1
-   */
-  published_within?: SearchRedditPostsRequestPublishedWithin;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * By sales (the default), Taobao's overall order, or by price.
- * @minLength 1
- */
-export type SearchTaobaoProductsRequestSort =
-  (typeof SearchTaobaoProductsRequestSort)[keyof typeof SearchTaobaoProductsRequestSort];
-
-export const SearchTaobaoProductsRequestSort = {
-  sales: "sales",
-  default: "default",
-  price_asc: "price_asc",
-  price_desc: "price_desc",
-} as const;
-
-export interface SearchTaobaoProductsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * By sales (the default), Taobao's overall order, or by price.
-   * @minLength 1
-   */
-  sort?: SearchTaobaoProductsRequestSort;
-  /** Only Tmall shops. */
-  tmall_only?: boolean;
-  /**
-   * Lowest price in yuan, inclusive.
+   * Only creators whose standard rate is at least this many yuan.
    * @minLength 1
    */
   price_min?: string;
   /**
-   * Highest price in yuan, inclusive.
+   * Only creators whose standard rate is at most this many yuan.
    * @minLength 1
    */
   price_max?: string;
@@ -4828,112 +5452,7 @@ export interface SearchTaobaoProductsRequest {
   fields?: Fields;
 }
 
-export type SearchTiktokAdsRequest =
-  | {
-      /**
-       * Keywords. Give query or advertiser.
-       * @minLength 1
-       */
-      query: string;
-      /**
-       * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-       * @minLength 1
-       */
-      cursor?: string;
-      view?: View;
-      fields?: Fields;
-    }
-  | {
-      /**
-       * The advertiser's name. Give query or advertiser.
-       * @minLength 1
-       */
-      advertiser: string;
-      /**
-       * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-       * @minLength 1
-       */
-      cursor?: string;
-      view?: View;
-      fields?: Fields;
-    };
-
-/**
- * Look back this many days; 30 by default.
- * @minLength 1
- */
-export type SearchTiktokCreativeCenterAdsRequestWindow =
-  (typeof SearchTiktokCreativeCenterAdsRequestWindow)[keyof typeof SearchTiktokCreativeCenterAdsRequestWindow];
-
-export const SearchTiktokCreativeCenterAdsRequestWindow = {
-  NUMBER_30: "30",
-  NUMBER_7: "7",
-  NUMBER_180: "180",
-} as const;
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchTiktokCreativeCenterAdsRequestSort =
-  (typeof SearchTiktokCreativeCenterAdsRequestSort)[keyof typeof SearchTiktokCreativeCenterAdsRequestSort];
-
-export const SearchTiktokCreativeCenterAdsRequestSort = {
-  relevance: "relevance",
-  likes: "likes",
-} as const;
-
-export interface SearchTiktokCreativeCenterAdsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Country as an ISO code; US by default.
-   * @minLength 1
-   */
-  country?: string;
-  /**
-   * Look back this many days; 30 by default.
-   * @minLength 1
-   */
-  window?: SearchTiktokCreativeCenterAdsRequestWindow;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchTiktokCreativeCenterAdsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchTiktokShopProductsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Shop region as an ISO country code; US by default and the most complete.
-   * @minLength 1
-   */
-  country?: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchTiktokUsersRequest {
+export interface SearchBilibiliUsersRequest {
   /**
    * Keywords, as a person would type them into the platform search box.
    * @minLength 1
@@ -4948,1205 +5467,9 @@ export interface SearchTiktokUsersRequest {
   fields?: Fields;
 }
 
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchTiktokVideosRequestSort =
-  (typeof SearchTiktokVideosRequestSort)[keyof typeof SearchTiktokVideosRequestSort];
-
-export const SearchTiktokVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  most_liked: "most_liked",
-} as const;
-
-export interface SearchTiktokVideosRequest {
+export interface SearchBlueskyUsersRequest {
   /**
    * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchTiktokVideosRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchWechatAccountsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchWechatBackupPostsRequestSort =
-  (typeof SearchWechatBackupPostsRequestSort)[keyof typeof SearchWechatBackupPostsRequestSort];
-
-export const SearchWechatBackupPostsRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only results from the last day, week or half year.
- * @minLength 1
- */
-export type SearchWechatBackupPostsRequestPublishedWithin =
-  (typeof SearchWechatBackupPostsRequestPublishedWithin)[keyof typeof SearchWechatBackupPostsRequestPublishedWithin];
-
-export const SearchWechatBackupPostsRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  half_year: "half_year",
-} as const;
-
-/**
- * Official Account articles only, or Channels videos only; both, mixed, when left out.
- * @minLength 1
- */
-export type SearchWechatBackupPostsRequestType =
-  (typeof SearchWechatBackupPostsRequestType)[keyof typeof SearchWechatBackupPostsRequestType];
-
-export const SearchWechatBackupPostsRequestType = {
-  article: "article",
-  video: "video",
-} as const;
-
-export interface SearchWechatBackupPostsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchWechatBackupPostsRequestSort;
-  /**
-   * Only results from the last day, week or half year.
-   * @minLength 1
-   */
-  published_within?: SearchWechatBackupPostsRequestPublishedWithin;
-  /**
-   * Official Account articles only, or Channels videos only; both, mixed, when left out.
-   * @minLength 1
-   */
-  type?: SearchWechatBackupPostsRequestType;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchWechatMiniprogramsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchWechatPostsRequestSort =
-  (typeof SearchWechatPostsRequestSort)[keyof typeof SearchWechatPostsRequestSort];
-
-export const SearchWechatPostsRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only results from the last day, week or half year.
- * @minLength 1
- */
-export type SearchWechatPostsRequestPublishedWithin =
-  (typeof SearchWechatPostsRequestPublishedWithin)[keyof typeof SearchWechatPostsRequestPublishedWithin];
-
-export const SearchWechatPostsRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  half_year: "half_year",
-} as const;
-
-/**
- * Official Account articles only, or Channels videos only; both, mixed, when left out.
- * @minLength 1
- */
-export type SearchWechatPostsRequestType =
-  (typeof SearchWechatPostsRequestType)[keyof typeof SearchWechatPostsRequestType];
-
-export const SearchWechatPostsRequestType = {
-  article: "article",
-  video: "video",
-} as const;
-
-export interface SearchWechatPostsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchWechatPostsRequestSort;
-  /**
-   * Only results from the last day, week or half year.
-   * @minLength 1
-   */
-  published_within?: SearchWechatPostsRequestPublishedWithin;
-  /**
-   * Official Account articles only, or Channels videos only; both, mixed, when left out.
-   * @minLength 1
-   */
-  type?: SearchWechatPostsRequestType;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchWechatChannelsBackupVideosRequestSort =
-  (typeof SearchWechatChannelsBackupVideosRequestSort)[keyof typeof SearchWechatChannelsBackupVideosRequestSort];
-
-export const SearchWechatChannelsBackupVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only videos from the last day, week or half year.
- * @minLength 1
- */
-export type SearchWechatChannelsBackupVideosRequestPublishedWithin =
-  (typeof SearchWechatChannelsBackupVideosRequestPublishedWithin)[keyof typeof SearchWechatChannelsBackupVideosRequestPublishedWithin];
-
-export const SearchWechatChannelsBackupVideosRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  half_year: "half_year",
-} as const;
-
-export interface SearchWechatChannelsBackupVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchWechatChannelsBackupVideosRequestSort;
-  /**
-   * Only videos from the last day, week or half year.
-   * @minLength 1
-   */
-  published_within?: SearchWechatChannelsBackupVideosRequestPublishedWithin;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchWechatChannelsUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchWechatChannelsVideosRequestSort =
-  (typeof SearchWechatChannelsVideosRequestSort)[keyof typeof SearchWechatChannelsVideosRequestSort];
-
-export const SearchWechatChannelsVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only videos from the last day, week or half year.
- * @minLength 1
- */
-export type SearchWechatChannelsVideosRequestPublishedWithin =
-  (typeof SearchWechatChannelsVideosRequestPublishedWithin)[keyof typeof SearchWechatChannelsVideosRequestPublishedWithin];
-
-export const SearchWechatChannelsVideosRequestPublishedWithin = {
-  day: "day",
-  week: "week",
-  half_year: "half_year",
-} as const;
-
-export interface SearchWechatChannelsVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchWechatChannelsVideosRequestSort;
-  /**
-   * Only videos from the last day, week or half year.
-   * @minLength 1
-   */
-  published_within?: SearchWechatChannelsVideosRequestPublishedWithin;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface CreateWechatChannelsVideoShareLinkRequest {
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchWechatMpAccountsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchWeiboPostsRequestSort =
-  (typeof SearchWeiboPostsRequestSort)[keyof typeof SearchWeiboPostsRequestSort];
-
-export const SearchWeiboPostsRequestSort = {
-  hot: "hot",
-  latest: "latest",
-} as const;
-
-export interface SearchWeiboPostsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchWeiboPostsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchWeiboUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface BatchGetXUsersRequest {
-  /**
-   * Up to 100 numeric account IDs.
-   * @minItems 1
-   * @maxItems 100
-   * @items.minLength 1
-   * @items.maxLength 256
-   */
-  ids: string[];
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchXPostsRequestSort =
-  (typeof SearchXPostsRequestSort)[keyof typeof SearchXPostsRequestSort];
-
-export const SearchXPostsRequestSort = {
-  latest: "latest",
-  top: "top",
-} as const;
-
-export interface SearchXPostsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchXPostsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchXUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Xianyu's order (the default), newest listings, by price, or by seller credit.
- * @minLength 1
- */
-export type SearchXianyuProductsRequestSort =
-  (typeof SearchXianyuProductsRequestSort)[keyof typeof SearchXianyuProductsRequestSort];
-
-export const SearchXianyuProductsRequestSort = {
-  default: "default",
-  newest: "newest",
-  price_asc: "price_asc",
-  price_desc: "price_desc",
-  credit: "credit",
-} as const;
-
-export interface SearchXianyuProductsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Xianyu's order (the default), newest listings, by price, or by seller credit.
-   * @minLength 1
-   */
-  sort?: SearchXianyuProductsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchXiaohongshuImagesRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchXiaohongshuNotesRequestSort =
-  (typeof SearchXiaohongshuNotesRequestSort)[keyof typeof SearchXiaohongshuNotesRequestSort];
-
-export const SearchXiaohongshuNotesRequestSort = {
-  general: "general",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Note type.
- * @minLength 1
- */
-export type SearchXiaohongshuNotesRequestType =
-  (typeof SearchXiaohongshuNotesRequestType)[keyof typeof SearchXiaohongshuNotesRequestType];
-
-export const SearchXiaohongshuNotesRequestType = {
-  all: "all",
-  video: "video",
-  image: "image",
-} as const;
-
-export interface SearchXiaohongshuNotesRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchXiaohongshuNotesRequestSort;
-  /**
-   * Note type.
-   * @minLength 1
-   */
-  type?: SearchXiaohongshuNotesRequestType;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Match the words against what creators post (the default) or against their names.
- * @minLength 1
- */
-export type SearchXiaohongshuPgyCreatorsRequestSearchBy =
-  (typeof SearchXiaohongshuPgyCreatorsRequestSearchBy)[keyof typeof SearchXiaohongshuPgyCreatorsRequestSearchBy];
-
-export const SearchXiaohongshuPgyCreatorsRequestSearchBy = {
-  notes: "notes",
-  name: "name",
-} as const;
-
-/**
- * Creators who mostly post image notes or video notes; both by default.
- * @minLength 1
- */
-export type SearchXiaohongshuPgyCreatorsRequestType =
-  (typeof SearchXiaohongshuPgyCreatorsRequestType)[keyof typeof SearchXiaohongshuPgyCreatorsRequestType];
-
-export const SearchXiaohongshuPgyCreatorsRequestType = {
-  all: "all",
-  image: "image",
-  video: "video",
-} as const;
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchXiaohongshuPgyCreatorsRequestSort =
-  (typeof SearchXiaohongshuPgyCreatorsRequestSort)[keyof typeof SearchXiaohongshuPgyCreatorsRequestSort];
-
-export const SearchXiaohongshuPgyCreatorsRequestSort = {
-  relevance: "relevance",
-  most_followers: "most_followers",
-  most_engagements: "most_engagements",
-  most_reads: "most_reads",
-  lowest_rate: "lowest_rate",
-  highest_rate: "highest_rate",
-} as const;
-
-export interface SearchXiaohongshuPgyCreatorsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Match the words against what creators post (the default) or against their names.
-   * @minLength 1
-   */
-  search_by?: SearchXiaohongshuPgyCreatorsRequestSearchBy;
-  /**
-   * At least this many followers.
-   * @minimum 0
-   */
-  followers_min?: number;
-  /**
-   * At most this many followers.
-   * @minimum 0
-   */
-  followers_max?: number;
-  /**
-   * Creators who mostly post image notes or video notes; both by default.
-   * @minLength 1
-   */
-  type?: SearchXiaohongshuPgyCreatorsRequestType;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchXiaohongshuPgyCreatorsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchXiaohongshuShopProductsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchXiaohongshuUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchXiguaVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchYoutubeChannelsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchYoutubeVideosRequestSort =
-  (typeof SearchYoutubeVideosRequestSort)[keyof typeof SearchYoutubeVideosRequestSort];
-
-export const SearchYoutubeVideosRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  most_viewed: "most_viewed",
-} as const;
-
-export interface SearchYoutubeVideosRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchYoutubeVideosRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Result order.
- * @minLength 1
- */
-export type SearchZhihuPostsRequestSort =
-  (typeof SearchZhihuPostsRequestSort)[keyof typeof SearchZhihuPostsRequestSort];
-
-export const SearchZhihuPostsRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-  popular: "popular",
-} as const;
-
-/**
- * Only answers, or only articles; both when left out.
- * @minLength 1
- */
-export type SearchZhihuPostsRequestType =
-  (typeof SearchZhihuPostsRequestType)[keyof typeof SearchZhihuPostsRequestType];
-
-export const SearchZhihuPostsRequestType = {
-  answer: "answer",
-  article: "article",
-} as const;
-
-export interface SearchZhihuPostsRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Result order.
-   * @minLength 1
-   */
-  sort?: SearchZhihuPostsRequestSort;
-  /**
-   * Only answers, or only articles; both when left out.
-   * @minLength 1
-   */
-  type?: SearchZhihuPostsRequestType;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchZhihuUsersRequest {
-  /**
-   * Keywords, as a person would type them into the platform search box.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type NewsArticleExt = { [key: string]: unknown };
-
-export interface NewsArticle {
-  /** 1-based position in the result list. */
-  rank?: number;
-  /** Article headline. */
-  title?: string;
-  /** Article URL. */
-  url?: string;
-  /**
-   * Publisher or outlet name.
-   * @nullable
-   */
-  source?: string | null;
-  /**
-   * Author bylines, if provided by the source.
-   * @nullable
-   */
-  authors?: string[] | null;
-  /**
-   * Publication timestamp in ISO 8601 UTC format.
-   * @nullable
-   */
-  published_at?: string | null;
-  /**
-   * Thumbnail image URL.
-   * @nullable
-   */
-  thumbnail_url?: string | null;
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: NewsArticleExt;
-}
-
-/**
- * Opening hours by weekday, as formatted by the platform.
- * @nullable
- */
-export type PlaceHours = { [key: string]: unknown } | null;
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type PlaceExt = { [key: string]: unknown };
-
-export interface Place {
-  /** Place or listing identifier on the platform. */
-  id?: string;
-  /** Place or business name. */
-  name?: string;
-  /**
-   * Listing URL on the platform.
-   * @nullable
-   */
-  url?: string | null;
-  /**
-   * Primary category assigned by the platform.
-   * @nullable
-   */
-  category?: string | null;
-  /**
-   * All categories assigned by the platform.
-   * @nullable
-   */
-  categories?: string[] | null;
-  /**
-   * Street or location address.
-   * @nullable
-   */
-  address?: string | null;
-  /**
-   * Contact phone number.
-   * @nullable
-   */
-  phone?: string | null;
-  /**
-   * Official website URL.
-   * @nullable
-   */
-  website?: string | null;
-  /**
-   * Average rating score (typically 1 to 5, or platform scale).
-   * @nullable
-   */
-  rating?: number | null;
-  /**
-   * Total number of reviews.
-   * @nullable
-   */
-  reviews?: number | null;
-  /**
-   * Price tier indicator (for example "$$"), if shown.
-   * @nullable
-   */
-  price_level?: string | null;
-  /**
-   * Geographic latitude.
-   * @nullable
-   */
-  latitude?: number | null;
-  /**
-   * Geographic longitude.
-   * @nullable
-   */
-  longitude?: number | null;
-  /**
-   * Opening hours by weekday, as formatted by the platform.
-   * @nullable
-   */
-  hours?: PlaceHours;
-  /**
-   * Current open or closed status reported at fetch time.
-   * @nullable
-   */
-  open_state?: string | null;
-  /**
-   * Short description of the place or listing.
-   * @nullable
-   */
-  description?: string | null;
-  /**
-   * Primary photo URL.
-   * @nullable
-   */
-  thumbnail_url?: string | null;
-  /**
-   * 1-based position in search or ranking results.
-   * @nullable
-   */
-  rank?: number | null;
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: PlaceExt;
-}
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type SerpExt = { [key: string]: unknown };
-
-export interface SerpResult {
-  /** 1-based position in the result list. */
-  rank?: number;
-  /** Result page title. */
-  title?: string;
-  /** Result page URL. */
-  url?: string;
-  /**
-   * Display URL or breadcrumb shown by the platform.
-   * @nullable
-   */
-  displayed_url?: string | null;
-  /**
-   * Publisher or site name, if provided.
-   * @nullable
-   */
-  source?: string | null;
-  /**
-   * Excerpt or snippet returned with the result.
-   * @nullable
-   */
-  snippet?: string | null;
-  /**
-   * Publication date string as displayed by the platform; null if absent.
-   * @nullable
-   */
-  date?: string | null;
-}
-
-/**
- * Placement relative to organic results (top or bottom).
- */
-export type SerpAdPosition = (typeof SerpAdPosition)[keyof typeof SerpAdPosition];
-
-export const SerpAdPosition = {
-  top: "top",
-  bottom: "bottom",
-} as const;
-
-export interface SerpAd {
-  /** 1-based position in the ad list. */
-  rank?: number;
-  /** Placement relative to organic results (top or bottom). */
-  position?: SerpAdPosition;
-  /** Ad headline. */
-  title?: string;
-  /** Ad landing page URL. */
-  url?: string;
-  /**
-   * Display URL shown on the ad.
-   * @nullable
-   */
-  displayed_url?: string | null;
-  /**
-   * Ad body copy.
-   * @nullable
-   */
-  snippet?: string | null;
-}
-
-export interface KnowledgePanel {
-  /** Entity title. */
-  title?: string;
-  /**
-   * Entity category or subtitle.
-   * @nullable
-   */
-  type?: string | null;
-  /**
-   * Entity summary description.
-   * @nullable
-   */
-  description?: string | null;
-  /**
-   * Official entity website URL, if provided.
-   * @nullable
-   */
-  website?: string | null;
-  /**
-   * Representative image URL.
-   * @nullable
-   */
-  image_url?: string | null;
-}
-
-export interface Serp {
-  /** Submitted search query or prompt. */
-  query?: string;
-  /** 1-based result page number. */
-  page?: number;
-  /**
-   * Estimated total result count, if reported by the platform.
-   * @nullable
-   */
-  total_results?: number | null;
-  /** Organic or cited web results in display order. */
-  organic?: SerpResult[];
-  /** Sponsored results on the page; empty when none are returned. */
-  ads?: SerpAd[];
-  /**
-   * AI-generated answer or overview text (often Markdown); null when absent.
-   * @nullable
-   */
-  ai_overview?: string | null;
-  /** Related or suggested follow-up questions. */
-  related_questions?: string[];
-  /** Related or executed search queries. */
-  related_searches?: string[];
-  /** Structured entity summary panel when available; null otherwise. */
-  knowledge_panel?: KnowledgePanel | null;
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: SerpExt;
-}
-
-export interface NewsArticlePageResponse {
-  items: NewsArticle[];
-  pagination: DataCursorPagination;
-  meta: ResultMetadata;
-}
-
-export interface PlacePageResponse {
-  items: Place[];
-  pagination: DataCursorPagination;
-  meta: ResultMetadata;
-}
-
-export interface PlaceResponse {
-  /** Returned record, or null when meta.result_status is empty. */
-  item: Place | null;
-  meta: ResultMetadata;
-}
-
-export interface SerpResponse {
-  /** Returned record, or null when meta.result_status is empty. */
-  item: Serp | null;
-  meta: ResultMetadata;
-}
-
-export interface QueryAiSearchBaiduAnswersRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface QueryAiSearchDeepseekAnswersRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface QueryAiSearchDoubaoAnswersRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface QueryAiSearchKimiAnswersRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface QueryAiSearchQwenAnswersRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface QueryAiSearchQwenProductsRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface QueryAiSearchYuanbaoAnswersRequest {
-  /**
-   * Question or search prompt sent to the assistant (up to 200 characters).
-   * @minLength 1
-   * @maxLength 200
-   */
-  query: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchAirbnbListingsRequest {
-  /**
-   * Search keywords.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchAutohomeArticlesRequest {
-  /**
-   * Search keywords.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-/**
- * Order: most relevant (the default) or newest first.
- * @minLength 1
- */
-export type SearchBaijiahaoPostsRequestSort =
-  (typeof SearchBaijiahaoPostsRequestSort)[keyof typeof SearchBaijiahaoPostsRequestSort];
-
-export const SearchBaijiahaoPostsRequestSort = {
-  relevance: "relevance",
-  latest: "latest",
-} as const;
-
-export interface SearchBaijiahaoPostsRequest {
-  /**
-   * Search keywords.
-   * @minLength 1
-   */
-  query: string;
-  /**
-   * Order: most relevant (the default) or newest first.
-   * @minLength 1
-   */
-  sort?: SearchBaijiahaoPostsRequestSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-}
-
-export interface SearchBaijiahaoUsersRequest {
-  /**
-   * Search keywords.
    * @minLength 1
    */
   query: string;
@@ -6548,6 +5871,11 @@ export interface SiteTrafficResponse {
   meta: ResultMetadata;
 }
 
+export interface JobListResponse {
+  items: Job[];
+  meta: ResultMetadata;
+}
+
 export interface SearchDailymotionVideosRequest {
   /**
    * Search keywords.
@@ -6784,6 +6112,378 @@ export interface MusicResponse {
   meta: ResultMetadata;
 }
 
+export interface SearchDouyinShopProductsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * How many recent days to sum: 7 (the default) or 30.
+ */
+export type BatchGetDouyinUsersHistoryRequestWindow =
+  (typeof BatchGetDouyinUsersHistoryRequestWindow)[keyof typeof BatchGetDouyinUsersHistoryRequestWindow];
+
+export const BatchGetDouyinUsersHistoryRequestWindow = {
+  "7d": "7d",
+  "30d": "30d",
+} as const;
+
+export interface BatchGetDouyinUsersHistoryRequest {
+  /**
+   * Up to five numeric Douyin IDs (uid). If one is unknown the whole batch fails; ask one at a time to find which.
+   * @minItems 1
+   * @maxItems 5
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  ids: string[];
+  /** How many recent days to sum: 7 (the default) or 30. */
+  window?: BatchGetDouyinUsersHistoryRequestWindow;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface BatchGetDouyinXingtuCreatorsRequest {
+  /**
+   * Up to 50 Xingtu creator IDs.
+   * @minItems 1
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  ids: string[];
+  view?: View;
+  fields?: Fields;
+}
+
+export type QueryDouyinIndexKeywordsHistoryRequest =
+  | {
+      /**
+       * One to five keywords, each without a comma. Give keyword or keywords.
+       * @minItems 1
+       * @maxItems 5
+       * @items.minLength 1
+       * @items.pattern ^[^,]+$
+       */
+      keywords: string[];
+      /**
+       * The first day wanted, as an ISO date or time: the China-time (UTC+8) calendar day it falls on.
+       * @minLength 1
+       */
+      since: string;
+      /**
+       * The last day wanted, read the same way. The index publishes a day or two late, so the latest days may be missing or have a null index.
+       * @minLength 1
+       */
+      until: string;
+      view?: View;
+      fields?: Fields;
+    }
+  | {
+      /**
+       * One keyword (no comma). Give keyword or keywords.
+       * @minLength 1
+       * @pattern ^[^,]+$
+       */
+      keyword: string;
+      /**
+       * The first day wanted, as an ISO date or time: the China-time (UTC+8) calendar day it falls on.
+       * @minLength 1
+       */
+      since: string;
+      /**
+       * The last day wanted, read the same way. The index publishes a day or two late, so the latest days may be missing or have a null index.
+       * @minLength 1
+       */
+      until: string;
+      view?: View;
+      fields?: Fields;
+    };
+
+/**
+ * Only videos posted in the last 3, 7 or 30 days.
+ * @minLength 1
+ */
+export type SearchDouyinIndexVideosRequestPublishedWithin =
+  (typeof SearchDouyinIndexVideosRequestPublishedWithin)[keyof typeof SearchDouyinIndexVideosRequestPublishedWithin];
+
+export const SearchDouyinIndexVideosRequestPublishedWithin = {
+  three_days: "three_days",
+  week: "week",
+  month: "month",
+} as const;
+
+/**
+ * Only videos of this length.
+ * @minLength 1
+ */
+export type SearchDouyinIndexVideosRequestDuration =
+  (typeof SearchDouyinIndexVideosRequestDuration)[keyof typeof SearchDouyinIndexVideosRequestDuration];
+
+export const SearchDouyinIndexVideosRequestDuration = {
+  under_15_s: "under_15_s",
+  "15_to_30_s": "15_to_30_s",
+  "30_to_60_s": "30_to_60_s",
+  over_60_s: "over_60_s",
+} as const;
+
+/**
+ * Only videos with this 巨量算数 label: hits from small accounts, high completion rate, high follower growth or high like rate.
+ * @minLength 1
+ */
+export type SearchDouyinIndexVideosRequestLabel =
+  (typeof SearchDouyinIndexVideosRequestLabel)[keyof typeof SearchDouyinIndexVideosRequestLabel];
+
+export const SearchDouyinIndexVideosRequestLabel = {
+  low_follower_hit: "low_follower_hit",
+  high_completion_rate: "high_completion_rate",
+  high_follower_growth: "high_follower_growth",
+  high_like_rate: "high_like_rate",
+} as const;
+
+export interface SearchDouyinIndexVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Only videos posted in the last 3, 7 or 30 days.
+   * @minLength 1
+   */
+  published_within?: SearchDouyinIndexVideosRequestPublishedWithin;
+  /**
+   * Only videos of this length.
+   * @minLength 1
+   */
+  duration?: SearchDouyinIndexVideosRequestDuration;
+  /**
+   * Only videos with this 巨量算数 label: hits from small accounts, high completion rate, high follower growth or high like rate.
+   * @minLength 1
+   */
+  label?: SearchDouyinIndexVideosRequestLabel;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchDouyinUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchDouyinVideosRequestSort =
+  (typeof SearchDouyinVideosRequestSort)[keyof typeof SearchDouyinVideosRequestSort];
+
+export const SearchDouyinVideosRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  most_liked: "most_liked",
+} as const;
+
+/**
+ * Only videos from the last day, week or half year.
+ * @minLength 1
+ */
+export type SearchDouyinVideosRequestPublishedWithin =
+  (typeof SearchDouyinVideosRequestPublishedWithin)[keyof typeof SearchDouyinVideosRequestPublishedWithin];
+
+export const SearchDouyinVideosRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  half_year: "half_year",
+} as const;
+
+/**
+ * Only videos of this length.
+ * @minLength 1
+ */
+export type SearchDouyinVideosRequestDuration =
+  (typeof SearchDouyinVideosRequestDuration)[keyof typeof SearchDouyinVideosRequestDuration];
+
+export const SearchDouyinVideosRequestDuration = {
+  under_1_min: "under_1_min",
+  "1_to_5_min": "1_to_5_min",
+  over_5_min: "over_5_min",
+} as const;
+
+export interface SearchDouyinVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchDouyinVideosRequestSort;
+  /**
+   * Only videos from the last day, week or half year.
+   * @minLength 1
+   */
+  published_within?: SearchDouyinVideosRequestPublishedWithin;
+  /**
+   * Only videos of this length.
+   * @minLength 1
+   */
+  duration?: SearchDouyinVideosRequestDuration;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Match the words against what creators post (the default) or against their names.
+ * @minLength 1
+ */
+export type SearchDouyinXingtuCreatorsRequestSearchBy =
+  (typeof SearchDouyinXingtuCreatorsRequestSearchBy)[keyof typeof SearchDouyinXingtuCreatorsRequestSearchBy];
+
+export const SearchDouyinXingtuCreatorsRequestSearchBy = {
+  content: "content",
+  name: "name",
+} as const;
+
+/**
+ * Only female or only male creators.
+ * @minLength 1
+ */
+export type SearchDouyinXingtuCreatorsRequestGender =
+  (typeof SearchDouyinXingtuCreatorsRequestGender)[keyof typeof SearchDouyinXingtuCreatorsRequestGender];
+
+export const SearchDouyinXingtuCreatorsRequestGender = {
+  female: "female",
+  male: "male",
+} as const;
+
+export interface SearchDouyinXingtuCreatorsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Match the words against what creators post (the default) or against their names.
+   * @minLength 1
+   */
+  search_by?: SearchDouyinXingtuCreatorsRequestSearchBy;
+  /**
+   * At least this many followers.
+   * @minimum 0
+   */
+  followers_min?: number;
+  /**
+   * At most this many followers.
+   * @minimum 0
+   */
+  followers_max?: number;
+  /**
+   * Engagement rate of the last 30 days at least this, in percent: 3 means 3%.
+   * @minimum 0
+   */
+  engagement_min?: number;
+  /**
+   * Only female or only male creators.
+   * @minLength 1
+   */
+  gender?: SearchDouyinXingtuCreatorsRequestGender;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchDouyinImagePostsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchDouyinLiveRoomsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchDouyinHashtagsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchDouyinMusicRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
 /**
  * The eBay site: ebay.com (the default), ebay.co.uk, ebay.de and others. Prices come in that site's currency.
  * @minLength 1
@@ -6890,88 +6590,6 @@ export interface SearchEtsyProductsRequest {
   cursor?: string;
   view?: View;
   fields?: Fields;
-}
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type ProductMediaExt = { [key: string]: unknown };
-
-export interface ProductMedia {
-  /** Product identifier on the platform. */
-  product_id?: string;
-  /** Product description image URLs in display order. */
-  images?: string[];
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: ProductMediaExt;
-}
-
-/**
- * Numeric rating breakdown keyed by the platform's rating labels.
- * @nullable
- */
-export type ShopRatings = { [key: string]: unknown } | null;
-
-/**
- * Platform-specific extras. Only returned with view=full.
- */
-export type ShopExt = { [key: string]: unknown };
-
-export interface Shop {
-  /** Shop, seller, or company identifier on the platform. */
-  id?: string;
-  /**
-   * Shop or profile page URL.
-   * @nullable
-   */
-  url?: string | null;
-  /** Shop or company name. */
-  name?: string;
-  /**
-   * Shop or company logo URL.
-   * @nullable
-   */
-  logo_url?: string | null;
-  /**
-   * Shop or company location as listed on the platform.
-   * @nullable
-   */
-  location?: string | null;
-  /**
-   * Number of followers or saved users.
-   * @nullable
-   */
-  followers?: number | null;
-  /**
-   * Numeric rating breakdown keyed by the platform's rating labels.
-   * @nullable
-   */
-  ratings?: ShopRatings;
-  /**
-   * Badges or labels assigned by the platform (for example flagship, verified, or service tags).
-   * @nullable
-   */
-  tags?: string[] | null;
-  /** Platform-specific extras. Only returned with view=full. */
-  ext?: ShopExt;
-}
-
-export interface ProductMediaResponse {
-  /** Returned record, or null when meta.result_status is empty. */
-  item: ProductMedia | null;
-  meta: ResultMetadata;
-}
-
-export interface ShopPageResponse {
-  items: Shop[];
-  pagination: DataCursorPagination;
-  meta: ResultMetadata;
-}
-
-export interface ShopResponse {
-  /** Returned record, or null when meta.result_status is empty. */
-  item: Shop | null;
-  meta: ResultMetadata;
 }
 
 export interface SearchFacebookPostsRequest {
@@ -7088,6 +6706,395 @@ export interface SearchGooglePlayAppsRequest {
   fields?: Fields;
 }
 
+/**
+ * Creative format; dynamic means the platform assembles it per viewer (catalog ads).
+ * @nullable
+ */
+export type AdFormat = (typeof AdFormat)[keyof typeof AdFormat] | null;
+
+export const AdFormat = {
+  image: "image",
+  video: "video",
+  carousel: "carousel",
+  text: "text",
+  dynamic: "dynamic",
+} as const;
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type AdExt = { [key: string]: unknown };
+
+export interface AdvertiserRef {
+  /**
+   * The advertiser's ID in the library.
+   * @nullable
+   */
+  id?: string | null;
+  /**
+   * The advertiser's name.
+   * @nullable
+   */
+  name?: string | null;
+  /**
+   * The advertiser's page.
+   * @nullable
+   */
+  url?: string | null;
+}
+
+export interface Ad {
+  /** Ad ID in the library. */
+  id?: string;
+  /** Link to the ad in the library. */
+  url?: string;
+  /** Who runs the ad. */
+  advertiser?: AdvertiserRef | null;
+  /**
+   * Headline, where the ad has one.
+   * @nullable
+   */
+  title?: string | null;
+  /** Ad copy as plain text; empty when the ad has none. */
+  text?: string;
+  /**
+   * Creative format; dynamic means the platform assembles it per viewer (catalog ads).
+   * @nullable
+   */
+  format?: AdFormat;
+  /**
+   * Image URLs of the creative.
+   * @nullable
+   */
+  images?: string[] | null;
+  /**
+   * Video URLs of the creative.
+   * @nullable
+   */
+  videos?: string[] | null;
+  /**
+   * Where the ad leads.
+   * @nullable
+   */
+  landing_url?: string | null;
+  /**
+   * Call-to-action button text.
+   * @nullable
+   */
+  cta?: string | null;
+  /**
+   * Where it is delivered, e.g. facebook, instagram.
+   * @nullable
+   */
+  platforms?: string[] | null;
+  /**
+   * Whether the ad is still running.
+   * @nullable
+   */
+  active?: boolean | null;
+  /**
+   * First time or day shown, ISO 8601 in UTC.
+   * @nullable
+   */
+  first_shown_at?: string | null;
+  /**
+   * Last time or day shown, ISO 8601 in UTC.
+   * @nullable
+   */
+  last_shown_at?: string | null;
+  /**
+   * People reached, as the library publishes it: a bracket such as 1K-10K, or a count (the EU reach of a Meta ad); null where none is published.
+   * @nullable
+   */
+  reach?: string | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: AdExt;
+}
+
+/**
+ * Platform-specific extras. Only returned with view=full.
+ */
+export type AdvertiserExt = { [key: string]: unknown };
+
+export interface Advertiser {
+  /** Advertiser ID in the library. */
+  id?: string;
+  /** The advertiser's page in the library. */
+  url?: string;
+  /** The name the library shows, often the legal entity. */
+  name?: string;
+  /**
+   * Country or region it is registered in (ISO code).
+   * @nullable
+   */
+  region?: string | null;
+  /**
+   * The library's estimate of how many ads it has.
+   * @nullable
+   */
+  ads?: number | null;
+  /** Platform-specific extras. Only returned with view=full. */
+  ext?: AdvertiserExt;
+}
+
+export interface AdPageResponse {
+  items: Ad[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface AdResponse {
+  /** Returned record, or null when meta.result_status is empty. */
+  item: Ad | null;
+  meta: ResultMetadata;
+}
+
+export interface AdvertiserPageResponse {
+  items: Advertiser[];
+  pagination: DataCursorPagination;
+  meta: ResultMetadata;
+}
+
+export interface AdvertiserListResponse {
+  items: Advertiser[];
+  meta: ResultMetadata;
+}
+
+export interface SearchGoogleAdvertisersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search in (ISO code); US by default.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleImagesRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleJobsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /** Only work-from-home jobs. */
+  remote_only?: boolean;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleMapsPlacesRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /**
+   * Where to search around, as @latitude,longitude,zoom (as in a Google Maps link); the place named in the query when left out.
+   * @minLength 1
+   */
+  coordinates?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleNewsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGooglePatentsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /** Results page, from 1 (1 to 10). */
+  page?: number;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleScholarRequest {
+  /**
+   * Keywords. Needed unless cites is given.
+   * @minLength 1
+   */
+  query?: string;
+  /**
+   * The works citing a paper: its cites_id from a result's ext.details.
+   * @minLength 1
+   */
+  cites?: string;
+  /**
+   * Published in or after this year.
+   * @minLength 1
+   */
+  year_from?: string;
+  /**
+   * Published in or before this year.
+   * @minLength 1
+   */
+  year_to?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /** Results page, from 1 (1 to 10). */
+  page?: number;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleWebRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /**
+   * A place to search from, by name, for local results (city, region, country).
+   * @minLength 1
+   */
+  location?: string;
+  /** Results page, from 1 (1 to 10). */
+  page?: number;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleShoppingRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchGoogleVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /** Results page, from 1 (1 to 10). */
+  page?: number;
+  view?: View;
+  fields?: Fields;
+}
+
 export interface SearchIndeedJobsRequest {
   /**
    * Search keywords.
@@ -7108,6 +7115,41 @@ export interface SearchIndeedJobsRequest {
   fields?: Fields;
 }
 
+export interface SearchInstagramUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchInstagramHashtagsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchInstagramReelsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
 export interface SearchIqiyiVideosRequest {
   /**
    * Search keywords.
@@ -7124,6 +7166,142 @@ export interface SearchJdProductsRequest {
    * @minLength 1
    */
   query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Only verified accounts, or only those live now.
+ * @minLength 1
+ */
+export type SearchKuaishouUsersRequestFilter =
+  (typeof SearchKuaishouUsersRequestFilter)[keyof typeof SearchKuaishouUsersRequestFilter];
+
+export const SearchKuaishouUsersRequestFilter = {
+  verified: "verified",
+  live: "live",
+} as const;
+
+/**
+ * Only female or only male accounts (as the profile says).
+ * @minLength 1
+ */
+export type SearchKuaishouUsersRequestGender =
+  (typeof SearchKuaishouUsersRequestGender)[keyof typeof SearchKuaishouUsersRequestGender];
+
+export const SearchKuaishouUsersRequestGender = {
+  female: "female",
+  male: "male",
+} as const;
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchKuaishouUsersRequestSort =
+  (typeof SearchKuaishouUsersRequestSort)[keyof typeof SearchKuaishouUsersRequestSort];
+
+export const SearchKuaishouUsersRequestSort = {
+  relevance: "relevance",
+  most_followers: "most_followers",
+  fewest_followers: "fewest_followers",
+} as const;
+
+export interface SearchKuaishouUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Only verified accounts, or only those live now.
+   * @minLength 1
+   */
+  filter?: SearchKuaishouUsersRequestFilter;
+  /**
+   * Only female or only male accounts (as the profile says).
+   * @minLength 1
+   */
+  gender?: SearchKuaishouUsersRequestGender;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchKuaishouUsersRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchKuaishouVideosRequestSort =
+  (typeof SearchKuaishouVideosRequestSort)[keyof typeof SearchKuaishouVideosRequestSort];
+
+export const SearchKuaishouVideosRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  popular: "popular",
+} as const;
+
+/**
+ * Only videos from the last day, week or month.
+ * @minLength 1
+ */
+export type SearchKuaishouVideosRequestPublishedWithin =
+  (typeof SearchKuaishouVideosRequestPublishedWithin)[keyof typeof SearchKuaishouVideosRequestPublishedWithin];
+
+export const SearchKuaishouVideosRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  month: "month",
+} as const;
+
+/**
+ * Only videos of this length.
+ * @minLength 1
+ */
+export type SearchKuaishouVideosRequestDuration =
+  (typeof SearchKuaishouVideosRequestDuration)[keyof typeof SearchKuaishouVideosRequestDuration];
+
+export const SearchKuaishouVideosRequestDuration = {
+  under_1_min: "under_1_min",
+  "1_to_5_min": "1_to_5_min",
+  over_5_min: "over_5_min",
+} as const;
+
+export interface SearchKuaishouVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchKuaishouVideosRequestSort;
+  /**
+   * Only videos from the last day, week or month.
+   * @minLength 1
+   */
+  published_within?: SearchKuaishouVideosRequestPublishedWithin;
+  /**
+   * Only videos of this length.
+   * @minLength 1
+   */
+  duration?: SearchKuaishouVideosRequestDuration;
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -7303,6 +7481,89 @@ export interface SearchLinkedinPostsRequest {
    * @minLength 1
    */
   cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Ads running now (the default), stopped ones, or both.
+ * @minLength 1
+ */
+export type SearchMetaAdsRequestStatus =
+  (typeof SearchMetaAdsRequestStatus)[keyof typeof SearchMetaAdsRequestStatus];
+
+export const SearchMetaAdsRequestStatus = {
+  active: "active",
+  inactive: "inactive",
+  all: "all",
+} as const;
+
+/**
+ * Only image or only video ads; all by default.
+ * @minLength 1
+ */
+export type SearchMetaAdsRequestMedia =
+  (typeof SearchMetaAdsRequestMedia)[keyof typeof SearchMetaAdsRequestMedia];
+
+export const SearchMetaAdsRequestMedia = {
+  all: "all",
+  image: "image",
+  video: "video",
+} as const;
+
+/**
+ * Most impressions first (the default) or newest first.
+ * @minLength 1
+ */
+export type SearchMetaAdsRequestSort =
+  (typeof SearchMetaAdsRequestSort)[keyof typeof SearchMetaAdsRequestSort];
+
+export const SearchMetaAdsRequestSort = {
+  impressions: "impressions",
+  newest: "newest",
+} as const;
+
+export interface SearchMetaAdsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Only ads shown in this country (ISO code); all countries when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Ads running now (the default), stopped ones, or both.
+   * @minLength 1
+   */
+  status?: SearchMetaAdsRequestStatus;
+  /**
+   * Only image or only video ads; all by default.
+   * @minLength 1
+   */
+  media?: SearchMetaAdsRequestMedia;
+  /**
+   * Most impressions first (the default) or newest first.
+   * @minLength 1
+   */
+  sort?: SearchMetaAdsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchMetaAdvertisersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
   view?: View;
   fields?: Fields;
 }
@@ -7494,6 +7755,117 @@ export interface SearchQuoraQuestionsRequest {
 }
 
 /**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchRedditPostsRequestSort =
+  (typeof SearchRedditPostsRequestSort)[keyof typeof SearchRedditPostsRequestSort];
+
+export const SearchRedditPostsRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  popular: "popular",
+} as const;
+
+/**
+ * Only posts from the last day, week, month or year.
+ * @minLength 1
+ */
+export type SearchRedditPostsRequestPublishedWithin =
+  (typeof SearchRedditPostsRequestPublishedWithin)[keyof typeof SearchRedditPostsRequestPublishedWithin];
+
+export const SearchRedditPostsRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  month: "month",
+  year: "year",
+} as const;
+
+export interface SearchRedditPostsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchRedditPostsRequestSort;
+  /**
+   * Only posts from the last day, week, month or year.
+   * @minLength 1
+   */
+  published_within?: SearchRedditPostsRequestPublishedWithin;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order; relevance by default.
+ * @minLength 1
+ */
+export type SearchRedditSubredditPostsRequestSort =
+  (typeof SearchRedditSubredditPostsRequestSort)[keyof typeof SearchRedditSubredditPostsRequestSort];
+
+export const SearchRedditSubredditPostsRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  top: "top",
+} as const;
+
+/**
+ * Only posts from this recent period; all time by default.
+ * @minLength 1
+ */
+export type SearchRedditSubredditPostsRequestPublishedWithin =
+  (typeof SearchRedditSubredditPostsRequestPublishedWithin)[keyof typeof SearchRedditSubredditPostsRequestPublishedWithin];
+
+export const SearchRedditSubredditPostsRequestPublishedWithin = {
+  hour: "hour",
+  day: "day",
+  week: "week",
+  month: "month",
+  year: "year",
+  all: "all",
+} as const;
+
+export interface SearchRedditSubredditPostsRequest {
+  /**
+   * The community name, with or without r/.
+   * @minLength 1
+   */
+  id: string;
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order; relevance by default.
+   * @minLength 1
+   */
+  sort?: SearchRedditSubredditPostsRequestSort;
+  /**
+   * Only posts from this recent period; all time by default.
+   * @minLength 1
+   */
+  published_within?: SearchRedditSubredditPostsRequestPublishedWithin;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
  * The Shopee market: id (Indonesia, the default), tw, th, my, sg, ph, vn, br, mx, co or cl. Prices come in that market's currency.
  * @minLength 1
  */
@@ -7599,6 +7971,72 @@ export interface SearchSubstackPublicationsRequest {
   fields?: Fields;
 }
 
+/**
+ * By sales (the default), Taobao's overall order, or by price.
+ * @minLength 1
+ */
+export type SearchTaobaoProductsRequestSort =
+  (typeof SearchTaobaoProductsRequestSort)[keyof typeof SearchTaobaoProductsRequestSort];
+
+export const SearchTaobaoProductsRequestSort = {
+  sales: "sales",
+  default: "default",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+} as const;
+
+export interface SearchTaobaoProductsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * By sales (the default), Taobao's overall order, or by price.
+   * @minLength 1
+   */
+  sort?: SearchTaobaoProductsRequestSort;
+  /** Only Tmall shops. */
+  tmall_only?: boolean;
+  /**
+   * Lowest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_min?: string;
+  /**
+   * Highest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_max?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchTelegramChannelMessagesRequest {
+  /**
+   * The channel's username (what follows t.me/), with or without @.
+   * @minLength 1
+   */
+  username: string;
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
 export interface SearchTemuProductsRequest {
   /**
    * Search keywords.
@@ -7634,6 +8072,209 @@ export interface SearchThreadsUsersRequest {
   fields?: Fields;
 }
 
+export type SearchTiktokAdsRequest =
+  | {
+      /**
+       * Keywords. Give query or advertiser.
+       * @minLength 1
+       */
+      query: string;
+      /**
+       * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+       * @minLength 1
+       */
+      cursor?: string;
+      view?: View;
+      fields?: Fields;
+    }
+  | {
+      /**
+       * The advertiser's name. Give query or advertiser.
+       * @minLength 1
+       */
+      advertiser: string;
+      /**
+       * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+       * @minLength 1
+       */
+      cursor?: string;
+      view?: View;
+      fields?: Fields;
+    };
+
+/**
+ * Look back this many days; 30 by default.
+ * @minLength 1
+ */
+export type SearchTiktokCreativeCenterAdsRequestWindow =
+  (typeof SearchTiktokCreativeCenterAdsRequestWindow)[keyof typeof SearchTiktokCreativeCenterAdsRequestWindow];
+
+export const SearchTiktokCreativeCenterAdsRequestWindow = {
+  NUMBER_30: "30",
+  NUMBER_7: "7",
+  NUMBER_180: "180",
+} as const;
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchTiktokCreativeCenterAdsRequestSort =
+  (typeof SearchTiktokCreativeCenterAdsRequestSort)[keyof typeof SearchTiktokCreativeCenterAdsRequestSort];
+
+export const SearchTiktokCreativeCenterAdsRequestSort = {
+  relevance: "relevance",
+  likes: "likes",
+} as const;
+
+export interface SearchTiktokCreativeCenterAdsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country as an ISO code; US by default.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Look back this many days; 30 by default.
+   * @minLength 1
+   */
+  window?: SearchTiktokCreativeCenterAdsRequestWindow;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchTiktokCreativeCenterAdsRequestSort;
+  /**
+   * TikTok Creative Center industry code, e.g. 22102000000 bags, 22000000000 beauty & personal care, 19000000000 e-commerce. A parent code covers its sub-industries.
+   * @minLength 1
+   */
+  industry?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchTiktokShopProductsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Shop region as an ISO country code; US by default and the most complete.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchTiktokUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchTiktokVideosRequestSort =
+  (typeof SearchTiktokVideosRequestSort)[keyof typeof SearchTiktokVideosRequestSort];
+
+export const SearchTiktokVideosRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  most_liked: "most_liked",
+} as const;
+
+/**
+ * Only videos from the last day, week, month, three months or half year.
+ * @minLength 1
+ */
+export type SearchTiktokVideosRequestPublishedWithin =
+  (typeof SearchTiktokVideosRequestPublishedWithin)[keyof typeof SearchTiktokVideosRequestPublishedWithin];
+
+export const SearchTiktokVideosRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  month: "month",
+  three_months: "three_months",
+  half_year: "half_year",
+} as const;
+
+export interface SearchTiktokVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchTiktokVideosRequestSort;
+  /**
+   * Only videos from the last day, week, month, three months or half year.
+   * @minLength 1
+   */
+  published_within?: SearchTiktokVideosRequestPublishedWithin;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchTiktokHashtagsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchTiktokMusicRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
 export interface SearchTripadvisorPlacesRequest {
   /**
    * Search keywords.
@@ -7660,6 +8301,657 @@ export interface SearchWalmartProductsRequest {
    * @minLength 1
    */
   cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWechatChannelsUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchWechatChannelsVideosRequestSort =
+  (typeof SearchWechatChannelsVideosRequestSort)[keyof typeof SearchWechatChannelsVideosRequestSort];
+
+export const SearchWechatChannelsVideosRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  popular: "popular",
+} as const;
+
+/**
+ * Only videos from the last day, week or half year.
+ * @minLength 1
+ */
+export type SearchWechatChannelsVideosRequestPublishedWithin =
+  (typeof SearchWechatChannelsVideosRequestPublishedWithin)[keyof typeof SearchWechatChannelsVideosRequestPublishedWithin];
+
+export const SearchWechatChannelsVideosRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  half_year: "half_year",
+} as const;
+
+export interface SearchWechatChannelsVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchWechatChannelsVideosRequestSort;
+  /**
+   * Only videos from the last day, week or half year.
+   * @minLength 1
+   */
+  published_within?: SearchWechatChannelsVideosRequestPublishedWithin;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface CreateWechatChannelsVideoShareLinkRequest {
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWechatChannelsHuxuanCreatorsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWechatMpAccountsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWechatMpHuxuanCreatorsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query?: string;
+  /**
+   * Fewest followers.
+   * @minLength 1
+   */
+  followers_min?: string;
+  /**
+   * Most followers.
+   * @minLength 1
+   */
+  followers_max?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWechatAccountsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWechatMiniprogramsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchWechatPostsRequestSort =
+  (typeof SearchWechatPostsRequestSort)[keyof typeof SearchWechatPostsRequestSort];
+
+export const SearchWechatPostsRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  popular: "popular",
+} as const;
+
+/**
+ * Only results from the last day, week or half year.
+ * @minLength 1
+ */
+export type SearchWechatPostsRequestPublishedWithin =
+  (typeof SearchWechatPostsRequestPublishedWithin)[keyof typeof SearchWechatPostsRequestPublishedWithin];
+
+export const SearchWechatPostsRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  half_year: "half_year",
+} as const;
+
+/**
+ * Official Account articles only, or Channels videos only; both, mixed, when left out.
+ * @minLength 1
+ */
+export type SearchWechatPostsRequestType =
+  (typeof SearchWechatPostsRequestType)[keyof typeof SearchWechatPostsRequestType];
+
+export const SearchWechatPostsRequestType = {
+  article: "article",
+  video: "video",
+} as const;
+
+export interface SearchWechatPostsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchWechatPostsRequestSort;
+  /**
+   * Only results from the last day, week or half year.
+   * @minLength 1
+   */
+  published_within?: SearchWechatPostsRequestPublishedWithin;
+  /**
+   * Official Account articles only, or Channels videos only; both, mixed, when left out.
+   * @minLength 1
+   */
+  type?: SearchWechatPostsRequestType;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchWeiboPostsRequestSort =
+  (typeof SearchWeiboPostsRequestSort)[keyof typeof SearchWeiboPostsRequestSort];
+
+export const SearchWeiboPostsRequestSort = {
+  hot: "hot",
+  latest: "latest",
+} as const;
+
+export interface SearchWeiboPostsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchWeiboPostsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWeiboUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWeiboAiAnswersRequest {
+  /**
+   * A question or keyword, as typed into Weibo search.
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Only original posts (no reposts), or only posts by verified accounts.
+ * @minLength 1
+ */
+export type SearchWeiboPostsByDateRequestOnly =
+  (typeof SearchWeiboPostsByDateRequestOnly)[keyof typeof SearchWeiboPostsByDateRequestOnly];
+
+export const SearchWeiboPostsByDateRequestOnly = {
+  original: "original",
+  verified: "verified",
+} as const;
+
+/**
+ * Only posts with pictures, or only posts with a video.
+ * @minLength 1
+ */
+export type SearchWeiboPostsByDateRequestMedia =
+  (typeof SearchWeiboPostsByDateRequestMedia)[keyof typeof SearchWeiboPostsByDateRequestMedia];
+
+export const SearchWeiboPostsByDateRequestMedia = {
+  image: "image",
+  video: "video",
+} as const;
+
+export interface SearchWeiboPostsByDateRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * First day, YYYY-MM-DD, Beijing time.
+   * @minLength 1
+   */
+  since: string;
+  /**
+   * Last day, YYYY-MM-DD, Beijing time (that day included).
+   * @minLength 1
+   */
+  until: string;
+  /**
+   * Only original posts (no reposts), or only posts by verified accounts.
+   * @minLength 1
+   */
+  only?: SearchWeiboPostsByDateRequestOnly;
+  /**
+   * Only posts with pictures, or only posts with a video.
+   * @minLength 1
+   */
+  media?: SearchWeiboPostsByDateRequestMedia;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchWeiboTopicsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface BatchGetXUsersRequest {
+  /**
+   * Up to 100 numeric account IDs.
+   * @minItems 1
+   * @maxItems 100
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  ids: string[];
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchXPostsRequestSort =
+  (typeof SearchXPostsRequestSort)[keyof typeof SearchXPostsRequestSort];
+
+export const SearchXPostsRequestSort = {
+  latest: "latest",
+  top: "top",
+} as const;
+
+export interface SearchXPostsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchXPostsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchXUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Xianyu's order (the default), newest listings, by price, or by seller credit.
+ * @minLength 1
+ */
+export type SearchXianyuProductsRequestSort =
+  (typeof SearchXianyuProductsRequestSort)[keyof typeof SearchXianyuProductsRequestSort];
+
+export const SearchXianyuProductsRequestSort = {
+  default: "default",
+  newest: "newest",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+  credit: "credit",
+} as const;
+
+export interface SearchXianyuProductsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Xianyu's order (the default), newest listings, by price, or by seller credit.
+   * @minLength 1
+   */
+  sort?: SearchXianyuProductsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchXiaohongshuImagesRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchXiaohongshuNotesRequestSort =
+  (typeof SearchXiaohongshuNotesRequestSort)[keyof typeof SearchXiaohongshuNotesRequestSort];
+
+export const SearchXiaohongshuNotesRequestSort = {
+  general: "general",
+  latest: "latest",
+  popular: "popular",
+} as const;
+
+/**
+ * Note type.
+ * @minLength 1
+ */
+export type SearchXiaohongshuNotesRequestType =
+  (typeof SearchXiaohongshuNotesRequestType)[keyof typeof SearchXiaohongshuNotesRequestType];
+
+export const SearchXiaohongshuNotesRequestType = {
+  all: "all",
+  video: "video",
+  image: "image",
+} as const;
+
+/**
+ * Published within: the last day, week or half year; all by default.
+ * @minLength 1
+ */
+export type SearchXiaohongshuNotesRequestTime =
+  (typeof SearchXiaohongshuNotesRequestTime)[keyof typeof SearchXiaohongshuNotesRequestTime];
+
+export const SearchXiaohongshuNotesRequestTime = {
+  all: "all",
+  day: "day",
+  week: "week",
+  half_year: "half_year",
+} as const;
+
+export interface SearchXiaohongshuNotesRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchXiaohongshuNotesRequestSort;
+  /**
+   * Note type.
+   * @minLength 1
+   */
+  type?: SearchXiaohongshuNotesRequestType;
+  /**
+   * Published within: the last day, week or half year; all by default.
+   * @minLength 1
+   */
+  time?: SearchXiaohongshuNotesRequestTime;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Match the words against what creators post (the default) or against their names.
+ * @minLength 1
+ */
+export type SearchXiaohongshuPgyCreatorsRequestSearchBy =
+  (typeof SearchXiaohongshuPgyCreatorsRequestSearchBy)[keyof typeof SearchXiaohongshuPgyCreatorsRequestSearchBy];
+
+export const SearchXiaohongshuPgyCreatorsRequestSearchBy = {
+  notes: "notes",
+  name: "name",
+} as const;
+
+/**
+ * Creators who mostly post image notes or video notes; both by default.
+ * @minLength 1
+ */
+export type SearchXiaohongshuPgyCreatorsRequestType =
+  (typeof SearchXiaohongshuPgyCreatorsRequestType)[keyof typeof SearchXiaohongshuPgyCreatorsRequestType];
+
+export const SearchXiaohongshuPgyCreatorsRequestType = {
+  all: "all",
+  image: "image",
+  video: "video",
+} as const;
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchXiaohongshuPgyCreatorsRequestSort =
+  (typeof SearchXiaohongshuPgyCreatorsRequestSort)[keyof typeof SearchXiaohongshuPgyCreatorsRequestSort];
+
+export const SearchXiaohongshuPgyCreatorsRequestSort = {
+  relevance: "relevance",
+  most_followers: "most_followers",
+  most_engagements: "most_engagements",
+  most_reads: "most_reads",
+  lowest_rate: "lowest_rate",
+  highest_rate: "highest_rate",
+} as const;
+
+export interface SearchXiaohongshuPgyCreatorsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Match the words against what creators post (the default) or against their names.
+   * @minLength 1
+   */
+  search_by?: SearchXiaohongshuPgyCreatorsRequestSearchBy;
+  /**
+   * At least this many followers.
+   * @minimum 0
+   */
+  followers_min?: number;
+  /**
+   * At most this many followers.
+   * @minimum 0
+   */
+  followers_max?: number;
+  /**
+   * Creators who mostly post image notes or video notes; both by default.
+   * @minLength 1
+   */
+  type?: SearchXiaohongshuPgyCreatorsRequestType;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchXiaohongshuPgyCreatorsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchXiaohongshuShopProductsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchXiaohongshuUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchXiguaVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
   view?: View;
   fields?: Fields;
 }
@@ -7734,6 +9026,206 @@ export interface SearchYicheUsersRequest {
 export interface SearchYoukuVideosRequest {
   /**
    * Search keywords.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchYoutubeChannelsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchYoutubeVideosRequestSort =
+  (typeof SearchYoutubeVideosRequestSort)[keyof typeof SearchYoutubeVideosRequestSort];
+
+export const SearchYoutubeVideosRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  most_viewed: "most_viewed",
+} as const;
+
+/**
+ * Only videos uploaded today, this week, this month or this year. Results then come in relevance order, whatever sort asks.
+ * @minLength 1
+ */
+export type SearchYoutubeVideosRequestPublishedWithin =
+  (typeof SearchYoutubeVideosRequestPublishedWithin)[keyof typeof SearchYoutubeVideosRequestPublishedWithin];
+
+export const SearchYoutubeVideosRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  month: "month",
+  year: "year",
+} as const;
+
+export interface SearchYoutubeVideosRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchYoutubeVideosRequestSort;
+  /**
+   * Only videos uploaded today, this week, this month or this year. Results then come in relevance order, whatever sort asks.
+   * @minLength 1
+   */
+  published_within?: SearchYoutubeVideosRequestPublishedWithin;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Most relevant (the default), most viewed or newest.
+ * @minLength 1
+ */
+export type SearchYoutubeShortsRequestSort =
+  (typeof SearchYoutubeShortsRequestSort)[keyof typeof SearchYoutubeShortsRequestSort];
+
+export const SearchYoutubeShortsRequestSort = {
+  relevance: "relevance",
+  views: "views",
+  latest: "latest",
+} as const;
+
+export interface SearchYoutubeShortsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Most relevant (the default), most viewed or newest.
+   * @minLength 1
+   */
+  sort?: SearchYoutubeShortsRequestSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+/**
+ * Result order.
+ * @minLength 1
+ */
+export type SearchZhihuPostsRequestSort =
+  (typeof SearchZhihuPostsRequestSort)[keyof typeof SearchZhihuPostsRequestSort];
+
+export const SearchZhihuPostsRequestSort = {
+  relevance: "relevance",
+  latest: "latest",
+  popular: "popular",
+} as const;
+
+/**
+ * Only answers, or only articles; both when left out.
+ * @minLength 1
+ */
+export type SearchZhihuPostsRequestType =
+  (typeof SearchZhihuPostsRequestType)[keyof typeof SearchZhihuPostsRequestType];
+
+export const SearchZhihuPostsRequestType = {
+  answer: "answer",
+  article: "article",
+} as const;
+
+/**
+ * Only posts updated in the last day, week, month, half year or year.
+ * @minLength 1
+ */
+export type SearchZhihuPostsRequestPublishedWithin =
+  (typeof SearchZhihuPostsRequestPublishedWithin)[keyof typeof SearchZhihuPostsRequestPublishedWithin];
+
+export const SearchZhihuPostsRequestPublishedWithin = {
+  day: "day",
+  week: "week",
+  month: "month",
+  half_year: "half_year",
+  year: "year",
+} as const;
+
+export interface SearchZhihuPostsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Result order.
+   * @minLength 1
+   */
+  sort?: SearchZhihuPostsRequestSort;
+  /**
+   * Only answers, or only articles; both when left out.
+   * @minLength 1
+   */
+  type?: SearchZhihuPostsRequestType;
+  /**
+   * Only posts updated in the last day, week, month, half year or year.
+   * @minLength 1
+   */
+  published_within?: SearchZhihuPostsRequestPublishedWithin;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchZhihuUsersRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+}
+
+export interface SearchZhihuTopicsRequest {
+  /**
+   * Keywords, as a person would type them into the platform search box.
    * @minLength 1
    */
   query: string;
@@ -7863,6 +9355,171 @@ export const ListRequestsStatus = {
   reconciliation_required: "reconciliation_required",
 } as const;
 
+export type QueryAiSearchBaiduAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryAiSearchDeepseekAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryAiSearchDoubaoAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryAiSearchKimiAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryAiSearchQwenAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryAiSearchQwenProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryAiSearchYuanbaoAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupAirbnbListingParams = {
+  /**
+   * The listing's Airbnb link, https://www.airbnb.com/rooms/<id>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupAirbnbListingHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupAirbnbListingReviewsParams = {
+  /**
+   * The listing's Airbnb link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupAirbnbListingReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchAirbnbListingsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetAlibaba1688ProductParams = {
   view?: View;
   fields?: Fields;
@@ -7961,6 +9618,264 @@ export const ListAlibaba1688ShopProductsSort = {
 } as const;
 
 export type ListAlibaba1688ShopProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAlibaba1688CategoriesParams = {
+  /**
+   * A category ID, to list its sub-categories; leave out for the top level.
+   * @minLength 1
+   */
+  id?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAlibaba1688CategoriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAlibaba1688CategoryProductsParams = {
+  /**
+   * Language of the titles: zh (the default, as listed), en, ru, vi, ja or ko.
+   * @minLength 1
+   */
+  language?: ListAlibaba1688CategoryProductsLanguage;
+  /**
+   * 1688's order (the default), best selling, or by price.
+   * @minLength 1
+   */
+  sort?: ListAlibaba1688CategoryProductsSort;
+  /**
+   * Lowest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_min?: string;
+  /**
+   * Highest price in yuan, inclusive.
+   * @minLength 1
+   */
+  price_max?: string;
+  /**
+   * Only offers that support dropshipping (一件代发).
+   */
+  dropshipping?: boolean;
+  /**
+   * Only offers with free shipping.
+   */
+  free_shipping?: boolean;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAlibaba1688CategoryProductsLanguage =
+  (typeof ListAlibaba1688CategoryProductsLanguage)[keyof typeof ListAlibaba1688CategoryProductsLanguage];
+
+export const ListAlibaba1688CategoryProductsLanguage = {
+  en: "en",
+  zh: "zh",
+  ru: "ru",
+  vi: "vi",
+  ja: "ja",
+  ko: "ko",
+} as const;
+
+export type ListAlibaba1688CategoryProductsSort =
+  (typeof ListAlibaba1688CategoryProductsSort)[keyof typeof ListAlibaba1688CategoryProductsSort];
+
+export const ListAlibaba1688CategoryProductsSort = {
+  default: "default",
+  sales: "sales",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+} as const;
+
+export type ListAlibaba1688CategoryProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchAlibaba1688CrossBorderProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchAlibaba1688CrossBorderProductsByImageHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchAlibaba1688FactoriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type CreateAlibaba1688ImageHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetAlibaba1688ProductDetailImagesParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetAlibaba1688ProductDetailImagesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchAlibaba1688ProductsByImageHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetAlibaba1688ProductShippingParams = {
+  /**
+   * The province it ships to, in Chinese or pinyin: 广东, Guangdong, gd.
+   * @minLength 1
+   */
+  province: string;
+  /**
+   * How many items.
+   */
+  quantity?: number;
+  /**
+   * Total weight in kg, for templates priced by weight.
+   * @minLength 1
+   */
+  weight_kg?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetAlibaba1688ProductShippingHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAlibaba1688ShopCategoriesParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAlibaba1688ShopCategoriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetAlibaba1688ShopParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetAlibaba1688ShopHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -8081,6 +9996,20 @@ export const ListAllTrendsPlatformsItem = {
 } as const;
 
 export type ListAllTrendsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type CheckAllTextsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -8308,6 +10237,166 @@ export type SearchAmazonProductsHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type ListAmazonCategoryProductsParams = {
+  /**
+   * The Amazon store, by country: US (amazon.com, the default), GB (amazon.co.uk), DE, JP and others. Prices come in that store's currency.
+   * @minLength 1
+   */
+  country?: ListAmazonCategoryProductsCountry;
+  /**
+   * Amazon's order: relevance (the default), best selling, most reviewed, newest, or by price.
+   * @minLength 1
+   */
+  sort?: ListAmazonCategoryProductsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAmazonCategoryProductsCountry =
+  (typeof ListAmazonCategoryProductsCountry)[keyof typeof ListAmazonCategoryProductsCountry];
+
+export const ListAmazonCategoryProductsCountry = {
+  US: "US",
+  GB: "GB",
+  DE: "DE",
+  FR: "FR",
+  IT: "IT",
+  ES: "ES",
+  NL: "NL",
+  BE: "BE",
+  PL: "PL",
+  SE: "SE",
+  CA: "CA",
+  MX: "MX",
+  BR: "BR",
+  AU: "AU",
+  JP: "JP",
+  IN: "IN",
+  SG: "SG",
+  AE: "AE",
+  SA: "SA",
+  TR: "TR",
+  EG: "EG",
+  CN: "CN",
+} as const;
+
+export type ListAmazonCategoryProductsSort =
+  (typeof ListAmazonCategoryProductsSort)[keyof typeof ListAmazonCategoryProductsSort];
+
+export const ListAmazonCategoryProductsSort = {
+  relevance: "relevance",
+  best_sellers: "best_sellers",
+  reviews: "reviews",
+  newest: "newest",
+  lowest_price: "lowest_price",
+  highest_price: "highest_price",
+} as const;
+
+export type ListAmazonCategoryProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAmazonKeywordVolumesParams = {
+  /**
+   * The keywords, comma-separated (1-20, each up to 80 characters).
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAmazonKeywordVolumesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAmazonProductOffersParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAmazonProductOffersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetAmazonProductStockParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetAmazonProductStockHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAmazonSellerProductsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAmazonSellerProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetAppStoreAppParams = {
   /**
    * The store, by two-letter country code (US, GB, JP, CN…): price, ratings and reviews are that store's. Default: the country in url, else US.
@@ -8450,6 +10539,95 @@ export type LookupAppStoreAppReviewsHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type GetAutohomeArticleParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetAutohomeArticleHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchAutohomeArticlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListAutohomeUserPostsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListAutohomeUserPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetAutohomeVideoParams = {
+  /**
+   * Video source: Chejiahao creator account (default) or Autohome original account.
+   * @minLength 1
+   */
+  source?: GetAutohomeVideoSource;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetAutohomeVideoSource =
+  (typeof GetAutohomeVideoSource)[keyof typeof GetAutohomeVideoSource];
+
+export const GetAutohomeVideoSource = {
+  chejiahao: "chejiahao",
+  original: "original",
+} as const;
+
+export type GetAutohomeVideoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type ListBaiduTrendsParams = {
   view?: View;
   fields?: Fields;
@@ -8469,17 +10647,140 @@ export type ListBaiduTrendsHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListBilibiliBackupUserVideosParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
+export type GetBaiduSiteIndexParams = {
   view?: View;
   fields?: Fields;
 };
 
-export type ListBilibiliBackupUserVideosHeaders = {
+export type GetBaiduSiteIndexHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBaiduIndexKeywordHistoryParams = {
+  /**
+   * The day, as YYYY-MM-DD in China time; a past day.
+   * @minLength 1
+   */
+  date: string;
+  /**
+   * A province or city in Chinese, e.g. 广东 or 深圳; the whole country when left out.
+   * @minLength 1
+   */
+  region?: string;
+  /**
+   * Which searches: all (the default), PC or mobile.
+   * @minLength 1
+   */
+  device?: GetBaiduIndexKeywordHistoryDevice;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBaiduIndexKeywordHistoryDevice =
+  (typeof GetBaiduIndexKeywordHistoryDevice)[keyof typeof GetBaiduIndexKeywordHistoryDevice];
+
+export const GetBaiduIndexKeywordHistoryDevice = {
+  all: "all",
+  pc: "pc",
+  mobile: "mobile",
+} as const;
+
+export type GetBaiduIndexKeywordHistoryHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListBaiduTiebaTrendsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListBaiduTiebaTrendsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchBaijiahaoPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBaijiahaoUserParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBaijiahaoUserHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchBaijiahaoUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBaijiahaoVideoParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBaijiahaoVideoHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -8631,6 +10932,11 @@ export type GetBilibiliUserHeaders = {
 
 export type ListBilibiliUserVideosParams = {
   /**
+   * Newest first (the default), most viewed first, or most favorited first.
+   * @minLength 1
+   */
+  sort?: ListBilibiliUserVideosSort;
+  /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
    */
@@ -8638,6 +10944,15 @@ export type ListBilibiliUserVideosParams = {
   view?: View;
   fields?: Fields;
 };
+
+export type ListBilibiliUserVideosSort =
+  (typeof ListBilibiliUserVideosSort)[keyof typeof ListBilibiliUserVideosSort];
+
+export const ListBilibiliUserVideosSort = {
+  latest: "latest",
+  most_viewed: "most_viewed",
+  most_favorited: "most_favorited",
+} as const;
 
 export type ListBilibiliUserVideosHeaders = {
   /**
@@ -8758,6 +11073,268 @@ export type ListBilibiliTrendingVideosParams = {
 };
 
 export type ListBilibiliTrendingVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBilibiliVideoMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBilibiliVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupBilibiliVideoMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupBilibiliVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBilibiliVideoTranscriptParams = {
+  /**
+   * The subtitles' language code as Bilibili names it (zh, en, ai-zh); Chinese when left out.
+   * @minLength 1
+   */
+  lang?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBilibiliVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBilibiliHuahuoCreatorFollowersHistoryParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBilibiliHuahuoCreatorFollowersHistoryHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBilibiliHuahuoCreatorParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBilibiliHuahuoCreatorHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListBilibiliHuahuoCreatorRankingsParams = {
+  /**
+   * Which ranking: top creators (the default), best value, or rising stars.
+   * @minLength 1
+   */
+  board?: ListBilibiliHuahuoCreatorRankingsBoard;
+  /**
+   * A Huahuo ranking category in Chinese, e.g. 游戏 or 美妆; all categories when left out.
+   * @minLength 1
+   */
+  category?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListBilibiliHuahuoCreatorRankingsBoard =
+  (typeof ListBilibiliHuahuoCreatorRankingsBoard)[keyof typeof ListBilibiliHuahuoCreatorRankingsBoard];
+
+export const ListBilibiliHuahuoCreatorRankingsBoard = {
+  top: "top",
+  value: "value",
+  rising: "rising",
+} as const;
+
+export type ListBilibiliHuahuoCreatorRankingsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchBilibiliHuahuoCreatorsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListBilibiliHuahuoSimilarCreatorsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListBilibiliHuahuoSimilarCreatorsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListBilibiliVideoDanmakuParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListBilibiliVideoDanmakuHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchBilibiliUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetBilibiliVideoAsrParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetBilibiliVideoAsrHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupBilibiliVideoAsrParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupBilibiliVideoAsrHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -8995,17 +11572,17 @@ export type SearchBlueskyUsersHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListDouyinBackupUserVideosParams = {
+export type LookupBookingHotelParams = {
   /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * The property's Booking.com link, https://www.booking.com/hotel/<country>/<name>.html.
    * @minLength 1
    */
-  cursor?: string;
+  url: string;
   view?: View;
   fields?: Fields;
 };
 
-export type ListDouyinBackupUserVideosHeaders = {
+export type LookupBookingHotelHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -9019,9 +11596,9 @@ export type ListDouyinBackupUserVideosHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type LookupDouyinBackupUserVideosParams = {
+export type LookupBookingHotelReviewsParams = {
   /**
-   * The profile link the app copies (v.douyin.com/…), as it is: it is opened once to find the account.
+   * The property's Booking.com link.
    * @minLength 1
    */
   url: string;
@@ -9034,7 +11611,7 @@ export type LookupDouyinBackupUserVideosParams = {
   fields?: Fields;
 };
 
-export type LookupDouyinBackupUserVideosHeaders = {
+export type LookupBookingHotelReviewsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -9048,7 +11625,540 @@ export type LookupDouyinBackupUserVideosHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type SearchDouyinBackupVideosHeaders = {
+export type SearchBookingHotelsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListCapterraProductReviewsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListCapterraProductReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetCompanyIcpParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetCompanyIcpHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetCompanyRegistrationParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetCompanyRegistrationHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupDailymotionChannelParams = {
+  /**
+   * The channel's Dailymotion link, https://www.dailymotion.com/<channel>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupDailymotionChannelHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupDailymotionChannelVideosParams = {
+  /**
+   * The channel's Dailymotion link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupDailymotionChannelVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupDailymotionVideoCommentsParams = {
+  /**
+   * The video's Dailymotion link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupDailymotionVideoCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupDailymotionVideoParams = {
+  /**
+   * The video's Dailymotion link, https://www.dailymotion.com/video/<id>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupDailymotionVideoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDailymotionVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDongchediPostParams = {
+  /**
+   * Whether the post is an article (the default) or a video.
+   * @minLength 1
+   */
+  type?: GetDongchediPostType;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDongchediPostType = (typeof GetDongchediPostType)[keyof typeof GetDongchediPostType];
+
+export const GetDongchediPostType = {
+  article: "article",
+  video: "video",
+} as const;
+
+export type GetDongchediPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDongchediPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDongchediUserPostsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDongchediUserPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDongchediUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTrendingDoubanMoviesParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTrendingDoubanMoviesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDoubanReviewParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDoubanReviewHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDoubanTitleCommentsParams = {
+  /**
+   * Newest first (the default) or by the latest ratings.
+   * @minLength 1
+   */
+  sort?: ListDoubanTitleCommentsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDoubanTitleCommentsSort =
+  (typeof ListDoubanTitleCommentsSort)[keyof typeof ListDoubanTitleCommentsSort];
+
+export const ListDoubanTitleCommentsSort = {
+  time: "time",
+  new_score: "new_score",
+} as const;
+
+export type ListDoubanTitleCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDoubanTitleParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDoubanTitleHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDoubanTitleReviewsParams = {
+  /**
+   * Newest first (the default) or most popular.
+   * @minLength 1
+   */
+  sort?: ListDoubanTitleReviewsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDoubanTitleReviewsSort =
+  (typeof ListDoubanTitleReviewsSort)[keyof typeof ListDoubanTitleReviewsSort];
+
+export const ListDoubanTitleReviewsSort = {
+  time: "time",
+  hot: "hot",
+} as const;
+
+export type ListDoubanTitleReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTrendingDoubanTvParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTrendingDoubanTvHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDouyinShopProductParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinShopProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinShopProductReviewsParams = {
+  /**
+   * Newest first (the default) or Douyin Shop's own order.
+   * @minLength 1
+   */
+  sort?: ListDouyinShopProductReviewsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinShopProductReviewsSort =
+  (typeof ListDouyinShopProductReviewsSort)[keyof typeof ListDouyinShopProductReviewsSort];
+
+export const ListDouyinShopProductReviewsSort = {
+  latest: "latest",
+  default: "default",
+} as const;
+
+export type ListDouyinShopProductReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDouyinShopProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinShopShopProductsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinShopShopProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinShopProductSkusParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinShopProductSkusHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -9586,6 +12696,11 @@ export type LookupDouyinLiveUserHeaders = {
 
 export type ListDouyinTrendsParams = {
   /**
+   * Which board: hot search (the default), seeding (products and brands), entertainment, society, or challenge (hashtag challenges).
+   * @minLength 1
+   */
+  board?: ListDouyinTrendsBoard;
+  /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
    */
@@ -9593,6 +12708,17 @@ export type ListDouyinTrendsParams = {
   view?: View;
   fields?: Fields;
 };
+
+export type ListDouyinTrendsBoard =
+  (typeof ListDouyinTrendsBoard)[keyof typeof ListDouyinTrendsBoard];
+
+export const ListDouyinTrendsBoard = {
+  hot: "hot",
+  seeding: "seeding",
+  entertainment: "entertainment",
+  society: "society",
+  challenge: "challenge",
+} as const;
 
 export type ListDouyinTrendsHeaders = {
   /**
@@ -9716,7 +12842,7 @@ export type SearchDouyinUsersHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListDouyinUserVideosParams = {
+export type ListDouyinTrendingUsersParams = {
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -9725,6 +12851,56 @@ export type ListDouyinUserVideosParams = {
   view?: View;
   fields?: Fields;
 };
+
+export type ListDouyinTrendingUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinUserVideosParams = {
+  /**
+   * Result order: latest is newest first; most_liked is the most liked first.
+   * @minLength 1
+   */
+  sort?: ListDouyinUserVideosSort;
+  /**
+   * Which Douyin app to read the list from: lite (Douyin Lite, the default) or standard. Lite lists the newest videos completely; standard can lag behind or show only part of an account's videos.
+   * @minLength 1
+   */
+  app?: ListDouyinUserVideosApp;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinUserVideosSort =
+  (typeof ListDouyinUserVideosSort)[keyof typeof ListDouyinUserVideosSort];
+
+export const ListDouyinUserVideosSort = {
+  latest: "latest",
+  most_liked: "most_liked",
+} as const;
+
+export type ListDouyinUserVideosApp =
+  (typeof ListDouyinUserVideosApp)[keyof typeof ListDouyinUserVideosApp];
+
+export const ListDouyinUserVideosApp = {
+  standard: "standard",
+  lite: "lite",
+} as const;
 
 export type ListDouyinUserVideosHeaders = {
   /**
@@ -10158,6 +13334,16 @@ export type SearchDouyinXingtuCreatorsHeaders = {
 
 export type ListDouyinXingtuCreatorVideosParams = {
   /**
+   * Only videos posted on or after this date (YYYY-MM-DD).
+   * @minLength 1
+   */
+  since?: string;
+  /**
+   * Only videos posted on or before this date (YYYY-MM-DD).
+   * @minLength 1
+   */
+  until?: string;
+  /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
    */
@@ -10223,12 +13409,12 @@ export type LookupDouyinXingtuVideoHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type GetDouyinShopProductParams = {
+export type GetDouyinMusicParams = {
   view?: View;
   fields?: Fields;
 };
 
-export type GetDouyinShopProductHeaders = {
+export type GetDouyinMusicHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -10242,7 +13428,93 @@ export type GetDouyinShopProductHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListDouyinShopProductReviewsParams = {
+export type GetDouyinVideoMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupDouyinVideoMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupDouyinVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDouyinVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupDouyinVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupDouyinVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinTrendingHashtagsParams = {
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -10252,7 +13524,7 @@ export type ListDouyinShopProductReviewsParams = {
   fields?: Fields;
 };
 
-export type ListDouyinShopProductReviewsHeaders = {
+export type ListDouyinTrendingHashtagsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -10266,7 +13538,7 @@ export type ListDouyinShopProductReviewsHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type SearchDouyinShopProductsHeaders = {
+export type SearchDouyinHashtagsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -10280,7 +13552,12 @@ export type SearchDouyinShopProductsHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListDouyinShopShopProductsParams = {
+export type ListDouyinHotspotsParams = {
+  /**
+   * Which board: the overall hotspot board (the default), the fastest-rising hotspots, the hot challenges, or the most-searched words of the last 24 hours.
+   * @minLength 1
+   */
+  board?: ListDouyinHotspotsBoard;
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -10290,7 +13567,1162 @@ export type ListDouyinShopShopProductsParams = {
   fields?: Fields;
 };
 
-export type ListDouyinShopShopProductsHeaders = {
+export type ListDouyinHotspotsBoard =
+  (typeof ListDouyinHotspotsBoard)[keyof typeof ListDouyinHotspotsBoard];
+
+export const ListDouyinHotspotsBoard = {
+  total: "total",
+  rising: "rising",
+  challenges: "challenges",
+  searches: "searches",
+} as const;
+
+export type ListDouyinHotspotsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDouyinImagePostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDouyinLiveRoomsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDouyinMixParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinMixHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinMixVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinMixVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinTrendingMusicParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinTrendingMusicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchDouyinMusicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinMusicVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinMusicVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDouyinNoteTextParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinNoteTextHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDouyinSeriesParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinSeriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListDouyinSeriesVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListDouyinSeriesVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetDouyinVideoScreenTextParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetDouyinVideoScreenTextHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupEbayProductParams = {
+  /**
+   * eBay listing URL (any eBay site) or 9-15 digit numeric item ID.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupEbayProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchEbayProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type QueryEbayProductSoldHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListEbayShopProductsParams = {
+  /**
+   * The eBay site: ebay.com (the default), ebay.co.uk, ebay.de and others. Prices come in that site's currency.
+   * @minLength 1
+   */
+  domain?: ListEbayShopProductsDomain;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListEbayShopProductsDomain =
+  (typeof ListEbayShopProductsDomain)[keyof typeof ListEbayShopProductsDomain];
+
+export const ListEbayShopProductsDomain = {
+  ebaycom: "ebay.com",
+  ebaycouk: "ebay.co.uk",
+  ebayde: "ebay.de",
+  ebayfr: "ebay.fr",
+  ebayit: "ebay.it",
+  ebayes: "ebay.es",
+  ebaycomau: "ebay.com.au",
+  ebayca: "ebay.ca",
+} as const;
+
+export type ListEbayShopProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupEtsyProductParams = {
+  /**
+   * The listing's Etsy link.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupEtsyProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchEtsyProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetEtsyShopParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetEtsyShopHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListEtsyShopReviewsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListEtsyShopReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListFacebookPostCommentRepliesParams = {
+  /**
+   * ext.expansion_token of the comment.
+   * @minLength 1
+   */
+  expansion_token: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListFacebookPostCommentRepliesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupFacebookPageParams = {
+  /**
+   * The page path: the part after facebook.com/ (no scheme or host).
+   * @minLength 1
+   */
+  username: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupFacebookPageHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupFacebookPostParams = {
+  /**
+   * The post or reel link (facebook.com/…/posts/…, /reel/…, /watch/?v=… or fb.watch).
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupFacebookPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListFacebookGroupPostsParams = {
+  /**
+   * Newest first (the default) or top posts.
+   * @minLength 1
+   */
+  sort?: ListFacebookGroupPostsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListFacebookGroupPostsSort =
+  (typeof ListFacebookGroupPostsSort)[keyof typeof ListFacebookGroupPostsSort];
+
+export const ListFacebookGroupPostsSort = {
+  latest: "latest",
+  top: "top",
+} as const;
+
+export type ListFacebookGroupPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupFacebookGroupPostsParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Newest first (the default) or top posts.
+   * @minLength 1
+   */
+  sort?: LookupFacebookGroupPostsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupFacebookGroupPostsSort =
+  (typeof LookupFacebookGroupPostsSort)[keyof typeof LookupFacebookGroupPostsSort];
+
+export const LookupFacebookGroupPostsSort = {
+  latest: "latest",
+  top: "top",
+} as const;
+
+export type LookupFacebookGroupPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListFacebookPagePostsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListFacebookPagePostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupFacebookPageReelsParams = {
+  /**
+   * The page path: the part after facebook.com/ (no scheme or host).
+   * @minLength 1
+   */
+  username: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupFacebookPageReelsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListFacebookPostCommentsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListFacebookPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchFacebookPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetFacebookVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetFacebookVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupFacebookVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupFacebookVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupG2ProductParams = {
+  /**
+   * The product's G2 link, https://www.g2.com/products/<slug>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupG2ProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupG2ProductReviewsParams = {
+  /**
+   * The product's G2 link, https://www.g2.com/products/<slug>.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupG2ProductReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchG2ProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGithubIssueCommentsParams = {
+  /**
+   * The issue or pull request link, …/issues/<n> or …/pull/<n>.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGithubIssueCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGithubIssuesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGithubRepoParams = {
+  /**
+   * The repository's GitHub link, https://github.com/<owner>/<repo>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGithubRepoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGithubRepoIssuesParams = {
+  /**
+   * The repository's GitHub link, https://github.com/<owner>/<repo>.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Open ones (the default), closed ones, or both.
+   * @minLength 1
+   */
+  state?: LookupGithubRepoIssuesState;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGithubRepoIssuesState =
+  (typeof LookupGithubRepoIssuesState)[keyof typeof LookupGithubRepoIssuesState];
+
+export const LookupGithubRepoIssuesState = {
+  open: "open",
+  closed: "closed",
+  all: "all",
+} as const;
+
+export type LookupGithubRepoIssuesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTrendingGithubReposParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTrendingGithubReposHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListGithubUserReposParams = {
+  /**
+   * Recently updated first (the default), newest, recently pushed, or by name.
+   * @minLength 1
+   */
+  sort?: ListGithubUserReposSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListGithubUserReposSort =
+  (typeof ListGithubUserReposSort)[keyof typeof ListGithubUserReposSort];
+
+export const ListGithubUserReposSort = {
+  updated: "updated",
+  created: "created",
+  pushed: "pushed",
+  full_name: "full_name",
+} as const;
+
+export type ListGithubUserReposHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGlassdoorCompanyParams = {
+  /**
+   * The company's Glassdoor link (its overview, reviews or salaries page).
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGlassdoorCompanyHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGlassdoorCompanyJobsParams = {
+  /**
+   * The company's Glassdoor link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGlassdoorCompanyJobsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGlassdoorCompanyReviewsParams = {
+  /**
+   * The company's Glassdoor link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGlassdoorCompanyReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGlassdoorCompanySalariesParams = {
+  /**
+   * The company's Glassdoor link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGlassdoorCompanySalariesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGlassdoorCompaniesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetGooglePlayAppParams = {
+  /**
+   * The Google Play store, by country: us (the default), gb, de, jp and others. Prices and ratings follow it.
+   * @minLength 1
+   */
+  country?: GetGooglePlayAppCountry;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetGooglePlayAppCountry =
+  (typeof GetGooglePlayAppCountry)[keyof typeof GetGooglePlayAppCountry];
+
+export const GetGooglePlayAppCountry = {
+  us: "us",
+  gb: "gb",
+  de: "de",
+  fr: "fr",
+  jp: "jp",
+  kr: "kr",
+  in: "in",
+  br: "br",
+  id: "id",
+  mx: "mx",
+  ca: "ca",
+  au: "au",
+} as const;
+
+export type GetGooglePlayAppHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListGooglePlayAppReviewsParams = {
+  /**
+   * The reviews' language: en (the default), zh, ja and others. Google Play picks reviews by language, not by country.
+   * @minLength 1
+   */
+  language?: ListGooglePlayAppReviewsLanguage;
+  /**
+   * Newest first (the default) or highest rated first.
+   * @minLength 1
+   */
+  sort?: ListGooglePlayAppReviewsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListGooglePlayAppReviewsLanguage =
+  (typeof ListGooglePlayAppReviewsLanguage)[keyof typeof ListGooglePlayAppReviewsLanguage];
+
+export const ListGooglePlayAppReviewsLanguage = {
+  en: "en",
+  zh: "zh",
+  ja: "ja",
+  ko: "ko",
+  de: "de",
+  fr: "fr",
+  es: "es",
+  pt: "pt",
+  id: "id",
+  ru: "ru",
+  ar: "ar",
+} as const;
+
+export type ListGooglePlayAppReviewsSort =
+  (typeof ListGooglePlayAppReviewsSort)[keyof typeof ListGooglePlayAppReviewsSort];
+
+export const ListGooglePlayAppReviewsSort = {
+  newest: "newest",
+  top_rated: "top_rated",
+} as const;
+
+export type ListGooglePlayAppReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGooglePlayAppsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -10398,6 +14830,1133 @@ export type LookupGoogleAdvertiserAdsHeaders = {
 };
 
 export type SearchGoogleAdvertisersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetGoogleAdParams = {
+  /**
+   * The advertiser ID (AR…) the creative belongs to.
+   * @minLength 1
+   */
+  advertiser: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetGoogleAdHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGoogleAdParams = {
+  /**
+   * The ad's link in the Transparency Center (…/advertiser/AR…/creative/CR…).
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGoogleAdHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleImagesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleJobsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupGoogleMapsPlaceParams = {
+  /**
+   * The place on Google Maps: the url of a google.maps.places.search result (it carries the place ID), or a maps link with query_place_id.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupGoogleMapsPlaceHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListGoogleMapsPlaceReviewsParams = {
+  /**
+   * The place on Google Maps: the url of a google.maps.places.search result (it carries the place ID), or a maps link with query_place_id.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Newest first (the default) or most relevant.
+   * @minLength 1
+   */
+  sort?: ListGoogleMapsPlaceReviewsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListGoogleMapsPlaceReviewsSort =
+  (typeof ListGoogleMapsPlaceReviewsSort)[keyof typeof ListGoogleMapsPlaceReviewsSort];
+
+export const ListGoogleMapsPlaceReviewsSort = {
+  newest: "newest",
+  relevance: "relevance",
+} as const;
+
+export type ListGoogleMapsPlaceReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleMapsPlacesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleNewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGooglePatentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleScholarHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleWebHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleShoppingHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListGoogleSuggestionsParams = {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  /**
+   * Country to search from, as a two-letter code (us, gb, de, jp…); results are localised to it. Google's default when left out.
+   * @minLength 1
+   */
+  country?: string;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListGoogleSuggestionsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListGoogleTrendingSearchesParams = {
+  /**
+   * Where, as a two-letter country code (US, GB, JP…), or a region code such as US-CA.
+   * @minLength 1
+   */
+  country: string;
+  /**
+   * Over the past 4, 24 (the default), 48 hours, or 168 (7 days).
+   * @minLength 1
+   */
+  hours?: ListGoogleTrendingSearchesHours;
+  /**
+   * Interface language, as a two-letter code (en, fr, zh-cn…).
+   * @minLength 1
+   */
+  language?: string;
+  /**
+   * How many, from the top (1 to 1,000; 100 by default).
+   */
+  limit?: number;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListGoogleTrendingSearchesHours =
+  (typeof ListGoogleTrendingSearchesHours)[keyof typeof ListGoogleTrendingSearchesHours];
+
+export const ListGoogleTrendingSearchesHours = {
+  NUMBER_4: "4",
+  NUMBER_24: "24",
+  NUMBER_48: "48",
+  NUMBER_168: "168",
+} as const;
+
+export type ListGoogleTrendingSearchesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchGoogleVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListImdbChartTitlesParams = {
+  /**
+   * Top 250 films (the default) or TV series.
+   * @minLength 1
+   */
+  chart?: ListImdbChartTitlesChart;
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: ListImdbChartTitlesLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListImdbChartTitlesChart =
+  (typeof ListImdbChartTitlesChart)[keyof typeof ListImdbChartTitlesChart];
+
+export const ListImdbChartTitlesChart = {
+  movies: "movies",
+  tv: "tv",
+} as const;
+
+export type ListImdbChartTitlesLang =
+  (typeof ListImdbChartTitlesLang)[keyof typeof ListImdbChartTitlesLang];
+
+export const ListImdbChartTitlesLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type ListImdbChartTitlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListImdbNewsParams = {
+  /**
+   * IMDb news section.
+   * @minLength 1
+   */
+  category?: ListImdbNewsCategory;
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: ListImdbNewsLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListImdbNewsCategory = (typeof ListImdbNewsCategory)[keyof typeof ListImdbNewsCategory];
+
+export const ListImdbNewsCategory = {
+  top: "top",
+  movie: "movie",
+  tv: "tv",
+  celebrity: "celebrity",
+} as const;
+
+export type ListImdbNewsLang = (typeof ListImdbNewsLang)[keyof typeof ListImdbNewsLang];
+
+export const ListImdbNewsLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type ListImdbNewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListImdbStreamingTitlesParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: ListImdbStreamingTitlesLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListImdbStreamingTitlesLang =
+  (typeof ListImdbStreamingTitlesLang)[keyof typeof ListImdbStreamingTitlesLang];
+
+export const ListImdbStreamingTitlesLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type ListImdbStreamingTitlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleAwardsParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleAwardsLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleAwardsLang =
+  (typeof GetImdbTitleAwardsLang)[keyof typeof GetImdbTitleAwardsLang];
+
+export const GetImdbTitleAwardsLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleAwardsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleBaseParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleBaseLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleBaseLang = (typeof GetImdbTitleBaseLang)[keyof typeof GetImdbTitleBaseLang];
+
+export const GetImdbTitleBaseLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleBaseHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleBoxOfficeParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleBoxOfficeLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleBoxOfficeLang =
+  (typeof GetImdbTitleBoxOfficeLang)[keyof typeof GetImdbTitleBoxOfficeLang];
+
+export const GetImdbTitleBoxOfficeLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleBoxOfficeHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleContributionQuestionsParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleContributionQuestionsLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleContributionQuestionsLang =
+  (typeof GetImdbTitleContributionQuestionsLang)[keyof typeof GetImdbTitleContributionQuestionsLang];
+
+export const GetImdbTitleContributionQuestionsLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleContributionQuestionsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleCountriesParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleCountriesLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleCountriesLang =
+  (typeof GetImdbTitleCountriesLang)[keyof typeof GetImdbTitleCountriesLang];
+
+export const GetImdbTitleCountriesLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleCountriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleCreditsParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleCreditsLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleCreditsLang =
+  (typeof GetImdbTitleCreditsLang)[keyof typeof GetImdbTitleCreditsLang];
+
+export const GetImdbTitleCreditsLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleCreditsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleCriticsParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleCriticsLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleCriticsLang =
+  (typeof GetImdbTitleCriticsLang)[keyof typeof GetImdbTitleCriticsLang];
+
+export const GetImdbTitleCriticsLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleCriticsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleExtendedParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleExtendedLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleExtendedLang =
+  (typeof GetImdbTitleExtendedLang)[keyof typeof GetImdbTitleExtendedLang];
+
+export const GetImdbTitleExtendedLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleExtendedHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleLang = (typeof GetImdbTitleLang)[keyof typeof GetImdbTitleLang];
+
+export const GetImdbTitleLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleOverviewParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleOverviewLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleOverviewLang =
+  (typeof GetImdbTitleOverviewLang)[keyof typeof GetImdbTitleOverviewLang];
+
+export const GetImdbTitleOverviewLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleOverviewHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitlePlotParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitlePlotLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitlePlotLang = (typeof GetImdbTitlePlotLang)[keyof typeof GetImdbTitlePlotLang];
+
+export const GetImdbTitlePlotLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitlePlotHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleReleaseParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleReleaseLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleReleaseLang =
+  (typeof GetImdbTitleReleaseLang)[keyof typeof GetImdbTitleReleaseLang];
+
+export const GetImdbTitleReleaseLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleReleaseHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListImdbTitleSimilarParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: ListImdbTitleSimilarLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListImdbTitleSimilarLang =
+  (typeof ListImdbTitleSimilarLang)[keyof typeof ListImdbTitleSimilarLang];
+
+export const ListImdbTitleSimilarLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type ListImdbTitleSimilarHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleTriviaParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleTriviaLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleTriviaLang =
+  (typeof GetImdbTitleTriviaLang)[keyof typeof GetImdbTitleTriviaLang];
+
+export const GetImdbTitleTriviaLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleTriviaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetImdbTitleUserReviewsParams = {
+  /**
+   * Response language and locale.
+   * @minLength 1
+   */
+  lang?: GetImdbTitleUserReviewsLang;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetImdbTitleUserReviewsLang =
+  (typeof GetImdbTitleUserReviewsLang)[keyof typeof GetImdbTitleUserReviewsLang];
+
+export const GetImdbTitleUserReviewsLang = {
+  en_US: "en_US",
+  fr_CA: "fr_CA",
+  fr_FR: "fr_FR",
+  de_DE: "de_DE",
+  hi_IN: "hi_IN",
+  it_IT: "it_IT",
+  pt_BR: "pt_BR",
+  es_ES: "es_ES",
+  es_US: "es_US",
+  es_MX: "es_MX",
+} as const;
+
+export type GetImdbTitleUserReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListIndeedCompanyReviewsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListIndeedCompanyReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListIndeedCompanySalariesParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListIndeedCompanySalariesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchIndeedJobsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -10668,6 +16227,304 @@ export type SearchInstagramUsersHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type GetInstagramLocationParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetInstagramLocationHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetInstagramPostMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetInstagramPostMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupInstagramPostMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupInstagramPostMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchInstagramHashtagsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListInstagramLocationPostsParams = {
+  /**
+   * Newest first (the default) or top posts.
+   * @minLength 1
+   */
+  sort?: ListInstagramLocationPostsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListInstagramLocationPostsSort =
+  (typeof ListInstagramLocationPostsSort)[keyof typeof ListInstagramLocationPostsSort];
+
+export const ListInstagramLocationPostsSort = {
+  recent: "recent",
+  top: "top",
+} as const;
+
+export type ListInstagramLocationPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListInstagramUserStoriesParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListInstagramUserStoriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListInstagramUserTaggedPostsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListInstagramUserTaggedPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListInstagramRelatedUsersParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListInstagramRelatedUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchInstagramReelsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchIqiyiVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetJdProductDescriptionParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetJdProductDescriptionHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetJdProductParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetJdProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetJdProductPriceParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetJdProductPriceHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchJdProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListJdShopProductsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListJdShopProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type ListKuaishouCommentRepliesParams = {
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
@@ -10774,6 +16631,11 @@ export type GetKuaishouLiveUserHeaders = {
 
 export type ListKuaishouTrendsParams = {
   /**
+   * Which board: hot (the default), entertainment, society, useful (how-tos and tips), challenge (hashtags) or search (most searched).
+   * @minLength 1
+   */
+  board?: ListKuaishouTrendsBoard;
+  /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
    */
@@ -10781,6 +16643,18 @@ export type ListKuaishouTrendsParams = {
   view?: View;
   fields?: Fields;
 };
+
+export type ListKuaishouTrendsBoard =
+  (typeof ListKuaishouTrendsBoard)[keyof typeof ListKuaishouTrendsBoard];
+
+export const ListKuaishouTrendsBoard = {
+  hot: "hot",
+  entertainment: "entertainment",
+  society: "society",
+  useful: "useful",
+  challenge: "challenge",
+  search: "search",
+} as const;
 
 export type ListKuaishouTrendsHeaders = {
   /**
@@ -10963,6 +16837,787 @@ export type LookupKuaishouVideoHeaders = {
 };
 
 export type SearchKuaishouVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListKuaishouTrendingBrandsParams = {
+  /**
+   * The industry: beauty (the default), apparel, auto, gaming, health, electronics, phones, appliances, baby or food_drink.
+   * @minLength 1
+   */
+  category?: ListKuaishouTrendingBrandsCategory;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListKuaishouTrendingBrandsCategory =
+  (typeof ListKuaishouTrendingBrandsCategory)[keyof typeof ListKuaishouTrendingBrandsCategory];
+
+export const ListKuaishouTrendingBrandsCategory = {
+  beauty: "beauty",
+  apparel: "apparel",
+  auto: "auto",
+  gaming: "gaming",
+  health: "health",
+  electronics: "electronics",
+  phones: "phones",
+  appliances: "appliances",
+  baby: "baby",
+  food_drink: "food_drink",
+} as const;
+
+export type ListKuaishouTrendingBrandsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetKuaishouVideoMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetKuaishouVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupKuaishouVideoMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupKuaishouVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetKuaishouVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetKuaishouVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupKuaishouVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupKuaishouVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListKuaishouHotspotsParams = {
+  /**
+   * Which board: entertainment (the default), society, useful (how-to and knowledge) or challenges.
+   * @minLength 1
+   */
+  board?: ListKuaishouHotspotsBoard;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListKuaishouHotspotsBoard =
+  (typeof ListKuaishouHotspotsBoard)[keyof typeof ListKuaishouHotspotsBoard];
+
+export const ListKuaishouHotspotsBoard = {
+  entertainment: "entertainment",
+  society: "society",
+  useful: "useful",
+  challenges: "challenges",
+} as const;
+
+export type ListKuaishouHotspotsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListKuaishouTrendingMusicParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListKuaishouTrendingMusicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListLemon8PostCommentsParams = {
+  /**
+   * The post's author ID (ext.author_id in search or detail). Optional.
+   * @minLength 1
+   */
+  author_id?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListLemon8PostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLemon8PostParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLemon8PostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupLemon8PostParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupLemon8PostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchLemon8PostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLemon8TopicParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLemon8TopicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListLemon8TrendsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListLemon8TrendsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListLinkedinCompanyJobsParams = {
+  /**
+   * Only jobs matching these words.
+   * @minLength 1
+   */
+  query?: string;
+  /**
+   * Where, as you would type it on LinkedIn (city, region or country).
+   * @minLength 1
+   */
+  location?: string;
+  /**
+   * Only postings from this recent period.
+   * @minLength 1
+   */
+  posted_within?: ListLinkedinCompanyJobsPostedWithin;
+  /**
+   * Most relevant (the default) or newest first.
+   * @minLength 1
+   */
+  sort?: ListLinkedinCompanyJobsSort;
+  /**
+   * Only remote jobs.
+   */
+  remote_only?: boolean;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListLinkedinCompanyJobsPostedWithin =
+  (typeof ListLinkedinCompanyJobsPostedWithin)[keyof typeof ListLinkedinCompanyJobsPostedWithin];
+
+export const ListLinkedinCompanyJobsPostedWithin = {
+  all: "all",
+  today: "today",
+  "3days": "3days",
+  week: "week",
+  month: "month",
+} as const;
+
+export type ListLinkedinCompanyJobsSort =
+  (typeof ListLinkedinCompanyJobsSort)[keyof typeof ListLinkedinCompanyJobsSort];
+
+export const ListLinkedinCompanyJobsSort = {
+  relevance: "relevance",
+  date: "date",
+} as const;
+
+export type ListLinkedinCompanyJobsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLinkedinAdParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLinkedinAdHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupLinkedinAdParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupLinkedinAdHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLinkedinCompanyParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLinkedinCompanyHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLinkedinPostParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLinkedinPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupLinkedinPostParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupLinkedinPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLinkedinPostTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLinkedinPostTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupLinkedinPostTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupLinkedinPostTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetLinkedinJobParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetLinkedinJobHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListLinkedinCompanyPostsParams = {
+  /**
+   * Newest first (the default) or top posts.
+   * @minLength 1
+   */
+  sort?: ListLinkedinCompanyPostsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListLinkedinCompanyPostsSort =
+  (typeof ListLinkedinCompanyPostsSort)[keyof typeof ListLinkedinCompanyPostsSort];
+
+export const ListLinkedinCompanyPostsSort = {
+  recent: "recent",
+  top: "top",
+} as const;
+
+export type ListLinkedinCompanyPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListLinkedinPostCommentsParams = {
+  /**
+   * Most relevant (the default) or newest first.
+   * @minLength 1
+   */
+  sort?: ListLinkedinPostCommentsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListLinkedinPostCommentsSort =
+  (typeof ListLinkedinPostCommentsSort)[keyof typeof ListLinkedinPostCommentsSort];
+
+export const ListLinkedinPostCommentsSort = {
+  relevant: "relevant",
+  recent: "recent",
+} as const;
+
+export type ListLinkedinPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupLinkedinPostCommentsParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Most relevant (the default) or newest first.
+   * @minLength 1
+   */
+  sort?: LookupLinkedinPostCommentsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupLinkedinPostCommentsSort =
+  (typeof LookupLinkedinPostCommentsSort)[keyof typeof LookupLinkedinPostCommentsSort];
+
+export const LookupLinkedinPostCommentsSort = {
+  relevant: "relevant",
+  recent: "recent",
+} as const;
+
+export type LookupLinkedinPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListLinkedinUserPostsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListLinkedinUserPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchLinkedinAdsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchLinkedinJobsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchLinkedinPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListMediumPublicationPostsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListMediumPublicationPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListMediumTagPostsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListMediumTagPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListMediumUserPostsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListMediumUserPostsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -11165,6 +17820,532 @@ export const LookupMetaAdvertiserAdsSort = {
 } as const;
 
 export type LookupMetaAdvertiserAdsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetMetaAdTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetMetaAdTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupMetaAdTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupMetaAdTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchMetaAdvertisersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupNaverPostCommentsParams = {
+  /**
+   * The post's link, https://blog.naver.com/<blog>/<post number>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupNaverPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupNaverPostParams = {
+  /**
+   * The post's link, https://blog.naver.com/<blog>/<post number>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupNaverPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchNaverPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListNeteaseMusicChartsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListNeteaseMusicChartsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListNewsArticlesParams = {
+  /**
+   * The category; top stories by default.
+   * @minLength 1
+   */
+  category?: ListNewsArticlesCategory;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListNewsArticlesCategory =
+  (typeof ListNewsArticlesCategory)[keyof typeof ListNewsArticlesCategory];
+
+export const ListNewsArticlesCategory = {
+  top: "top",
+  domestic: "domestic",
+  world: "world",
+  society: "society",
+  entertainment: "entertainment",
+  sports: "sports",
+  military: "military",
+  tech: "tech",
+  finance: "finance",
+  games: "games",
+  auto: "auto",
+  health: "health",
+  ai: "ai",
+  internet: "internet",
+  travel: "travel",
+} as const;
+
+export type ListNewsArticlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchNewsArticlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListNewsLocalArticlesParams = {
+  /**
+   * Only news matching this keyword.
+   * @minLength 1
+   */
+  query?: string;
+  /**
+   * 1-based page number. Mutually exclusive with cursor; pass either page or cursor, not both.
+   * @minLength 1
+   * @pattern ^[1-9][0-9]*$
+   */
+  page?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListNewsLocalArticlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupPinterestBoardPinsParams = {
+  /**
+   * The board link: pinterest.com/<account>/<board>/.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupPinterestBoardPinsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetPinterestPinParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetPinterestPinHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupPinterestPinParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupPinterestPinHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchPinterestPinsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListPipixiaPostCommentsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListPipixiaPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetPipixiaPostParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetPipixiaPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchPipixiaPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTrendingPipixiaPostsParams = {
+  /**
+   * The god-comment board (the default) or the video board.
+   * @minLength 1
+   */
+  board?: ListTrendingPipixiaPostsBoard;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTrendingPipixiaPostsBoard =
+  (typeof ListTrendingPipixiaPostsBoard)[keyof typeof ListTrendingPipixiaPostsBoard];
+
+export const ListTrendingPipixiaPostsBoard = {
+  comments: "comments",
+  videos: "videos",
+} as const;
+
+export type ListTrendingPipixiaPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupProducthuntProductParams = {
+  /**
+   * The product's Product Hunt link, https://www.producthunt.com/products/<slug>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupProducthuntProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupProducthuntProductReviewsParams = {
+  /**
+   * The product's Product Hunt link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupProducthuntProductReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTrendingProducthuntProductsParams = {
+  /**
+   * The launches of the last day (the default), week or month.
+   * @minLength 1
+   */
+  days?: ListTrendingProducthuntProductsDays;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTrendingProducthuntProductsDays =
+  (typeof ListTrendingProducthuntProductsDays)[keyof typeof ListTrendingProducthuntProductsDays];
+
+export const ListTrendingProducthuntProductsDays = {
+  NUMBER_1: "1",
+  NUMBER_7: "7",
+  NUMBER_30: "30",
+} as const;
+
+export type ListTrendingProducthuntProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchQuoraAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchQuoraQuestionsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -11547,6 +18728,547 @@ export type ListRedditUserSubredditsHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type ListRedditUserCommentsParams = {
+  /**
+   * Newest (the default) or top first.
+   * @minLength 1
+   */
+  sort?: ListRedditUserCommentsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListRedditUserCommentsSort =
+  (typeof ListRedditUserCommentsSort)[keyof typeof ListRedditUserCommentsSort];
+
+export const ListRedditUserCommentsSort = {
+  latest: "latest",
+  top: "top",
+} as const;
+
+export type ListRedditUserCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchRedditSubredditPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupShopeeProductParams = {
+  /**
+   * The Shopee product link, with the shop ID and item ID in it (i.<shop>.<item> or /product/<shop>/<item>).
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupShopeeProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupShopeeProductReviewsParams = {
+  /**
+   * The Shopee product link, with the shop ID and item ID in it (i.<shop>.<item> or /product/<shop>/<item>).
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Every star rating (the default) or only one, 1 to 5.
+   * @minLength 1
+   */
+  rating?: LookupShopeeProductReviewsRating;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupShopeeProductReviewsRating =
+  (typeof LookupShopeeProductReviewsRating)[keyof typeof LookupShopeeProductReviewsRating];
+
+export const LookupShopeeProductReviewsRating = {
+  all: "all",
+  NUMBER_1: "1",
+  NUMBER_2: "2",
+  NUMBER_3: "3",
+  NUMBER_4: "4",
+  NUMBER_5: "5",
+} as const;
+
+export type LookupShopeeProductReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchShopeeProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetShopeeShopParams = {
+  /**
+   * The Shopee market: id (Indonesia, the default), tw, th, my, sg, ph, vn, br, mx, co or cl. Prices come in that market's currency.
+   * @minLength 1
+   */
+  country?: GetShopeeShopCountry;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetShopeeShopCountry = (typeof GetShopeeShopCountry)[keyof typeof GetShopeeShopCountry];
+
+export const GetShopeeShopCountry = {
+  id: "id",
+  tw: "tw",
+  th: "th",
+  my: "my",
+  sg: "sg",
+  ph: "ph",
+  vn: "vn",
+  br: "br",
+  mx: "mx",
+  co: "co",
+  cl: "cl",
+} as const;
+
+export type GetShopeeShopHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListShopeeShopProductsParams = {
+  /**
+   * The Shopee market: id (Indonesia, the default), tw, th, my, sg, ph, vn, br, mx, co or cl. Prices come in that market's currency.
+   * @minLength 1
+   */
+  country?: ListShopeeShopProductsCountry;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListShopeeShopProductsCountry =
+  (typeof ListShopeeShopProductsCountry)[keyof typeof ListShopeeShopProductsCountry];
+
+export const ListShopeeShopProductsCountry = {
+  id: "id",
+  tw: "tw",
+  th: "th",
+  my: "my",
+  sg: "sg",
+  ph: "ph",
+  vn: "vn",
+  br: "br",
+  mx: "mx",
+  co: "co",
+  cl: "cl",
+} as const;
+
+export type ListShopeeShopProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListShopeeTrendsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListShopeeTrendsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetSimilarwebSiteAudienceParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetSimilarwebSiteAudienceHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListSimilarwebSiteCompetitorsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListSimilarwebSiteCompetitorsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetSimilarwebSiteParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetSimilarwebSiteHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSoundcloudTrackParams = {
+  /**
+   * The track's SoundCloud link, https://soundcloud.com/<artist>/<track>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSoundcloudTrackHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchSoundcloudTracksHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSoundcloudUserParams = {
+  /**
+   * The artist's SoundCloud link, https://soundcloud.com/<artist>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSoundcloudUserHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSpotifyArtistParams = {
+  /**
+   * The artist's Spotify link, https://open.spotify.com/artist/<id>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSpotifyArtistHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSpotifyTrackParams = {
+  /**
+   * The song's Spotify link, https://open.spotify.com/track/<id>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSpotifyTrackHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchSpotifyTracksHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSubstackPostCommentsParams = {
+  /**
+   * The post's link, …/p/<slug>.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSubstackPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSubstackPostParams = {
+  /**
+   * The post's link, …/p/<slug>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSubstackPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSubstackPublicationParams = {
+  /**
+   * The newsletter's link, https://<name>.substack.com.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSubstackPublicationHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupSubstackPublicationPostsParams = {
+  /**
+   * The newsletter's link, its substack.com address or its own domain.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupSubstackPublicationPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchSubstackPublicationsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetTaobaoProductParams = {
   view?: View;
   fields?: Fields;
@@ -11662,6 +19384,92 @@ export type ListTaobaoShopProductsHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type GetTaobaoProductDetailImagesParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTaobaoProductDetailImagesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTaobaoProductQuestionsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTaobaoProductQuestionsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTaobaoProductSalesParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTaobaoProductSalesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTaobaoShopParams = {
+  /**
+   * The seller ID (also called user ID): shop.id in a product's details or in search results.
+   * @minLength 1
+   */
+  seller_id: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTaobaoShopHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetTelegramChannelParams = {
   view?: View;
   fields?: Fields;
@@ -11735,6 +19543,295 @@ export type LookupTelegramMessageParams = {
 };
 
 export type LookupTelegramMessageHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchTelegramChannelMessagesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupTemuProductParams = {
+  /**
+   * The product's Temu link (with goods_id).
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupTemuProductHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchTemuProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetThreadsPostParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetThreadsPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupThreadsPostParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupThreadsPostHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupThreadsUserParams = {
+  /**
+   * The handle, with or without @.
+   * @minLength 1
+   */
+  username: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupThreadsUserHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListThreadsUserPostsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListThreadsUserPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupThreadsUserPostsParams = {
+  /**
+   * Threads handle (with or without @). Use list-threads-user-posts to query by numeric user ID.
+   * @minLength 1
+   */
+  username: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupThreadsUserPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListThreadsPostCommentsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListThreadsPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupThreadsPostCommentsParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupThreadsPostCommentsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchThreadsPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchThreadsUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListThreadsTopicPostsParams = {
+  /**
+   * Top posts (the default) or newest.
+   * @minLength 1
+   */
+  sort?: ListThreadsTopicPostsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListThreadsTopicPostsSort =
+  (typeof ListThreadsTopicPostsSort)[keyof typeof ListThreadsTopicPostsSort];
+
+export const ListThreadsTopicPostsSort = {
+  top: "top",
+  recent: "recent",
+} as const;
+
+export type ListThreadsTopicPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListThreadsTrendsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListThreadsTrendsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -12006,6 +20103,49 @@ export type SearchTiktokShopProductsHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type ListTiktokShopTrendingProductsParams = {
+  /**
+   * The TikTok Shop country, Malaysia by default. The US, UK and Brazil boards are not offered.
+   * @minLength 1
+   */
+  country?: ListTiktokShopTrendingProductsCountry;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokShopTrendingProductsCountry =
+  (typeof ListTiktokShopTrendingProductsCountry)[keyof typeof ListTiktokShopTrendingProductsCountry];
+
+export const ListTiktokShopTrendingProductsCountry = {
+  MY: "MY",
+  ID: "ID",
+  JP: "JP",
+  MX: "MX",
+  PH: "PH",
+  SG: "SG",
+  TH: "TH",
+  VN: "VN",
+} as const;
+
+export type ListTiktokShopTrendingProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type ListTiktokShopSellerProductsParams = {
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
@@ -12234,6 +20374,30 @@ export type SearchTiktokVideosHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type ListTiktokTrendingVideosParams = {
+  /**
+   * Whose feed, as an ISO country code; US by default.
+   * @minLength 1
+   */
+  country?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokTrendingVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetTiktokVideoTranscriptParams = {
   /**
    * The captions' language as a two-letter code (en, es, ja); the video's own captions when left out.
@@ -12274,6 +20438,558 @@ export type LookupTiktokVideoTranscriptParams = {
 };
 
 export type LookupTiktokVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTiktokAdParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTiktokAdHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupTiktokAdParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupTiktokAdHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTiktokMusicParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTiktokMusicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTiktokVideoMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTiktokVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupTiktokVideoMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupTiktokVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchTiktokHashtagsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokMusicVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokMusicVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchTiktokMusicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokShopCategoriesParams = {
+  /**
+   * The TikTok Shop country, the US by default.
+   * @minLength 1
+   */
+  country?: ListTiktokShopCategoriesCountry;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokShopCategoriesCountry =
+  (typeof ListTiktokShopCategoriesCountry)[keyof typeof ListTiktokShopCategoriesCountry];
+
+export const ListTiktokShopCategoriesCountry = {
+  US: "US",
+  SG: "SG",
+  MY: "MY",
+  PH: "PH",
+  TH: "TH",
+  VN: "VN",
+  ID: "ID",
+  JP: "JP",
+  MX: "MX",
+} as const;
+
+export type ListTiktokShopCategoriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokShopCategoryProductsParams = {
+  /**
+   * The TikTok Shop country, the US by default.
+   * @minLength 1
+   */
+  country?: ListTiktokShopCategoryProductsCountry;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokShopCategoryProductsCountry =
+  (typeof ListTiktokShopCategoryProductsCountry)[keyof typeof ListTiktokShopCategoryProductsCountry];
+
+export const ListTiktokShopCategoryProductsCountry = {
+  US: "US",
+  SG: "SG",
+  MY: "MY",
+  PH: "PH",
+  TH: "TH",
+  VN: "VN",
+  ID: "ID",
+  JP: "JP",
+  MX: "MX",
+} as const;
+
+export type ListTiktokShopCategoryProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokTrendingHashtagsHistoryParams = {
+  /**
+   * First day to include (YYYY-MM-DD, Beijing date). Leave out for the earliest.
+   * @minLength 1
+   */
+  since?: string;
+  /**
+   * Last day to include (YYYY-MM-DD, Beijing date). Leave out for today.
+   * @minLength 1
+   */
+  until?: string;
+  /**
+   * The country whose boards to read (two-letter code). US by default.
+   * @minLength 1
+   */
+  country?: ListTiktokTrendingHashtagsHistoryCountry;
+  /**
+   * The period each board counts: 7 days (the default), 30 or 90.
+   * @minLength 1
+   */
+  period?: ListTiktokTrendingHashtagsHistoryPeriod;
+  /**
+   * Only one industry's boards. Leave out for every industry stored.
+   * @minLength 1
+   */
+  industry?: ListTiktokTrendingHashtagsHistoryIndustry;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokTrendingHashtagsHistoryCountry =
+  (typeof ListTiktokTrendingHashtagsHistoryCountry)[keyof typeof ListTiktokTrendingHashtagsHistoryCountry];
+
+export const ListTiktokTrendingHashtagsHistoryCountry = {
+  US: "US",
+  GB: "GB",
+  CA: "CA",
+  AU: "AU",
+  DE: "DE",
+  FR: "FR",
+  IT: "IT",
+  ES: "ES",
+  JP: "JP",
+  KR: "KR",
+  TW: "TW",
+  ID: "ID",
+  MY: "MY",
+  PH: "PH",
+  SG: "SG",
+  TH: "TH",
+  VN: "VN",
+  BR: "BR",
+  MX: "MX",
+  AR: "AR",
+  CO: "CO",
+  TR: "TR",
+  SA: "SA",
+  AE: "AE",
+  EG: "EG",
+  IL: "IL",
+  ZA: "ZA",
+} as const;
+
+export type ListTiktokTrendingHashtagsHistoryPeriod =
+  (typeof ListTiktokTrendingHashtagsHistoryPeriod)[keyof typeof ListTiktokTrendingHashtagsHistoryPeriod];
+
+export const ListTiktokTrendingHashtagsHistoryPeriod = {
+  "7d": "7d",
+  "30d": "30d",
+  "90d": "90d",
+} as const;
+
+export type ListTiktokTrendingHashtagsHistoryIndustry =
+  (typeof ListTiktokTrendingHashtagsHistoryIndustry)[keyof typeof ListTiktokTrendingHashtagsHistoryIndustry];
+
+export const ListTiktokTrendingHashtagsHistoryIndustry = {
+  apparel: "apparel",
+  appliances: "appliances",
+  apps: "apps",
+  baby: "baby",
+  beauty: "beauty",
+  business_services: "business_services",
+  education: "education",
+  finance: "finance",
+  food: "food",
+  games: "games",
+  health: "health",
+  home_improvement: "home_improvement",
+  household: "household",
+  life_services: "life_services",
+  news_entertainment: "news_entertainment",
+  pets: "pets",
+  sports: "sports",
+  tech: "tech",
+  travel: "travel",
+  vehicles: "vehicles",
+} as const;
+
+export type ListTiktokTrendingHashtagsHistoryHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokTrendingHashtagsParams = {
+  /**
+   * The country whose board to read (two-letter code). US by default.
+   * @minLength 1
+   */
+  country?: ListTiktokTrendingHashtagsCountry;
+  /**
+   * The period counted: 7 days (the default), 30 or 90.
+   * @minLength 1
+   */
+  period?: ListTiktokTrendingHashtagsPeriod;
+  /**
+   * Only one industry: its top 3 hashtags. Leave out for all.
+   * @minLength 1
+   */
+  industry?: ListTiktokTrendingHashtagsIndustry;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokTrendingHashtagsCountry =
+  (typeof ListTiktokTrendingHashtagsCountry)[keyof typeof ListTiktokTrendingHashtagsCountry];
+
+export const ListTiktokTrendingHashtagsCountry = {
+  US: "US",
+  GB: "GB",
+  CA: "CA",
+  AU: "AU",
+  DE: "DE",
+  FR: "FR",
+  IT: "IT",
+  ES: "ES",
+  JP: "JP",
+  KR: "KR",
+  TW: "TW",
+  ID: "ID",
+  MY: "MY",
+  PH: "PH",
+  SG: "SG",
+  TH: "TH",
+  VN: "VN",
+  BR: "BR",
+  MX: "MX",
+  AR: "AR",
+  CO: "CO",
+  TR: "TR",
+  SA: "SA",
+  AE: "AE",
+  EG: "EG",
+  IL: "IL",
+  ZA: "ZA",
+} as const;
+
+export type ListTiktokTrendingHashtagsPeriod =
+  (typeof ListTiktokTrendingHashtagsPeriod)[keyof typeof ListTiktokTrendingHashtagsPeriod];
+
+export const ListTiktokTrendingHashtagsPeriod = {
+  "7d": "7d",
+  "30d": "30d",
+  "90d": "90d",
+} as const;
+
+export type ListTiktokTrendingHashtagsIndustry =
+  (typeof ListTiktokTrendingHashtagsIndustry)[keyof typeof ListTiktokTrendingHashtagsIndustry];
+
+export const ListTiktokTrendingHashtagsIndustry = {
+  apparel: "apparel",
+  appliances: "appliances",
+  apps: "apps",
+  baby: "baby",
+  beauty: "beauty",
+  business_services: "business_services",
+  education: "education",
+  finance: "finance",
+  food: "food",
+  games: "games",
+  health: "health",
+  home_improvement: "home_improvement",
+  household: "household",
+  news_entertainment: "news_entertainment",
+  pets: "pets",
+  sports: "sports",
+  tech: "tech",
+  travel: "travel",
+  vehicles: "vehicles",
+} as const;
+
+export type ListTiktokTrendingHashtagsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokTrendingKeywordsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokTrendingKeywordsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTiktokTrendingMusicParams = {
+  /**
+   * Top 50 (the default) or Viral 50.
+   * @minLength 1
+   */
+  chart?: ListTiktokTrendingMusicChart;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTiktokTrendingMusicChart =
+  (typeof ListTiktokTrendingMusicChart)[keyof typeof ListTiktokTrendingMusicChart];
+
+export const ListTiktokTrendingMusicChart = {
+  top50: "top50",
+  viral50: "viral50",
+} as const;
+
+export type ListTiktokTrendingMusicHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTiktokVideoAsrParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTiktokVideoAsrHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupTiktokVideoAsrParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupTiktokVideoAsrHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -12488,6 +21204,189 @@ export type LookupToutiaoVideoHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type GetToutiaoVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetToutiaoVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupToutiaoVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupToutiaoVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupTripadvisorPlaceParams = {
+  /**
+   * The place's Tripadvisor link.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupTripadvisorPlaceHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupTripadvisorPlaceReviewsParams = {
+  /**
+   * The place's Tripadvisor link.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupTripadvisorPlaceReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchTripadvisorPlacesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetTrustpilotCompanyParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetTrustpilotCompanyHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListTrustpilotCompanyReviewsParams = {
+  /**
+   * Newest first (the default) or most relevant first.
+   * @minLength 1
+   */
+  sort?: ListTrustpilotCompanyReviewsSort;
+  /**
+   * Every star rating (the default) or only one, 1 to 5.
+   * @minLength 1
+   */
+  stars?: ListTrustpilotCompanyReviewsStars;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListTrustpilotCompanyReviewsSort =
+  (typeof ListTrustpilotCompanyReviewsSort)[keyof typeof ListTrustpilotCompanyReviewsSort];
+
+export const ListTrustpilotCompanyReviewsSort = {
+  recency: "recency",
+  relevance: "relevance",
+} as const;
+
+export type ListTrustpilotCompanyReviewsStars =
+  (typeof ListTrustpilotCompanyReviewsStars)[keyof typeof ListTrustpilotCompanyReviewsStars];
+
+export const ListTrustpilotCompanyReviewsStars = {
+  all: "all",
+  NUMBER_1: "1",
+  NUMBER_2: "2",
+  NUMBER_3: "3",
+  NUMBER_4: "4",
+  NUMBER_5: "5",
+} as const;
+
+export type ListTrustpilotCompanyReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetTwitchLiveUserParams = {
   view?: View;
   fields?: Fields;
@@ -12507,40 +21406,17 @@ export type GetTwitchLiveUserHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type SearchWechatAccountsHeaders = {
+export type LookupTwitchClipParams = {
   /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
+   * The clip link (twitch.tv/<channel>/clip/<slug> or clips.twitch.tv/<slug>), or just the slug.
    * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
    */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchWechatBackupPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetWechatIndexKeywordsHistoryParams = {
+  url: string;
   view?: View;
   fields?: Fields;
 };
 
-export type GetWechatIndexKeywordsHistoryHeaders = {
+export type LookupTwitchClipHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -12554,12 +21430,17 @@ export type GetWechatIndexKeywordsHistoryHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListWechatRelatedKeywordsParams = {
+export type LookupWalmartProductParams = {
+  /**
+   * The product's Walmart.com link (…/ip/<id>).
+   * @minLength 1
+   */
+  url: string;
   view?: View;
   fields?: Fields;
 };
 
-export type ListWechatRelatedKeywordsHeaders = {
+export type LookupWalmartProductHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -12573,54 +21454,12 @@ export type ListWechatRelatedKeywordsHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type SearchWechatMiniprogramsHeaders = {
+export type LookupWalmartProductReviewsParams = {
   /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
+   * The product's Walmart.com link (…/ip/<id>).
    * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
    */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchWechatPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetWechatChannelsBackupUserParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetWechatChannelsBackupUserHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListWechatChannelsBackupUserVideosParams = {
+  url: string;
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -12630,7 +21469,7 @@ export type ListWechatChannelsBackupUserVideosParams = {
   fields?: Fields;
 };
 
-export type ListWechatChannelsBackupUserVideosHeaders = {
+export type LookupWalmartProductReviewsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -12644,7 +21483,96 @@ export type ListWechatChannelsBackupUserVideosHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type SearchWechatChannelsBackupVideosHeaders = {
+export type SearchWalmartProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWalmartCategoriesParams = {
+  /**
+   * A category ID to list the level below it. Leave out for the top level.
+   * @minLength 1
+   */
+  id?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWalmartCategoriesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWalmartCategoryProductsParams = {
+  /**
+   * Order: relevance (the default), popular, top_rated, price_asc, price_desc or newest.
+   * @minLength 1
+   */
+  sort?: ListWalmartCategoryProductsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWalmartCategoryProductsSort =
+  (typeof ListWalmartCategoryProductsSort)[keyof typeof ListWalmartCategoryProductsSort];
+
+export const ListWalmartCategoryProductsSort = {
+  relevance: "relevance",
+  popular: "popular",
+  top_rated: "top_rated",
+  price_asc: "price_asc",
+  price_desc: "price_desc",
+  newest: "newest",
+} as const;
+
+export type ListWalmartCategoryProductsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWalmartProductBestsellersParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWalmartProductBestsellersHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -12963,6 +21891,187 @@ export type CreateWechatChannelsVideoShareLinkHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type GetWechatChannelsHuxuanCreatorParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWechatChannelsHuxuanCreatorHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWechatChannelsHuxuanCreatorsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWechatChannelsHuxuanCreatorVideosParams = {
+  /**
+   * First day, YYYY-MM-DD.
+   * @minLength 1
+   */
+  start_date: string;
+  /**
+   * Last day, YYYY-MM-DD.
+   * @minLength 1
+   */
+  end_date: string;
+  /**
+   * Which videos.
+   * @minLength 1
+   */
+  type?: ListWechatChannelsHuxuanCreatorVideosType;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWechatChannelsHuxuanCreatorVideosType =
+  (typeof ListWechatChannelsHuxuanCreatorVideosType)[keyof typeof ListWechatChannelsHuxuanCreatorVideosType];
+
+export const ListWechatChannelsHuxuanCreatorVideosType = {
+  all: "all",
+  sponsored: "sponsored",
+  hot: "hot",
+  personal: "personal",
+} as const;
+
+export type ListWechatChannelsHuxuanCreatorVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetWechatChannelsHuxuanVideoParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWechatChannelsHuxuanVideoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWechatChannelsHuxuanTrendingVideosParams = {
+  /**
+   * Creator category.
+   * @minLength 1
+   */
+  category?: ListWechatChannelsHuxuanTrendingVideosCategory;
+  /**
+   * Order, highest first.
+   * @minLength 1
+   */
+  sort?: ListWechatChannelsHuxuanTrendingVideosSort;
+  /**
+   * Month, YYYY-MM; the latest when left out.
+   * @minLength 1
+   */
+  month?: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWechatChannelsHuxuanTrendingVideosCategory =
+  (typeof ListWechatChannelsHuxuanTrendingVideosCategory)[keyof typeof ListWechatChannelsHuxuanTrendingVideosCategory];
+
+export const ListWechatChannelsHuxuanTrendingVideosCategory = {
+  all: "all",
+  food: "food",
+  lifestyle: "lifestyle",
+  comedy: "comedy",
+  emotion: "emotion",
+  society: "society",
+  humanities_arts: "humanities_arts",
+  drama: "drama",
+  entertainment: "entertainment",
+  technology: "technology",
+  finance: "finance",
+  film_tv_variety: "film_tv_variety",
+  gaming: "gaming",
+  parenting: "parenting",
+  music: "music",
+  travel: "travel",
+  sports: "sports",
+  science: "science",
+  automotive: "automotive",
+  education: "education",
+  career: "career",
+  health: "health",
+  pets: "pets",
+} as const;
+
+export type ListWechatChannelsHuxuanTrendingVideosSort =
+  (typeof ListWechatChannelsHuxuanTrendingVideosSort)[keyof typeof ListWechatChannelsHuxuanTrendingVideosSort];
+
+export const ListWechatChannelsHuxuanTrendingVideosSort = {
+  interactions: "interactions",
+  plays: "plays",
+  likes: "likes",
+  hearts: "hearts",
+  comments: "comments",
+  shares: "shares",
+} as const;
+
+export type ListWechatChannelsHuxuanTrendingVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type ListWechatMpAccountArticlesParams = {
   /**
    * Which tab of the account's page: articles (the default), videos or pictures.
@@ -13154,24 +22263,225 @@ export type ListWechatMpCommentRepliesHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListWeiboBackupTrendsParams = {
+export type LookupWechatMpArticleFullParams = {
   /**
-   * Which list: the hot search list is the only one.
+   * The article's long link, with __biz, mid, idx and sn (a short /s/ link is not accepted here).
    * @minLength 1
    */
-  board?: ListWeiboBackupTrendsBoard;
+  url: string;
   view?: View;
   fields?: Fields;
 };
 
-export type ListWeiboBackupTrendsBoard =
-  (typeof ListWeiboBackupTrendsBoard)[keyof typeof ListWeiboBackupTrendsBoard];
+export type LookupWechatMpArticleFullHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
 
-export const ListWeiboBackupTrendsBoard = {
-  hot_search: "hot_search",
+export type GetWechatMpHuxuanArticleParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWechatMpHuxuanArticleHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWechatMpHuxuanCreatorArticlesParams = {
+  /**
+   * First day, YYYY-MM-DD.
+   * @minLength 1
+   */
+  start_date: string;
+  /**
+   * Last day, YYYY-MM-DD.
+   * @minLength 1
+   */
+  end_date: string;
+  /**
+   * Only titles with these words.
+   * @minLength 1
+   */
+  query?: string;
+  /**
+   * All articles or sponsored ones.
+   * @minLength 1
+   */
+  type?: ListWechatMpHuxuanCreatorArticlesType;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWechatMpHuxuanCreatorArticlesType =
+  (typeof ListWechatMpHuxuanCreatorArticlesType)[keyof typeof ListWechatMpHuxuanCreatorArticlesType];
+
+export const ListWechatMpHuxuanCreatorArticlesType = {
+  all: "all",
+  sponsored: "sponsored",
 } as const;
 
-export type ListWeiboBackupTrendsHeaders = {
+export type ListWechatMpHuxuanCreatorArticlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetWechatMpHuxuanCreatorParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWechatMpHuxuanCreatorHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWechatMpHuxuanCreatorsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWechatMpTrendingArticlesParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWechatMpTrendingArticlesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWechatAccountsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetWechatIndexKeywordsHistoryParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWechatIndexKeywordsHistoryHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWechatRelatedKeywordsParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWechatRelatedKeywordsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWechatMiniprogramsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWechatPostsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -13454,6 +22764,244 @@ export type ListWeiboUserPostsHeaders = {
 };
 
 export type SearchWeiboUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWeiboAiAnswersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetWeiboPostMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWeiboPostMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupWeiboPostMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupWeiboPostMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWeiboHotspotsParams = {
+  /**
+   * Which board: entertainment (the default), life or society.
+   * @minLength 1
+   */
+  board?: ListWeiboHotspotsBoard;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWeiboHotspotsBoard =
+  (typeof ListWeiboHotspotsBoard)[keyof typeof ListWeiboHotspotsBoard];
+
+export const ListWeiboHotspotsBoard = {
+  entertainment: "entertainment",
+  life: "life",
+  society: "society",
+} as const;
+
+export type ListWeiboHotspotsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWeiboPostRepostsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWeiboPostRepostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupWeiboPostRepostsParams = {
+  /**
+   * The post link as it is: weibo.com/<user>/… (digits or letters after it), m.weibo.cn/detail/… or m.weibo.cn/status/….
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupWeiboPostRepostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWeiboPostsByDateHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchWeiboTopicsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListWeiboUserVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListWeiboUserVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetWeiboVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetWeiboVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupWeiboVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupWeiboVideoTranscriptHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -13981,6 +23529,97 @@ export type SearchXUsersHeaders = {
   "Idempotency-Key"?: string;
 };
 
+export type GetXPostTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXPostTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupXPostTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupXPostTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListXUserMediaParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListXUserMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListXUserRepliesParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListXUserRepliesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
 export type GetXianyuProductParams = {
   view?: View;
   fields?: Fields;
@@ -14073,6 +23712,11 @@ export type ListXiaohongshuRelatedKeywordsHeaders = {
 
 export type ListXiaohongshuNoteCommentsParams = {
   /**
+   * Newest first or most liked first.
+   * @minLength 1
+   */
+  sort?: ListXiaohongshuNoteCommentsSort;
+  /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
    */
@@ -14080,6 +23724,14 @@ export type ListXiaohongshuNoteCommentsParams = {
   view?: View;
   fields?: Fields;
 };
+
+export type ListXiaohongshuNoteCommentsSort =
+  (typeof ListXiaohongshuNoteCommentsSort)[keyof typeof ListXiaohongshuNoteCommentsSort];
+
+export const ListXiaohongshuNoteCommentsSort = {
+  latest: "latest",
+  most_liked: "most_liked",
+} as const;
 
 export type ListXiaohongshuNoteCommentsHeaders = {
   /**
@@ -14096,6 +23748,11 @@ export type ListXiaohongshuNoteCommentsHeaders = {
 };
 
 export type GetXiaohongshuNoteParams = {
+  /**
+   * Optional: the note’s xsec_token, as in a note link from search results or the share sheet (…?xsec_token=…), or the ext.xsec_token of a note from note search. A url that already carries one needs nothing here. With it the note is read faster and more reliably.
+   * @minLength 1
+   */
+  xsec_token?: string;
   view?: View;
   fields?: Fields;
 };
@@ -14120,6 +23777,11 @@ export type LookupXiaohongshuNoteParams = {
    * @minLength 1
    */
   url: string;
+  /**
+   * Optional: the note’s xsec_token, as in a note link from search results or the share sheet (…?xsec_token=…), or the ext.xsec_token of a note from note search. A url that already carries one needs nothing here. With it the note is read faster and more reliably.
+   * @minLength 1
+   */
+  xsec_token?: string;
   view?: View;
   fields?: Fields;
 };
@@ -14712,9 +24374,22 @@ export type GetXiaohongshuTopicHeaders = {
 };
 
 export type ListXiaohongshuTopicNotesParams = {
+  /**
+   * The hottest notes (the default) or the newest.
+   * @minLength 1
+   */
+  sort?: ListXiaohongshuTopicNotesSort;
   view?: View;
   fields?: Fields;
 };
+
+export type ListXiaohongshuTopicNotesSort =
+  (typeof ListXiaohongshuTopicNotesSort)[keyof typeof ListXiaohongshuTopicNotesSort];
+
+export const ListXiaohongshuTopicNotesSort = {
+  hot: "hot",
+  latest: "latest",
+} as const;
 
 export type ListXiaohongshuTopicNotesHeaders = {
   /**
@@ -14836,6 +24511,11 @@ export type SearchXiaohongshuUsersHeaders = {
 };
 
 export type GetXiaohongshuVideoParams = {
+  /**
+   * Optional: the note’s xsec_token, as in a note link from search results or the share sheet (…?xsec_token=…), or the ext.xsec_token of a note from note search. A url that already carries one needs nothing here. With it the note is read faster and more reliably.
+   * @minLength 1
+   */
+  xsec_token?: string;
   view?: View;
   fields?: Fields;
 };
@@ -14860,11 +24540,243 @@ export type LookupXiaohongshuVideoParams = {
    * @minLength 1
    */
   url: string;
+  /**
+   * Optional: the note’s xsec_token, as in a note link from search results or the share sheet (…?xsec_token=…), or the ext.xsec_token of a note from note search. A url that already carries one needs nothing here. With it the note is read faster and more reliably.
+   * @minLength 1
+   */
+  xsec_token?: string;
   view?: View;
   fields?: Fields;
 };
 
 export type LookupXiaohongshuVideoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetXiaohongshuNoteMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXiaohongshuNoteMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupXiaohongshuNoteMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupXiaohongshuNoteMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetXiaohongshuVideoMediaParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXiaohongshuVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupXiaohongshuVideoMediaParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupXiaohongshuVideoMediaHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetXiaohongshuVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXiaohongshuVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupXiaohongshuVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupXiaohongshuVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListXiaohongshuBreakoutNotesParams = {
+  /**
+   * The board category in Chinese; 综合全部 (all) by default.
+   * @minLength 1
+   */
+  category?: ListXiaohongshuBreakoutNotesCategory;
+  /**
+   * The first day, as YYYY-MM-DD in China time, within the last 28 days; 7 days ago when left out.
+   * @minLength 1
+   */
+  since?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListXiaohongshuBreakoutNotesCategory =
+  (typeof ListXiaohongshuBreakoutNotesCategory)[keyof typeof ListXiaohongshuBreakoutNotesCategory];
+
+export const ListXiaohongshuBreakoutNotesCategory = {
+  综合全部: "综合全部",
+  出行代步: "出行代步",
+  医疗保健: "医疗保健",
+  休闲爱好: "休闲爱好",
+  综合杂项: "综合杂项",
+  婚庆婚礼: "婚庆婚礼",
+  居家装修: "居家装修",
+  影视娱乐: "影视娱乐",
+  星座情感: "星座情感",
+  拍摄记录: "拍摄记录",
+  学习教育: "学习教育",
+  旅行度假: "旅行度假",
+  亲子育儿: "亲子育儿",
+  日常生活: "日常生活",
+  科学探索: "科学探索",
+  数码科技: "数码科技",
+  时尚穿搭: "时尚穿搭",
+  化妆美容: "化妆美容",
+  个人护理: "个人护理",
+  美味佳肴: "美味佳肴",
+  职业发展: "职业发展",
+  宠物天地: "宠物天地",
+  新闻资讯: "新闻资讯",
+  体育锻炼: "体育锻炼",
+  潮流鞋包: "潮流鞋包",
+} as const;
+
+export type ListXiaohongshuBreakoutNotesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetXiaohongshuNoteTextParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXiaohongshuNoteTextHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetXiaohongshuVideoScreenTextParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXiaohongshuVideoScreenTextHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -15071,6 +24983,258 @@ export type LookupXiguaVideoHeaders = {
 };
 
 export type SearchXiguaVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetXiguaVideoTranscriptParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetXiguaVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupXiguaVideoTranscriptParams = {
+  /**
+   * A share link or page URL; the ID is read from it.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupXiguaVideoTranscriptHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupYelpPlaceParams = {
+  /**
+   * The business's Yelp link, https://www.yelp.com/biz/<id>.
+   * @minLength 1
+   */
+  url: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupYelpPlaceHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type LookupYelpPlaceReviewsParams = {
+  /**
+   * The business's Yelp link, https://www.yelp.com/biz/<id>.
+   * @minLength 1
+   */
+  url: string;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type LookupYelpPlaceReviewsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchYelpPlacesHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetYicheArticleParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetYicheArticleHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchYichePostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListYicheUserPostsParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListYicheUserPostsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchYicheUsersHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetYicheVideoParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetYicheVideoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetYoukuUserParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetYoukuUserHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type GetYoukuVideoParams = {
+  view?: View;
+  fields?: Fields;
+};
+
+export type GetYoukuVideoHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchYoukuVideosHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -15487,7 +25651,7 @@ export type GetYoutubeVideoTranscriptHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type ListZhihuAnswerCommentsParams = {
+export type ListYoutubeChannelPlaylistsParams = {
   /**
    * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
    * @minLength 1
@@ -15496,6 +25660,129 @@ export type ListZhihuAnswerCommentsParams = {
   view?: View;
   fields?: Fields;
 };
+
+export type ListYoutubeChannelPlaylistsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListYoutubePlaylistVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListYoutubePlaylistVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type SearchYoutubeShortsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListYoutubeSuggestionsParams = {
+  /**
+   * Keywords, as a person would type them into the platform search box.
+   * @minLength 1
+   */
+  query: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListYoutubeSuggestionsHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListYoutubeRelatedVideosParams = {
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListYoutubeRelatedVideosHeaders = {
+  /**
+   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
+   *
+   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
+   *
+   * After 24 hours, the same key starts a new metered query.
+   * @minLength 1
+   * @maxLength 255
+   * @pattern ^[!-~]+$
+   */
+  "Idempotency-Key"?: string;
+};
+
+export type ListZhihuAnswerCommentsParams = {
+  /**
+   * Hottest first (the default) or newest first.
+   * @minLength 1
+   */
+  sort?: ListZhihuAnswerCommentsSort;
+  /**
+   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
+   * @minLength 1
+   */
+  cursor?: string;
+  view?: View;
+  fields?: Fields;
+};
+
+export type ListZhihuAnswerCommentsSort =
+  (typeof ListZhihuAnswerCommentsSort)[keyof typeof ListZhihuAnswerCommentsSort];
+
+export const ListZhihuAnswerCommentsSort = {
+  hot: "hot",
+  latest: "latest",
+} as const;
 
 export type ListZhihuAnswerCommentsHeaders = {
   /**
@@ -15946,134 +26233,12 @@ export type SearchZhihuUsersHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type QueryAiSearchBaiduAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryAiSearchDeepseekAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryAiSearchDoubaoAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryAiSearchKimiAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryAiSearchQwenAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryAiSearchQwenProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryAiSearchYuanbaoAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchAirbnbListingsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupAirbnbListingReviewsParams = {
-  /**
-   * The listing's Airbnb link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
+export type ListZhihuRelatedQuestionsParams = {
   view?: View;
   fields?: Fields;
 };
 
-export type LookupAirbnbListingReviewsHeaders = {
+export type ListZhihuRelatedQuestionsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -16087,9 +26252,9 @@ export type LookupAirbnbListingReviewsHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type LookupAirbnbListingParams = {
+export type LookupZhihuRelatedQuestionsParams = {
   /**
-   * The listing's Airbnb link, https://www.airbnb.com/rooms/<id>.
+   * The question link (an answer link under it works too): zhihu.com/question/….
    * @minLength 1
    */
   url: string;
@@ -16097,7 +26262,7 @@ export type LookupAirbnbListingParams = {
   fields?: Fields;
 };
 
-export type LookupAirbnbListingHeaders = {
+export type LookupZhihuRelatedQuestionsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -16111,4699 +26276,12 @@ export type LookupAirbnbListingHeaders = {
   "Idempotency-Key"?: string;
 };
 
-export type SearchAutohomeArticlesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetAutohomeArticleParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetAutohomeArticleHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListAutohomeUserPostsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListAutohomeUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetAutohomeVideoParams = {
-  /**
-   * Video source: Chejiahao creator account (default) or Autohome original account.
-   * @minLength 1
-   */
-  source?: GetAutohomeVideoSource;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetAutohomeVideoSource =
-  (typeof GetAutohomeVideoSource)[keyof typeof GetAutohomeVideoSource];
-
-export const GetAutohomeVideoSource = {
-  chejiahao: "chejiahao",
-  original: "original",
-} as const;
-
-export type GetAutohomeVideoHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchBaijiahaoPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchBaijiahaoUsersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetBaijiahaoUserParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetBaijiahaoUserHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetBaijiahaoVideoParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetBaijiahaoVideoHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchBookingHotelsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupBookingHotelReviewsParams = {
-  /**
-   * The property's Booking.com link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupBookingHotelReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupBookingHotelParams = {
-  /**
-   * The property's Booking.com link, https://www.booking.com/hotel/<country>/<name>.html.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupBookingHotelHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListCapterraProductReviewsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListCapterraProductReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetCompanyIcpParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetCompanyIcpHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetCompanyRegistrationParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetCompanyRegistrationHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupDailymotionChannelVideosParams = {
-  /**
-   * The channel's Dailymotion link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupDailymotionChannelVideosHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupDailymotionChannelParams = {
-  /**
-   * The channel's Dailymotion link, https://www.dailymotion.com/<channel>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupDailymotionChannelHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchDailymotionVideosHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupDailymotionVideoCommentsParams = {
-  /**
-   * The video's Dailymotion link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupDailymotionVideoCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupDailymotionVideoParams = {
-  /**
-   * The video's Dailymotion link, https://www.dailymotion.com/video/<id>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupDailymotionVideoHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchDongchediPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetDongchediPostParams = {
-  /**
-   * Whether the post is an article (the default) or a video.
-   * @minLength 1
-   */
-  type?: GetDongchediPostType;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetDongchediPostType = (typeof GetDongchediPostType)[keyof typeof GetDongchediPostType];
-
-export const GetDongchediPostType = {
-  article: "article",
-  video: "video",
-} as const;
-
-export type GetDongchediPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchDongchediUsersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListDongchediUserPostsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListDongchediUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListTrendingDoubanMoviesParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListTrendingDoubanMoviesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetDoubanReviewParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetDoubanReviewHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetDoubanTitleParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetDoubanTitleHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListDoubanTitleCommentsParams = {
-  /**
-   * Newest first (the default) or by the latest ratings.
-   * @minLength 1
-   */
-  sort?: ListDoubanTitleCommentsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListDoubanTitleCommentsSort =
-  (typeof ListDoubanTitleCommentsSort)[keyof typeof ListDoubanTitleCommentsSort];
-
-export const ListDoubanTitleCommentsSort = {
-  time: "time",
-  new_score: "new_score",
-} as const;
-
-export type ListDoubanTitleCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListDoubanTitleReviewsParams = {
-  /**
-   * Newest first (the default) or most popular.
-   * @minLength 1
-   */
-  sort?: ListDoubanTitleReviewsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListDoubanTitleReviewsSort =
-  (typeof ListDoubanTitleReviewsSort)[keyof typeof ListDoubanTitleReviewsSort];
-
-export const ListDoubanTitleReviewsSort = {
-  time: "time",
-  hot: "hot",
-} as const;
-
-export type ListDoubanTitleReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListTrendingDoubanTvParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListTrendingDoubanTvHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchEbayProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type QueryEbayProductSoldHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupEbayProductParams = {
-  /**
-   * eBay listing URL (any eBay site) or 9-15 digit numeric item ID.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupEbayProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListEbayShopProductsParams = {
-  /**
-   * The eBay site: ebay.com (the default), ebay.co.uk, ebay.de and others. Prices come in that site's currency.
-   * @minLength 1
-   */
-  domain?: ListEbayShopProductsDomain;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListEbayShopProductsDomain =
-  (typeof ListEbayShopProductsDomain)[keyof typeof ListEbayShopProductsDomain];
-
-export const ListEbayShopProductsDomain = {
-  ebaycom: "ebay.com",
-  ebaycouk: "ebay.co.uk",
-  ebayde: "ebay.de",
-  ebayfr: "ebay.fr",
-  ebayit: "ebay.it",
-  ebayes: "ebay.es",
-  ebaycomau: "ebay.com.au",
-  ebayca: "ebay.ca",
-} as const;
-
-export type ListEbayShopProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchEtsyProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupEtsyProductParams = {
-  /**
-   * The listing's Etsy link.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupEtsyProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetEtsyShopParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetEtsyShopHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListEtsyShopReviewsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListEtsyShopReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupFacebookGroupPostsParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Newest first (the default) or top posts.
-   * @minLength 1
-   */
-  sort?: LookupFacebookGroupPostsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupFacebookGroupPostsSort =
-  (typeof LookupFacebookGroupPostsSort)[keyof typeof LookupFacebookGroupPostsSort];
-
-export const LookupFacebookGroupPostsSort = {
-  latest: "latest",
-  top: "top",
-} as const;
-
-export type LookupFacebookGroupPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListFacebookGroupPostsParams = {
-  /**
-   * Newest first (the default) or top posts.
-   * @minLength 1
-   */
-  sort?: ListFacebookGroupPostsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListFacebookGroupPostsSort =
-  (typeof ListFacebookGroupPostsSort)[keyof typeof ListFacebookGroupPostsSort];
-
-export const ListFacebookGroupPostsSort = {
-  latest: "latest",
-  top: "top",
-} as const;
-
-export type ListFacebookGroupPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupFacebookPageReelsParams = {
-  /**
-   * The page path: the part after facebook.com/ (no scheme or host).
-   * @minLength 1
-   */
-  username: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupFacebookPageReelsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListFacebookPagePostsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListFacebookPagePostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupFacebookPageParams = {
-  /**
-   * The page path: the part after facebook.com/ (no scheme or host).
-   * @minLength 1
-   */
-  username: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupFacebookPageHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchFacebookPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListFacebookPostCommentsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListFacebookPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListFacebookPostCommentRepliesParams = {
-  /**
-   * ext.expansion_token of the comment.
-   * @minLength 1
-   */
-  expansion_token: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListFacebookPostCommentRepliesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupFacebookPostParams = {
-  /**
-   * The post or reel link (facebook.com/…/posts/…, /reel/…, /watch/?v=… or fb.watch).
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupFacebookPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupFacebookVideoTranscriptParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupFacebookVideoTranscriptHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetFacebookVideoTranscriptParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetFacebookVideoTranscriptHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchG2ProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupG2ProductReviewsParams = {
-  /**
-   * The product's G2 link, https://www.g2.com/products/<slug>.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupG2ProductReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupG2ProductParams = {
-  /**
-   * The product's G2 link, https://www.g2.com/products/<slug>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupG2ProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchGithubIssuesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGithubIssueCommentsParams = {
-  /**
-   * The issue or pull request link, …/issues/<n> or …/pull/<n>.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGithubIssueCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListTrendingGithubReposParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListTrendingGithubReposHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGithubRepoIssuesParams = {
-  /**
-   * The repository's GitHub link, https://github.com/<owner>/<repo>.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Open ones (the default), closed ones, or both.
-   * @minLength 1
-   */
-  state?: LookupGithubRepoIssuesState;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGithubRepoIssuesState =
-  (typeof LookupGithubRepoIssuesState)[keyof typeof LookupGithubRepoIssuesState];
-
-export const LookupGithubRepoIssuesState = {
-  open: "open",
-  closed: "closed",
-  all: "all",
-} as const;
-
-export type LookupGithubRepoIssuesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGithubRepoParams = {
-  /**
-   * The repository's GitHub link, https://github.com/<owner>/<repo>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGithubRepoHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListGithubUserReposParams = {
-  /**
-   * Recently updated first (the default), newest, recently pushed, or by name.
-   * @minLength 1
-   */
-  sort?: ListGithubUserReposSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListGithubUserReposSort =
-  (typeof ListGithubUserReposSort)[keyof typeof ListGithubUserReposSort];
-
-export const ListGithubUserReposSort = {
-  updated: "updated",
-  created: "created",
-  pushed: "pushed",
-  full_name: "full_name",
-} as const;
-
-export type ListGithubUserReposHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchGlassdoorCompaniesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGlassdoorCompanyJobsParams = {
-  /**
-   * The company's Glassdoor link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGlassdoorCompanyJobsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGlassdoorCompanyReviewsParams = {
-  /**
-   * The company's Glassdoor link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGlassdoorCompanyReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGlassdoorCompanySalariesParams = {
-  /**
-   * The company's Glassdoor link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGlassdoorCompanySalariesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupGlassdoorCompanyParams = {
-  /**
-   * The company's Glassdoor link (its overview, reviews or salaries page).
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupGlassdoorCompanyHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchGooglePlayAppsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetGooglePlayAppParams = {
-  /**
-   * The Google Play store, by country: us (the default), gb, de, jp and others. Prices and ratings follow it.
-   * @minLength 1
-   */
-  country?: GetGooglePlayAppCountry;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetGooglePlayAppCountry =
-  (typeof GetGooglePlayAppCountry)[keyof typeof GetGooglePlayAppCountry];
-
-export const GetGooglePlayAppCountry = {
-  us: "us",
-  gb: "gb",
-  de: "de",
-  fr: "fr",
-  jp: "jp",
-  kr: "kr",
-  in: "in",
-  br: "br",
-  id: "id",
-  mx: "mx",
-  ca: "ca",
-  au: "au",
-} as const;
-
-export type GetGooglePlayAppHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListGooglePlayAppReviewsParams = {
-  /**
-   * The reviews' language: en (the default), zh, ja and others. Google Play picks reviews by language, not by country.
-   * @minLength 1
-   */
-  language?: ListGooglePlayAppReviewsLanguage;
-  /**
-   * Newest first (the default) or highest rated first.
-   * @minLength 1
-   */
-  sort?: ListGooglePlayAppReviewsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListGooglePlayAppReviewsLanguage =
-  (typeof ListGooglePlayAppReviewsLanguage)[keyof typeof ListGooglePlayAppReviewsLanguage];
-
-export const ListGooglePlayAppReviewsLanguage = {
-  en: "en",
-  zh: "zh",
-  ja: "ja",
-  ko: "ko",
-  de: "de",
-  fr: "fr",
-  es: "es",
-  pt: "pt",
-  id: "id",
-  ru: "ru",
-  ar: "ar",
-} as const;
-
-export type ListGooglePlayAppReviewsSort =
-  (typeof ListGooglePlayAppReviewsSort)[keyof typeof ListGooglePlayAppReviewsSort];
-
-export const ListGooglePlayAppReviewsSort = {
-  newest: "newest",
-  top_rated: "top_rated",
-} as const;
-
-export type ListGooglePlayAppReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListImdbChartTitlesParams = {
-  /**
-   * Top 250 films (the default) or TV series.
-   * @minLength 1
-   */
-  chart?: ListImdbChartTitlesChart;
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: ListImdbChartTitlesLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListImdbChartTitlesChart =
-  (typeof ListImdbChartTitlesChart)[keyof typeof ListImdbChartTitlesChart];
-
-export const ListImdbChartTitlesChart = {
-  movies: "movies",
-  tv: "tv",
-} as const;
-
-export type ListImdbChartTitlesLang =
-  (typeof ListImdbChartTitlesLang)[keyof typeof ListImdbChartTitlesLang];
-
-export const ListImdbChartTitlesLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type ListImdbChartTitlesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListImdbNewsParams = {
-  /**
-   * IMDb news section.
-   * @minLength 1
-   */
-  category?: ListImdbNewsCategory;
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: ListImdbNewsLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListImdbNewsCategory = (typeof ListImdbNewsCategory)[keyof typeof ListImdbNewsCategory];
-
-export const ListImdbNewsCategory = {
-  top: "top",
-  movie: "movie",
-  tv: "tv",
-  celebrity: "celebrity",
-} as const;
-
-export type ListImdbNewsLang = (typeof ListImdbNewsLang)[keyof typeof ListImdbNewsLang];
-
-export const ListImdbNewsLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type ListImdbNewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListImdbStreamingTitlesParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: ListImdbStreamingTitlesLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListImdbStreamingTitlesLang =
-  (typeof ListImdbStreamingTitlesLang)[keyof typeof ListImdbStreamingTitlesLang];
-
-export const ListImdbStreamingTitlesLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type ListImdbStreamingTitlesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleLang = (typeof GetImdbTitleLang)[keyof typeof GetImdbTitleLang];
-
-export const GetImdbTitleLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleAwardsParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleAwardsLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleAwardsLang =
-  (typeof GetImdbTitleAwardsLang)[keyof typeof GetImdbTitleAwardsLang];
-
-export const GetImdbTitleAwardsLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleAwardsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleBaseParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleBaseLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleBaseLang = (typeof GetImdbTitleBaseLang)[keyof typeof GetImdbTitleBaseLang];
-
-export const GetImdbTitleBaseLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleBaseHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleBoxOfficeParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleBoxOfficeLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleBoxOfficeLang =
-  (typeof GetImdbTitleBoxOfficeLang)[keyof typeof GetImdbTitleBoxOfficeLang];
-
-export const GetImdbTitleBoxOfficeLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleBoxOfficeHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleContributionQuestionsParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleContributionQuestionsLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleContributionQuestionsLang =
-  (typeof GetImdbTitleContributionQuestionsLang)[keyof typeof GetImdbTitleContributionQuestionsLang];
-
-export const GetImdbTitleContributionQuestionsLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleContributionQuestionsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleCountriesParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleCountriesLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleCountriesLang =
-  (typeof GetImdbTitleCountriesLang)[keyof typeof GetImdbTitleCountriesLang];
-
-export const GetImdbTitleCountriesLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleCountriesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleCreditsParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleCreditsLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleCreditsLang =
-  (typeof GetImdbTitleCreditsLang)[keyof typeof GetImdbTitleCreditsLang];
-
-export const GetImdbTitleCreditsLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleCreditsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleCriticsParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleCriticsLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleCriticsLang =
-  (typeof GetImdbTitleCriticsLang)[keyof typeof GetImdbTitleCriticsLang];
-
-export const GetImdbTitleCriticsLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleCriticsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleExtendedParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleExtendedLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleExtendedLang =
-  (typeof GetImdbTitleExtendedLang)[keyof typeof GetImdbTitleExtendedLang];
-
-export const GetImdbTitleExtendedLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleExtendedHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleOverviewParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleOverviewLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleOverviewLang =
-  (typeof GetImdbTitleOverviewLang)[keyof typeof GetImdbTitleOverviewLang];
-
-export const GetImdbTitleOverviewLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleOverviewHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitlePlotParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitlePlotLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitlePlotLang = (typeof GetImdbTitlePlotLang)[keyof typeof GetImdbTitlePlotLang];
-
-export const GetImdbTitlePlotLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitlePlotHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleReleaseParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleReleaseLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleReleaseLang =
-  (typeof GetImdbTitleReleaseLang)[keyof typeof GetImdbTitleReleaseLang];
-
-export const GetImdbTitleReleaseLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleReleaseHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListImdbTitleSimilarParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: ListImdbTitleSimilarLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListImdbTitleSimilarLang =
-  (typeof ListImdbTitleSimilarLang)[keyof typeof ListImdbTitleSimilarLang];
-
-export const ListImdbTitleSimilarLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type ListImdbTitleSimilarHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleTriviaParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleTriviaLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleTriviaLang =
-  (typeof GetImdbTitleTriviaLang)[keyof typeof GetImdbTitleTriviaLang];
-
-export const GetImdbTitleTriviaLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleTriviaHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetImdbTitleUserReviewsParams = {
-  /**
-   * Response language and locale.
-   * @minLength 1
-   */
-  lang?: GetImdbTitleUserReviewsLang;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetImdbTitleUserReviewsLang =
-  (typeof GetImdbTitleUserReviewsLang)[keyof typeof GetImdbTitleUserReviewsLang];
-
-export const GetImdbTitleUserReviewsLang = {
-  en_US: "en_US",
-  fr_CA: "fr_CA",
-  fr_FR: "fr_FR",
-  de_DE: "de_DE",
-  hi_IN: "hi_IN",
-  it_IT: "it_IT",
-  pt_BR: "pt_BR",
-  es_ES: "es_ES",
-  es_US: "es_US",
-  es_MX: "es_MX",
-} as const;
-
-export type GetImdbTitleUserReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListIndeedCompanyReviewsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListIndeedCompanyReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListIndeedCompanySalariesParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListIndeedCompanySalariesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchIndeedJobsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchIqiyiVideosHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchJdProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetJdProductParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetJdProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetJdProductDescriptionParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetJdProductDescriptionHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetJdProductPriceParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetJdProductPriceHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListJdShopProductsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListJdShopProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchLemon8PostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLemon8PostParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLemon8PostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListLemon8PostCommentsParams = {
-  /**
-   * The post's author ID (ext.author_id in search or detail). Optional.
-   * @minLength 1
-   */
-  author_id?: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListLemon8PostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupLemon8PostParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupLemon8PostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLemon8TopicParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLemon8TopicHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListLemon8TrendsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListLemon8TrendsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchLinkedinAdsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLinkedinAdParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLinkedinAdHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupLinkedinAdParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupLinkedinAdHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLinkedinCompanyParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLinkedinCompanyHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListLinkedinCompanyJobsParams = {
-  /**
-   * Only jobs matching these words.
-   * @minLength 1
-   */
-  query?: string;
-  /**
-   * Where, as you would type it on LinkedIn (city, region or country).
-   * @minLength 1
-   */
-  location?: string;
-  /**
-   * Only postings from this recent period.
-   * @minLength 1
-   */
-  posted_within?: ListLinkedinCompanyJobsPostedWithin;
-  /**
-   * Most relevant (the default) or newest first.
-   * @minLength 1
-   */
-  sort?: ListLinkedinCompanyJobsSort;
-  /**
-   * Only remote jobs.
-   */
-  remote_only?: boolean;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListLinkedinCompanyJobsPostedWithin =
-  (typeof ListLinkedinCompanyJobsPostedWithin)[keyof typeof ListLinkedinCompanyJobsPostedWithin];
-
-export const ListLinkedinCompanyJobsPostedWithin = {
-  all: "all",
-  today: "today",
-  "3days": "3days",
-  week: "week",
-  month: "month",
-} as const;
-
-export type ListLinkedinCompanyJobsSort =
-  (typeof ListLinkedinCompanyJobsSort)[keyof typeof ListLinkedinCompanyJobsSort];
-
-export const ListLinkedinCompanyJobsSort = {
-  relevance: "relevance",
-  date: "date",
-} as const;
-
-export type ListLinkedinCompanyJobsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListLinkedinCompanyPostsParams = {
-  /**
-   * Newest first (the default) or top posts.
-   * @minLength 1
-   */
-  sort?: ListLinkedinCompanyPostsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListLinkedinCompanyPostsSort =
-  (typeof ListLinkedinCompanyPostsSort)[keyof typeof ListLinkedinCompanyPostsSort];
-
-export const ListLinkedinCompanyPostsSort = {
-  recent: "recent",
-  top: "top",
-} as const;
-
-export type ListLinkedinCompanyPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchLinkedinJobsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLinkedinJobParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLinkedinJobHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchLinkedinPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupLinkedinPostCommentsParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Most relevant (the default) or newest first.
-   * @minLength 1
-   */
-  sort?: LookupLinkedinPostCommentsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupLinkedinPostCommentsSort =
-  (typeof LookupLinkedinPostCommentsSort)[keyof typeof LookupLinkedinPostCommentsSort];
-
-export const LookupLinkedinPostCommentsSort = {
-  relevant: "relevant",
-  recent: "recent",
-} as const;
-
-export type LookupLinkedinPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupLinkedinPostTranscriptParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupLinkedinPostTranscriptHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLinkedinPostParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLinkedinPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListLinkedinPostCommentsParams = {
-  /**
-   * Most relevant (the default) or newest first.
-   * @minLength 1
-   */
-  sort?: ListLinkedinPostCommentsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListLinkedinPostCommentsSort =
-  (typeof ListLinkedinPostCommentsSort)[keyof typeof ListLinkedinPostCommentsSort];
-
-export const ListLinkedinPostCommentsSort = {
-  relevant: "relevant",
-  recent: "recent",
-} as const;
-
-export type ListLinkedinPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetLinkedinPostTranscriptParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetLinkedinPostTranscriptHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupLinkedinPostParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupLinkedinPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListLinkedinUserPostsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListLinkedinUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListMediumPublicationPostsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListMediumPublicationPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListMediumTagPostsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListMediumTagPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListMediumUserPostsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListMediumUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchNaverPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupNaverPostCommentsParams = {
-  /**
-   * The post's link, https://blog.naver.com/<blog>/<post number>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupNaverPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupNaverPostParams = {
-  /**
-   * The post's link, https://blog.naver.com/<blog>/<post number>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupNaverPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListNeteaseMusicChartsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListNeteaseMusicChartsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListNewsArticlesParams = {
-  /**
-   * The category; top stories by default.
-   * @minLength 1
-   */
-  category?: ListNewsArticlesCategory;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListNewsArticlesCategory =
-  (typeof ListNewsArticlesCategory)[keyof typeof ListNewsArticlesCategory];
-
-export const ListNewsArticlesCategory = {
-  top: "top",
-  domestic: "domestic",
-  world: "world",
-  society: "society",
-  entertainment: "entertainment",
-  sports: "sports",
-  military: "military",
-  tech: "tech",
-  finance: "finance",
-  games: "games",
-  auto: "auto",
-  health: "health",
-  ai: "ai",
-  internet: "internet",
-  travel: "travel",
-} as const;
-
-export type ListNewsArticlesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchNewsArticlesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListNewsLocalArticlesParams = {
-  /**
-   * Only news matching this keyword.
-   * @minLength 1
-   */
-  query?: string;
-  /**
-   * 1-based page number. Mutually exclusive with cursor; pass either page or cursor, not both.
-   * @minLength 1
-   * @pattern ^[1-9][0-9]*$
-   */
-  page?: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListNewsLocalArticlesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupPinterestBoardPinsParams = {
-  /**
-   * The board link: pinterest.com/<account>/<board>/.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupPinterestBoardPinsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchPinterestPinsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetPinterestPinParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetPinterestPinHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupPinterestPinParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupPinterestPinHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchPipixiaPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListTrendingPipixiaPostsParams = {
-  /**
-   * The god-comment board (the default) or the video board.
-   * @minLength 1
-   */
-  board?: ListTrendingPipixiaPostsBoard;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListTrendingPipixiaPostsBoard =
-  (typeof ListTrendingPipixiaPostsBoard)[keyof typeof ListTrendingPipixiaPostsBoard];
-
-export const ListTrendingPipixiaPostsBoard = {
-  comments: "comments",
-  videos: "videos",
-} as const;
-
-export type ListTrendingPipixiaPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetPipixiaPostParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetPipixiaPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListPipixiaPostCommentsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListPipixiaPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListTrendingProducthuntProductsParams = {
-  /**
-   * The launches of the last day (the default), week or month.
-   * @minLength 1
-   */
-  days?: ListTrendingProducthuntProductsDays;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListTrendingProducthuntProductsDays =
-  (typeof ListTrendingProducthuntProductsDays)[keyof typeof ListTrendingProducthuntProductsDays];
-
-export const ListTrendingProducthuntProductsDays = {
-  NUMBER_1: "1",
-  NUMBER_7: "7",
-  NUMBER_30: "30",
-} as const;
-
-export type ListTrendingProducthuntProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupProducthuntProductReviewsParams = {
-  /**
-   * The product's Product Hunt link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupProducthuntProductReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupProducthuntProductParams = {
-  /**
-   * The product's Product Hunt link, https://www.producthunt.com/products/<slug>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupProducthuntProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchQuoraAnswersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchQuoraQuestionsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchShopeeProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupShopeeProductReviewsParams = {
-  /**
-   * The Shopee product link, with the shop ID and item ID in it (i.<shop>.<item> or /product/<shop>/<item>).
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Every star rating (the default) or only one, 1 to 5.
-   * @minLength 1
-   */
-  rating?: LookupShopeeProductReviewsRating;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupShopeeProductReviewsRating =
-  (typeof LookupShopeeProductReviewsRating)[keyof typeof LookupShopeeProductReviewsRating];
-
-export const LookupShopeeProductReviewsRating = {
-  all: "all",
-  NUMBER_1: "1",
-  NUMBER_2: "2",
-  NUMBER_3: "3",
-  NUMBER_4: "4",
-  NUMBER_5: "5",
-} as const;
-
-export type LookupShopeeProductReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupShopeeProductParams = {
-  /**
-   * The Shopee product link, with the shop ID and item ID in it (i.<shop>.<item> or /product/<shop>/<item>).
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupShopeeProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetShopeeShopParams = {
-  /**
-   * The Shopee market: id (Indonesia, the default), tw, th, my, sg, ph, vn, br, mx, co or cl. Prices come in that market's currency.
-   * @minLength 1
-   */
-  country?: GetShopeeShopCountry;
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetShopeeShopCountry = (typeof GetShopeeShopCountry)[keyof typeof GetShopeeShopCountry];
-
-export const GetShopeeShopCountry = {
-  id: "id",
-  tw: "tw",
-  th: "th",
-  my: "my",
-  sg: "sg",
-  ph: "ph",
-  vn: "vn",
-  br: "br",
-  mx: "mx",
-  co: "co",
-  cl: "cl",
-} as const;
-
-export type GetShopeeShopHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListShopeeShopProductsParams = {
-  /**
-   * The Shopee market: id (Indonesia, the default), tw, th, my, sg, ph, vn, br, mx, co or cl. Prices come in that market's currency.
-   * @minLength 1
-   */
-  country?: ListShopeeShopProductsCountry;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListShopeeShopProductsCountry =
-  (typeof ListShopeeShopProductsCountry)[keyof typeof ListShopeeShopProductsCountry];
-
-export const ListShopeeShopProductsCountry = {
-  id: "id",
-  tw: "tw",
-  th: "th",
-  my: "my",
-  sg: "sg",
-  ph: "ph",
-  vn: "vn",
-  br: "br",
-  mx: "mx",
-  co: "co",
-  cl: "cl",
-} as const;
-
-export type ListShopeeShopProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListShopeeTrendsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListShopeeTrendsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetSimilarwebSiteParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetSimilarwebSiteHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetSimilarwebSiteAudienceParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetSimilarwebSiteAudienceHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListSimilarwebSiteCompetitorsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListSimilarwebSiteCompetitorsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchSoundcloudTracksHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSoundcloudTrackParams = {
-  /**
-   * The track's SoundCloud link, https://soundcloud.com/<artist>/<track>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSoundcloudTrackHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSoundcloudUserParams = {
-  /**
-   * The artist's SoundCloud link, https://soundcloud.com/<artist>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSoundcloudUserHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSpotifyArtistParams = {
-  /**
-   * The artist's Spotify link, https://open.spotify.com/artist/<id>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSpotifyArtistHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchSpotifyTracksHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSpotifyTrackParams = {
-  /**
-   * The song's Spotify link, https://open.spotify.com/track/<id>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSpotifyTrackHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSubstackPostCommentsParams = {
-  /**
-   * The post's link, …/p/<slug>.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSubstackPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSubstackPostParams = {
-  /**
-   * The post's link, …/p/<slug>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSubstackPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchSubstackPublicationsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSubstackPublicationPostsParams = {
-  /**
-   * The newsletter's link, its substack.com address or its own domain.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSubstackPublicationPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupSubstackPublicationParams = {
-  /**
-   * The newsletter's link, https://<name>.substack.com.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupSubstackPublicationHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchTemuProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupTemuProductParams = {
-  /**
-   * The product's Temu link (with goods_id).
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupTemuProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchThreadsPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupThreadsPostCommentsParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupThreadsPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetThreadsPostParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetThreadsPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListThreadsPostCommentsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListThreadsPostCommentsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupThreadsPostParams = {
-  /**
-   * A share link or page URL; the ID is read from it.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupThreadsPostHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListThreadsTopicPostsParams = {
-  /**
-   * Top posts (the default) or newest.
-   * @minLength 1
-   */
-  sort?: ListThreadsTopicPostsSort;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListThreadsTopicPostsSort =
-  (typeof ListThreadsTopicPostsSort)[keyof typeof ListThreadsTopicPostsSort];
-
-export const ListThreadsTopicPostsSort = {
-  top: "top",
-  recent: "recent",
-} as const;
-
-export type ListThreadsTopicPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListThreadsTrendsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListThreadsTrendsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchThreadsUsersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupThreadsUserPostsParams = {
-  /**
-   * Threads handle (with or without @). Use list-threads-user-posts to query by numeric user ID.
-   * @minLength 1
-   */
-  username: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupThreadsUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListThreadsUserPostsParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListThreadsUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupThreadsUserParams = {
-  /**
-   * The handle, with or without @.
-   * @minLength 1
-   */
-  username: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupThreadsUserHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchTripadvisorPlacesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupTripadvisorPlaceReviewsParams = {
-  /**
-   * The place's Tripadvisor link.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupTripadvisorPlaceReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupTripadvisorPlaceParams = {
-  /**
-   * The place's Tripadvisor link.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupTripadvisorPlaceHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetTrustpilotCompanyParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetTrustpilotCompanyHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListTrustpilotCompanyReviewsParams = {
-  /**
-   * Newest first (the default) or most relevant first.
-   * @minLength 1
-   */
-  sort?: ListTrustpilotCompanyReviewsSort;
-  /**
-   * Every star rating (the default) or only one, 1 to 5.
-   * @minLength 1
-   */
-  stars?: ListTrustpilotCompanyReviewsStars;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListTrustpilotCompanyReviewsSort =
-  (typeof ListTrustpilotCompanyReviewsSort)[keyof typeof ListTrustpilotCompanyReviewsSort];
-
-export const ListTrustpilotCompanyReviewsSort = {
-  recency: "recency",
-  relevance: "relevance",
-} as const;
-
-export type ListTrustpilotCompanyReviewsStars =
-  (typeof ListTrustpilotCompanyReviewsStars)[keyof typeof ListTrustpilotCompanyReviewsStars];
-
-export const ListTrustpilotCompanyReviewsStars = {
-  all: "all",
-  NUMBER_1: "1",
-  NUMBER_2: "2",
-  NUMBER_3: "3",
-  NUMBER_4: "4",
-  NUMBER_5: "5",
-} as const;
-
-export type ListTrustpilotCompanyReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchWalmartProductsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupWalmartProductReviewsParams = {
-  /**
-   * The product's Walmart.com link (…/ip/<id>).
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupWalmartProductReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupWalmartProductParams = {
-  /**
-   * The product's Walmart.com link (…/ip/<id>).
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupWalmartProductHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchYelpPlacesHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupYelpPlaceReviewsParams = {
-  /**
-   * The business's Yelp link, https://www.yelp.com/biz/<id>.
-   * @minLength 1
-   */
-  url: string;
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupYelpPlaceReviewsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type LookupYelpPlaceParams = {
-  /**
-   * The business's Yelp link, https://www.yelp.com/biz/<id>.
-   * @minLength 1
-   */
-  url: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type LookupYelpPlaceHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetYicheArticleParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetYicheArticleHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchYichePostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type SearchYicheUsersHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type ListYicheUserPostsParams = {
-  /**
-   * Opaque cursor from pagination.next_cursor of the previous call. Each page is a separate metered query.
-   * @minLength 1
-   */
-  cursor?: string;
-  view?: View;
-  fields?: Fields;
-};
-
-export type ListYicheUserPostsHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetYicheVideoParams = {
-  view?: View;
-  fields?: Fields;
-};
-
-export type GetYicheVideoHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetYoukuUserParams = {
+export type ListZhihuRelatedKeywordsParams = {
   view?: View;
   fields?: Fields;
 };
 
-export type GetYoukuUserHeaders = {
+export type ListZhihuRelatedKeywordsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *
@@ -20815,28 +26293,9 @@ export type GetYoukuUserHeaders = {
    * @pattern ^[!-~]+$
    */
   "Idempotency-Key"?: string;
-};
-
-export type SearchYoukuVideosHeaders = {
-  /**
-   * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
-   *
-   * Omit this header for one-off queries. Supply a unique key per query or page when you want safe retries: retrying with the same key and request parameters replays the completed result at no extra charge (meta.replayed is true). Reusing a key with a different request returns 409 IDEMPOTENCY_CONFLICT; an in-flight request returns 409 QUERY_IN_PROGRESS.
-   *
-   * After 24 hours, the same key starts a new metered query.
-   * @minLength 1
-   * @maxLength 255
-   * @pattern ^[!-~]+$
-   */
-  "Idempotency-Key"?: string;
-};
-
-export type GetYoukuVideoParams = {
-  view?: View;
-  fields?: Fields;
 };
 
-export type GetYoukuVideoHeaders = {
+export type SearchZhihuTopicsHeaders = {
   /**
    * Optional caller-supplied idempotency key for 24-hour retry replay (scoped to the project).
    *

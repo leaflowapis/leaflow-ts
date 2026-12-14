@@ -13,7 +13,20 @@ import * as zod from "zod";
 import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
+export const listDouyinUserVideosParamsSortDefault = `latest`;
+export const listDouyinUserVideosParamsAppDefault = `lite`;
+
 export const ListDouyinUserVideosParams = zod.strictObject({
+  sort: zod
+    .enum(["latest", "most_liked"])
+    .default(listDouyinUserVideosParamsSortDefault)
+    .describe("Result order: latest is newest first; most_liked is the most liked first."),
+  app: zod
+    .enum(["standard", "lite"])
+    .default(listDouyinUserVideosParamsAppDefault)
+    .describe(
+      "Which Douyin app to read the list from: lite (Douyin Lite, the default) or standard. Lite lists the newest videos completely; standard can lag behind or show only part of an account's videos.",
+    ),
   cursor: zod
     .string()
     .min(1)

@@ -24,6 +24,12 @@ export const SearchYoutubeVideosRequest = zod.strictObject({
     .enum(["relevance", "latest", "most_viewed"])
     .default(searchYoutubeVideosRequestSortDefault)
     .describe("Result order."),
+  published_within: zod
+    .enum(["day", "week", "month", "year"])
+    .optional()
+    .describe(
+      "Only videos uploaded today, this week, this month or this year. Results then come in relevance order, whatever sort asks.",
+    ),
   cursor: zod
     .string()
     .min(1)

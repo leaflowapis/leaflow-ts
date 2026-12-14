@@ -13,7 +13,15 @@ import * as zod from "zod";
 import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
+export const listKuaishouTrendsParamsBoardDefault = `hot`;
+
 export const ListKuaishouTrendsParams = zod.strictObject({
+  board: zod
+    .enum(["hot", "entertainment", "society", "useful", "challenge", "search"])
+    .default(listKuaishouTrendsParamsBoardDefault)
+    .describe(
+      "Which board: hot (the default), entertainment, society, useful (how-tos and tips), challenge (hashtags) or search (most searched).",
+    ),
   cursor: zod
     .string()
     .min(1)

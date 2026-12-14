@@ -24,6 +24,14 @@ export const SearchDouyinVideosRequest = zod.strictObject({
     .enum(["relevance", "latest", "most_liked"])
     .default(searchDouyinVideosRequestSortDefault)
     .describe("Result order."),
+  published_within: zod
+    .enum(["day", "week", "half_year"])
+    .optional()
+    .describe("Only videos from the last day, week or half year."),
+  duration: zod
+    .enum(["under_1_min", "1_to_5_min", "over_5_min"])
+    .optional()
+    .describe("Only videos of this length."),
   cursor: zod
     .string()
     .min(1)

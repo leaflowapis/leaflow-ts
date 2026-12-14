@@ -28,6 +28,10 @@ export const SearchZhihuPostsRequest = zod.strictObject({
     .enum(["answer", "article"])
     .optional()
     .describe("Only answers, or only articles; both when left out."),
+  published_within: zod
+    .enum(["day", "week", "month", "half_year", "year"])
+    .optional()
+    .describe("Only posts updated in the last day, week, month, half year or year."),
   cursor: zod
     .string()
     .min(1)

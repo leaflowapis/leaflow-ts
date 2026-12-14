@@ -14,6 +14,16 @@ import { Fields } from "./fields.zod.js";
 import { View } from "./view.zod.js";
 
 export const ListDouyinXingtuCreatorVideosParams = zod.strictObject({
+  since: zod
+    .string()
+    .min(1)
+    .optional()
+    .describe("Only videos posted on or after this date (YYYY-MM-DD)."),
+  until: zod
+    .string()
+    .min(1)
+    .optional()
+    .describe("Only videos posted on or before this date (YYYY-MM-DD)."),
   cursor: zod
     .string()
     .min(1)

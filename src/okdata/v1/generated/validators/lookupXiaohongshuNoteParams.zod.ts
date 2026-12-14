@@ -15,6 +15,13 @@ import { View } from "./view.zod.js";
 
 export const LookupXiaohongshuNoteParams = zod.strictObject({
   url: zod.string().min(1).describe("A share link or page URL; the ID is read from it."),
+  xsec_token: zod
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      "Optional: the note’s xsec_token, as in a note link from search results or the share sheet (…?xsec_token=…), or the ext.xsec_token of a note from note search. A url that already carries one needs nothing here. With it the note is read faster and more reliably.",
+    ),
   view: View.optional(),
   fields: Fields.optional(),
 });
