@@ -45,10 +45,12 @@ import { UpdateEnablementRequest } from "./validators/updateEnablementRequest.zo
 
 /**
  * Requires `moderation:enablement.create`. Updates the project's data improvement mode while Content Moderation
- * is active. Defaults to `none` (zero raw-content retention). Switching to `project_private` permits storing
- * explicitly consented feedback samples solely for project-isolated calibration. Switching to `platform_opt_in`
- * additionally permits privacy-scrubbed, de-identified text edge cases to contribute to platform quality evaluation.
- * Switching back to `none` immediately removes any stored project calibration samples.
+ * is active. Defaults to `none` (zero raw-content retention). Switching to `project_private` lets human feedback
+ * save project-isolated calibration samples that activate automatically for this project only and can be listed
+ * or deleted anytime via `/api/v1/samples`. Switching to `platform_opt_in` additionally permits privacy-scrubbed,
+ * de-identified text edge cases from new requests created after opt-in to contribute to platform quality
+ * evaluation; earlier calibration samples are never retroactively included. Switching back to `none` immediately
+ * removes all stored project calibration samples.
  * Returns `403` (`ENABLEMENT_REQUIRED`) when inactive and `403` (`ENABLEMENT_SUSPENDED`) when suspended.
  * @summary Update project data improvement settings
  */
@@ -79,7 +81,8 @@ export const GetModerationParams = zod.strictObject({
 
 /**
  * Requires `moderation:feedback.write`, plus `moderation:feedback.manage` when reviewing another caller's
- * assessment in the same project, and `moderation:samples.write` when attaching an explicitly consented sample.
+ * assessment in the same project, and `moderation:samples.write` when attaching an explicitly consented
+ * calibration sample. Attached calibration samples activate automatically for the authenticated project only.
  * @summary Record or replace the current human label for one check
  */
 export const putCheckFeedbackPathCheckIdRegExp = new RegExp("^[a-z][a-z0-9_]{0,47}$");
@@ -395,4 +398,42 @@ export const ListRequestsQueryParams = zod.strictObject({
  */
 export const GetRequestParams = zod.strictObject({
   requestId: zod.uuid(),
+});
+
+/**
+ * Requires `moderation:samples.write`. Returns calibration samples saved under the authenticated project,
+ * ordered by creation time descending. Page offsets above 10000 are rejected.
+ * @summary List project calibration samples
+ */
+export const listSamplesQueryCheckIdRegExp = new RegExp("^[a-z][a-z0-9_]{0,47}$");
+export const listSamplesQueryPageDefault = 1;
+export const listSamplesQueryPageMax = 2147483647;
+
+export const listSamplesQueryPageSizeDefault = 50;
+export const listSamplesQueryPageSizeMax = 200;
+
+export const ListSamplesQueryParams = zod.strictObject({
+  type: zod.enum(["categories", "rules", "signals"]).optional(),
+  check_id: zod.string().regex(listSamplesQueryCheckIdRegExp).optional(),
+  page: zod
+    .int()
+    .min(1)
+    .max(listSamplesQueryPageMax)
+    .default(listSamplesQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listSamplesQueryPageSizeMax)
+    .default(listSamplesQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Requires `moderation:samples.write`. Permanently removes a calibration sample from the authenticated project
+ * so it no longer influences future moderation assessments.
+ * @summary Delete a project calibration sample
+ */
+export const DeleteSampleParams = zod.strictObject({
+  sampleId: zod.uuid(),
 });

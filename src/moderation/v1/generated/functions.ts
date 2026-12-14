@@ -32,6 +32,7 @@ import { decodeResponse } from "../../../response.js";
 import type {
   BatchGetJobsRequest,
   BatchGetJobsResponse,
+  CalibrationSamplePage,
   CheckType,
   CreateEnablementResponseBody,
   CreateJobHeaders,
@@ -53,6 +54,7 @@ import type {
   ListJobsParams,
   ListPolicyVersionsParams,
   ListRequestsParams,
+  ListSamplesParams,
   ListUsageBreakdownParams,
   Moderation,
   ModerationDetail,
@@ -237,10 +239,12 @@ export const getUpdateEnablementUrl = () => {
 
 /**
  * Requires `moderation:enablement.create`. Updates the project's data improvement mode while Content Moderation
- * is active. Defaults to `none` (zero raw-content retention). Switching to `project_private` permits storing
- * explicitly consented feedback samples solely for project-isolated calibration. Switching to `platform_opt_in`
- * additionally permits privacy-scrubbed, de-identified text edge cases to contribute to platform quality evaluation.
- * Switching back to `none` immediately removes any stored project calibration samples.
+ * is active. Defaults to `none` (zero raw-content retention). Switching to `project_private` lets human feedback
+ * save project-isolated calibration samples that activate automatically for this project only and can be listed
+ * or deleted anytime via `/api/v1/samples`. Switching to `platform_opt_in` additionally permits privacy-scrubbed,
+ * de-identified text edge cases from new requests created after opt-in to contribute to platform quality
+ * evaluation; earlier calibration samples are never retroactively included. Switching back to `none` immediately
+ * removes all stored project calibration samples.
  * Returns `403` (`ENABLEMENT_REQUIRED`) when inactive and `403` (`ENABLEMENT_SUSPENDED`) when suspended.
  * @summary Update project data improvement settings
  */
@@ -473,7 +477,8 @@ export const getPutCheckFeedbackUrl = (moderationId: string, type: CheckType, ch
 
 /**
  * Requires `moderation:feedback.write`, plus `moderation:feedback.manage` when reviewing another caller's
- * assessment in the same project, and `moderation:samples.write` when attaching an explicitly consented sample.
+ * assessment in the same project, and `moderation:samples.write` when attaching an explicitly consented
+ * calibration sample. Attached calibration samples activate automatically for the authenticated project only.
  * @summary Record or replace the current human label for one check
  */
 export const putCheckFeedback = async (
@@ -1476,4 +1481,106 @@ export const getRequest = async (
     {},
   )) as getRequestResponse["data"];
   return { data, status: res.status, headers: res.headers } as getRequestResponse;
+};
+
+export type listSamplesResponse200 = {
+  data: CalibrationSamplePage;
+  status: 200;
+};
+
+export type listSamplesResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listSamplesResponseSuccess = listSamplesResponse200 & {
+  headers: Headers;
+};
+export type listSamplesResponseError = listSamplesResponseDefault & {
+  headers: Headers;
+};
+
+export type listSamplesResponse = listSamplesResponseSuccess | listSamplesResponseError;
+
+export const getListSamplesUrl = (params?: ListSamplesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://moderation.leaflow.cloud/api/v1/samples?${stringifiedParams}`
+    : `https://moderation.leaflow.cloud/api/v1/samples`;
+};
+
+/**
+ * Requires `moderation:samples.write`. Returns calibration samples saved under the authenticated project,
+ * ordered by creation time descending. Page offsets above 10000 are rejected.
+ * @summary List project calibration samples
+ */
+export const listSamples = async (
+  params?: ListSamplesParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listSamplesResponse> => {
+  const res = await (fetchFn ?? fetch)(getListSamplesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listSamplesResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listSamplesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listSamplesResponse;
+};
+
+export type deleteSampleResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteSampleResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteSampleResponseSuccess = deleteSampleResponse204 & {
+  headers: Headers;
+};
+export type deleteSampleResponseError = deleteSampleResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteSampleResponse = deleteSampleResponseSuccess | deleteSampleResponseError;
+
+export const getDeleteSampleUrl = (sampleId: Uuid) => {
+  return `https://moderation.leaflow.cloud/api/v1/samples/${encodeURIComponent(String(sampleId))}`;
+};
+
+/**
+ * Requires `moderation:samples.write`. Permanently removes a calibration sample from the authenticated project
+ * so it no longer influences future moderation assessments.
+ * @summary Delete a project calibration sample
+ */
+export const deleteSample = async (
+  sampleId: Uuid,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteSampleResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteSampleUrl(sampleId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteSampleResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteSampleResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteSampleResponse;
 };

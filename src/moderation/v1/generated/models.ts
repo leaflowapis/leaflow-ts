@@ -690,6 +690,43 @@ export interface RequestDetail {
   media: MediaUsage;
 }
 
+export interface CalibrationSample {
+  id: Uuid;
+  moderation_id: Uuid;
+  caller_id: Uuid;
+  type: CheckType;
+  check_id: RuleID;
+  verdict: Verdict;
+  expected: Expected;
+  reason?: FeedbackReason;
+  modality: Modality;
+  /**
+   * Truncated text excerpt for text calibration samples. Omitted for image samples.
+   * @maxLength 1500
+   */
+  text_preview?: string;
+  status: SampleStatus;
+  created_at: string;
+  expires_at: string;
+}
+
+/**
+ * Pagination metadata for stable numbered pages. total_count is returned only when the operation can determine it without an unbounded scan.
+ */
+export interface OffsetPagination {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  page_size: number;
+  /** @minimum 0 */
+  total_count?: number;
+}
+
+export interface CalibrationSamplePage {
+  items: CalibrationSample[];
+  pagination: OffsetPagination;
+}
+
 export type EnablementFailureReason =
   (typeof EnablementFailureReason)[keyof typeof EnablementFailureReason];
 
@@ -782,6 +819,16 @@ export interface ErrorStatus {
  */
 export interface Error {
   error: ErrorStatus;
+}
+
+/**
+ * Pagination metadata for keyset traversal. Pass next_cursor as cursor to read the following page; null means there is no following page.
+ */
+export interface CursorPagination {
+  /** @minimum 1 */
+  page_size: number;
+  /** @nullable */
+  next_cursor?: string | null;
 }
 
 export type IdempotencyKeyOptionalParameter = string;
@@ -1081,4 +1128,21 @@ export type ListRequestsParams = {
    * @maxLength 2048
    */
   cursor?: CursorParameter;
+};
+
+export type ListSamplesParams = {
+  type?: CheckType;
+  check_id?: RuleID;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
 };
