@@ -118,6 +118,7 @@ import type {
   Plan,
   PlanList,
   PreviewInvoicePaymentParams,
+  PreviewProjectAssignmentInvitationRequest,
   PreviewProjectAssignmentRequest,
   PreviewWithdrawalParams,
   Price,
@@ -129,6 +130,7 @@ import type {
   ProjectAssignment,
   ProjectAssignmentInvitation,
   ProjectAssignmentInvitationList,
+  ProjectAssignmentInvitationPreview,
   ProjectAssignmentList,
   ProjectAssignmentPreview,
   QuoteBatch,
@@ -1613,6 +1615,83 @@ export const unlinkProjectBillingAccount = async (
   return { data, status: res.status, headers: res.headers } as unlinkProjectBillingAccountResponse;
 };
 
+export type previewProjectAssignmentInvitationResponse200 = {
+  data: ProjectAssignmentInvitationPreview;
+  status: 200;
+};
+
+export type previewProjectAssignmentInvitationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type previewProjectAssignmentInvitationResponseSuccess =
+  previewProjectAssignmentInvitationResponse200 & {
+    headers: Headers;
+  };
+export type previewProjectAssignmentInvitationResponseError =
+  previewProjectAssignmentInvitationResponseDefault & {
+    headers: Headers;
+  };
+
+export type previewProjectAssignmentInvitationResponse =
+  | previewProjectAssignmentInvitationResponseSuccess
+  | previewProjectAssignmentInvitationResponseError;
+
+export const getPreviewProjectAssignmentInvitationUrl = (projectId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/assignments/${encodeURIComponent(String(projectId))}/invitations`;
+};
+
+/**
+ * The current billing account owner can check the project before selecting a member.
+ * Supply preview.recipient_user_id to also check the intended recipient. An empty
+ * blockers list covers only the checks requested. No invitation is sent, no account
+ * is changed and no funds are reserved. Creating an invitation checks again.
+ * @summary Preview a project billing invitation
+ */
+export const previewProjectAssignmentInvitation = async (
+  projectId: string,
+  previewProjectAssignmentInvitationRequest: PreviewProjectAssignmentInvitationRequest["preview"],
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<previewProjectAssignmentInvitationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getPreviewProjectAssignmentInvitationUrl(projectId), {
+    ...options,
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify({ preview: previewProjectAssignmentInvitationRequest }),
+  });
+  const data: previewProjectAssignmentInvitationResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as previewProjectAssignmentInvitationResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as previewProjectAssignmentInvitationResponse;
+};
+
 export type createProjectAssignmentInvitationResponse201 = {
   data: ProjectAssignmentInvitation;
   status: 201;
@@ -1645,6 +1724,10 @@ export const getCreateProjectAssignmentInvitationUrl = (projectId: string) => {
  * with billing:finance.manage to choose
  * their own account. Only one invitation can be active. It expires after 24 hours or when the
  * current assignment ends. Paid periods stay in place and refunds go to the original accounts.
+ * A change after the preview can still prevent creation. For BILLING_ASSIGNMENT_SWITCH_BLOCKED,
+ * error.metadata.blocker identifies the reason. When it is metered_usage, blocker_detail can
+ * further identify active_metered_resource, metered_subscription, pending_usage_settlement
+ * or pending_statement.
  * @summary Invite a project member to take over billing
  */
 export const createProjectAssignmentInvitation = async (

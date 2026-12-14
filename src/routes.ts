@@ -1353,6 +1353,15 @@ export const routes = [
   {
     service: "billing",
     contract: "billing",
+    method: "QUERY",
+    path: "/api/v1/assignments/{projectId}/invitations",
+    operationId: "preview-project-assignment-invitation",
+    securityScheme: "AccessToken",
+    upstreamUrl: "https://billing.leaflow.cloud",
+  },
+  {
+    service: "billing",
+    contract: "billing",
     method: "POST",
     path: "/api/v1/assignments/{projectId}/invitations",
     operationId: "create-project-assignment-invitation",

@@ -856,6 +856,24 @@ export interface ProjectAssignmentList {
   pagination: OffsetPagination;
 }
 
+export type PreviewProjectAssignmentInvitationRequestPreview = {
+  recipient_user_id?: string;
+};
+
+export interface PreviewProjectAssignmentInvitationRequest {
+  preview: PreviewProjectAssignmentInvitationRequestPreview;
+}
+
+export interface ProjectAssignmentInvitationPreview {
+  /**
+   * Reasons that prevent sending an invitation. Possible values include pending_order,
+   * open_checkout, active_metered_resource, metered_subscription, pending_usage_settlement,
+   * pending_statement, ineligible_subscription, assignment_changed, source_unavailable,
+   * invitation_exists and recipient_permission_denied. Unknown reasons also prevent sending.
+   */
+  blockers: string[];
+}
+
 export interface CreateProjectAssignmentInvitationRequest {
   recipient_user_id: string;
 }

@@ -58,6 +58,20 @@ function responseClient(module) {
           options = { ...options, context: { ...context, spec: { ...spec, paths } } };
         }
       }
+      // 仅对契约声明的预览请求隐藏传输层包装，模型及校验器仍描述实际请求体。
+      if (verb.verb === "query" && verb.body.originalSchema?.["x-sdk-unwrap-preview"] === true) {
+        const props = verb.props.map((prop) =>
+          prop.type === "body"
+            ? {
+                ...prop,
+                definition: prop.definition + '["preview"]',
+                implementation: prop.implementation + '["preview"]',
+              }
+            : prop,
+        );
+        const body = { ...verb.body, implementation: `{ preview: ${verb.body.implementation} }` };
+        verb = { ...verb, props, body };
+      }
       const generated = await clients.fetch.client(verb, options);
       const code = generated.implementation;
       const syntax = ts.createSourceFile("functions.ts", code, ts.ScriptTarget.ESNext, true);

@@ -65,6 +65,8 @@ import { PayInvoiceRequest } from "./validators/payInvoiceRequest.zod.js";
 
 import { PaymentMethodSetup } from "./validators/paymentMethodSetup.zod.js";
 
+import { PreviewProjectAssignmentInvitationRequest } from "./validators/previewProjectAssignmentInvitationRequest.zod.js";
+
 import { PreviewProjectAssignmentRequest } from "./validators/previewProjectAssignmentRequest.zod.js";
 
 import { PriceSearch } from "./validators/priceSearch.zod.js";
@@ -489,6 +491,10 @@ export const PreviewProjectAssignmentBody = PreviewProjectAssignmentRequest;
  * with billing:finance.manage to choose
  * their own account. Only one invitation can be active. It expires after 24 hours or when the
  * current assignment ends. Paid periods stay in place and refunds go to the original accounts.
+ * A change after the preview can still prevent creation. For BILLING_ASSIGNMENT_SWITCH_BLOCKED,
+ * error.metadata.blocker identifies the reason. When it is metered_usage, blocker_detail can
+ * further identify active_metered_resource, metered_subscription, pending_usage_settlement
+ * or pending_statement.
  * @summary Invite a project member to take over billing
  */
 export const CreateProjectAssignmentInvitationParams = zod.strictObject({
@@ -525,6 +531,19 @@ export const ListProjectAssignmentInvitationsQueryParams = zod.strictObject({
     .default(listProjectAssignmentInvitationsQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
 });
+
+/**
+ * The current billing account owner can check the project before selecting a member.
+ * Supply preview.recipient_user_id to also check the intended recipient. An empty
+ * blockers list covers only the checks requested. No invitation is sent, no account
+ * is changed and no funds are reserved. Creating an invitation checks again.
+ * @summary Preview a project billing invitation
+ */
+export const PreviewProjectAssignmentInvitationParams = zod.strictObject({
+  projectId: zod.uuid(),
+});
+
+export const PreviewProjectAssignmentInvitationBody = PreviewProjectAssignmentInvitationRequest;
 
 /**
  * Either the current account owner or the invited user can end this invitation.
