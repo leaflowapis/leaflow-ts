@@ -65,8 +65,6 @@ import { RenameSSHKeyRequestBody } from "./validators/renameSSHKeyRequestBody.zo
 
 import { SearchProjectsRequestBody } from "./validators/searchProjectsRequestBody.zod.js";
 
-import { SubmitKYCVerificationRequestBody } from "./validators/submitKYCVerificationRequestBody.zod.js";
-
 import { UpdateAccountRequestBody } from "./validators/updateAccountRequestBody.zod.js";
 
 /**
@@ -93,12 +91,6 @@ export const RequestAccountDeletionQueryParams = zod.strictObject({
       "Must be true. Confirms that any remaining balance and prepaid benefits are forfeited when the deletion is carried out.",
     ),
 });
-
-/**
- * Submits a manual KYC verification request for an individual, enterprise, or organization. A pending submission or an already verified profile is refused; a rejected or revoked account may submit again.
- * @summary Submit a manual KYC verification
- */
-export const SubmitKycVerificationBody = SubmitKYCVerificationRequestBody;
 
 /**
  * Most recent first.

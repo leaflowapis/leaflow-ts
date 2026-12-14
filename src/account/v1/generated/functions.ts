@@ -54,7 +54,6 @@ import type {
   AcceptedInvitationResponseBody,
   AccountDeletionResource,
   AccountKYCResource,
-  AccountKYCVerificationResource,
   AccountResource,
   ApplicationResource,
   AuthorizeApplicationRequestBody,
@@ -84,7 +83,6 @@ import type {
   ScopedTokenResponseBody,
   SearchProjectsRequestBody,
   SettingsResource,
-  SubmitKYCVerificationRequestBody,
   UpdateAccountRequestBody,
 } from "./models.js";
 
@@ -532,73 +530,6 @@ export const getKyc = async (
     {},
   )) as getKycResponse["data"];
   return { data, status: res.status, headers: res.headers } as getKycResponse;
-};
-
-export type submitKycVerificationResponse202 = {
-  data: AccountKYCVerificationResource;
-  status: 202;
-};
-
-export type submitKycVerificationResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 202>;
-};
-
-export type submitKycVerificationResponseSuccess = submitKycVerificationResponse202 & {
-  headers: Headers;
-};
-export type submitKycVerificationResponseError = submitKycVerificationResponseDefault & {
-  headers: Headers;
-};
-
-export type submitKycVerificationResponse =
-  | submitKycVerificationResponseSuccess
-  | submitKycVerificationResponseError;
-
-export const getSubmitKycVerificationUrl = () => {
-  return `https://account.leaflow.cloud/api/v1/kyc/verifications`;
-};
-
-/**
- * Submits a manual KYC verification request for an individual, enterprise, or organization. A pending submission or an already verified profile is refused; a rejected or revoked account may submit again.
- * @summary Submit a manual KYC verification
- */
-export const submitKycVerification = async (
-  submitKYCVerificationRequestBody: SubmitKYCVerificationRequestBody,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<submitKycVerificationResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getSubmitKycVerificationUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(submitKYCVerificationRequestBody),
-  });
-  const data: submitKycVerificationResponse["data"] = (await decodeResponse(
-    res,
-    { "202": "json", default: "json" },
-    {},
-  )) as submitKycVerificationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as submitKycVerificationResponse;
 };
 
 export type listSshKeysResponse200 = {

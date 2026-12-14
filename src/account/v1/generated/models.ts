@@ -354,40 +354,6 @@ export interface AccountKYCResource {
   profile?: AccountKYCProfileResource;
 }
 
-export interface SubmitKYCVerificationRequestBody {
-  /**
-   * ISO 3166-1 alpha-2 issuing country or region code
-   * @minLength 2
-   * @maxLength 2
-   */
-  document_country: string;
-  /**
-   * Official document or registration number; never returned in full by standard endpoints
-   * @minLength 4
-   * @maxLength 64
-   */
-  document_number: string;
-  document_type: KYCDocumentType;
-  /**
-   * Optional Latin or romanized legal name
-   * @maxLength 255
-   */
-  latin_name?: string;
-  /**
-   * Legal name of the individual, enterprise, or organization
-   * @minLength 1
-   * @maxLength 255
-   */
-  legal_name: string;
-  /**
-   * Required for enterprise and organization subjects; omitted for individuals
-   * @maxLength 255
-   */
-  representative_name?: string;
-  representative_role?: KYCRepresentativeRole;
-  subject_type: KYCSubjectType;
-}
-
 export type SSHKeyResourceStatus = (typeof SSHKeyResourceStatus)[keyof typeof SSHKeyResourceStatus];
 
 export const SSHKeyResourceStatus = {
