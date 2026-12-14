@@ -53,6 +53,8 @@ import type {
   AcceptInvitationByTokenRequestBody,
   AcceptedInvitationResponseBody,
   AccountDeletionResource,
+  AccountKYCResource,
+  AccountKYCVerificationResource,
   AccountResource,
   ApplicationResource,
   AuthorizeApplicationRequestBody,
@@ -62,7 +64,6 @@ import type {
   CreateSSHKeyRequestBody,
   Error,
   ExchangeServiceAccountTokenRequestBody,
-  IdentityVerificationResource,
   InvitationPreviewResource,
   LengthAwarePageAuthorizedApplicationResource,
   LengthAwarePageInvitationResource,
@@ -83,7 +84,7 @@ import type {
   ScopedTokenResponseBody,
   SearchProjectsRequestBody,
   SettingsResource,
-  SubmitIdentityVerificationRequestBody,
+  SubmitKYCVerificationRequestBody,
   UpdateAccountRequestBody,
 } from "./models.js";
 
@@ -490,85 +491,83 @@ export const cancelAccountDeletion = async (
   return { data, status: res.status, headers: res.headers } as cancelAccountDeletionResponse;
 };
 
-export type getIdentityVerificationResponse200 = {
-  data: IdentityVerificationResource;
+export type getKycResponse200 = {
+  data: AccountKYCResource;
   status: 200;
 };
 
-export type getIdentityVerificationResponseDefault = {
+export type getKycResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type getIdentityVerificationResponseSuccess = getIdentityVerificationResponse200 & {
+export type getKycResponseSuccess = getKycResponse200 & {
   headers: Headers;
 };
-export type getIdentityVerificationResponseError = getIdentityVerificationResponseDefault & {
+export type getKycResponseError = getKycResponseDefault & {
   headers: Headers;
 };
 
-export type getIdentityVerificationResponse =
-  | getIdentityVerificationResponseSuccess
-  | getIdentityVerificationResponseError;
+export type getKycResponse = getKycResponseSuccess | getKycResponseError;
 
-export const getGetIdentityVerificationUrl = () => {
-  return `https://account.leaflow.cloud/api/v1/identity-verification`;
+export const getGetKycUrl = () => {
+  return `https://account.leaflow.cloud/api/v1/kyc`;
 };
 
 /**
- * The status is `UNVERIFIED` rather than 404 when nothing has been submitted. The legal name and the document number appear in no response.
- * @summary Get identity verification status
+ * Returns the account's current KYC profile (if verified or revoked) and its latest verification attempt. Full document numbers are never returned.
+ * @summary Get KYC profile and latest verification
  */
-export const getIdentityVerification = async (
+export const getKyc = async (
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<getIdentityVerificationResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetIdentityVerificationUrl(), {
+): Promise<getKycResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetKycUrl(), {
     ...options,
     method: "GET",
   });
-  const data: getIdentityVerificationResponse["data"] = (await decodeResponse(
+  const data: getKycResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as getIdentityVerificationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getIdentityVerificationResponse;
+  )) as getKycResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getKycResponse;
 };
 
-export type submitIdentityVerificationResponse202 = {
-  data: IdentityVerificationResource;
+export type submitKycVerificationResponse202 = {
+  data: AccountKYCVerificationResource;
   status: 202;
 };
 
-export type submitIdentityVerificationResponseDefault = {
+export type submitKycVerificationResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 202>;
 };
 
-export type submitIdentityVerificationResponseSuccess = submitIdentityVerificationResponse202 & {
+export type submitKycVerificationResponseSuccess = submitKycVerificationResponse202 & {
   headers: Headers;
 };
-export type submitIdentityVerificationResponseError = submitIdentityVerificationResponseDefault & {
+export type submitKycVerificationResponseError = submitKycVerificationResponseDefault & {
   headers: Headers;
 };
 
-export type submitIdentityVerificationResponse =
-  | submitIdentityVerificationResponseSuccess
-  | submitIdentityVerificationResponseError;
+export type submitKycVerificationResponse =
+  | submitKycVerificationResponseSuccess
+  | submitKycVerificationResponseError;
 
-export const getSubmitIdentityVerificationUrl = () => {
-  return `https://account.leaflow.cloud/api/v1/identity-verification`;
+export const getSubmitKycVerificationUrl = () => {
+  return `https://account.leaflow.cloud/api/v1/kyc/verifications`;
 };
 
 /**
- * A submission awaiting review, and an account already verified, are both refused. A rejected submission may be corrected and sent again.
- * @summary Submit identity verification
+ * Submits a manual KYC verification request for an individual, enterprise, or organization. A pending submission or an already verified profile is refused; a rejected or revoked account may submit again.
+ * @summary Submit a manual KYC verification
  */
-export const submitIdentityVerification = async (
-  submitIdentityVerificationRequestBody: SubmitIdentityVerificationRequestBody,
+export const submitKycVerification = async (
+  submitKYCVerificationRequestBody: SubmitKYCVerificationRequestBody,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<submitIdentityVerificationResponse> => {
+): Promise<submitKycVerificationResponse> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -588,18 +587,18 @@ export const submitIdentityVerification = async (
     }
     return headers;
   };
-  const res = await (fetchFn ?? fetch)(getSubmitIdentityVerificationUrl(), {
+  const res = await (fetchFn ?? fetch)(getSubmitKycVerificationUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(submitIdentityVerificationRequestBody),
+    body: JSON.stringify(submitKYCVerificationRequestBody),
   });
-  const data: submitIdentityVerificationResponse["data"] = (await decodeResponse(
+  const data: submitKycVerificationResponse["data"] = (await decodeResponse(
     res,
     { "202": "json", default: "json" },
     {},
-  )) as submitIdentityVerificationResponse["data"];
-  return { data, status: res.status, headers: res.headers } as submitIdentityVerificationResponse;
+  )) as submitKycVerificationResponse["data"];
+  return { data, status: res.status, headers: res.headers } as submitKycVerificationResponse;
 };
 
 export type listSshKeysResponse200 = {

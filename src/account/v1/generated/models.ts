@@ -233,42 +233,159 @@ export interface UpdateAccountRequestBody {
 }
 
 /**
- * PERSONAL and ENTERPRISE are two kinds of subject rather than two levels, and are not ordered
+ * Kind of legal subject verified for the account
  */
-export type IdentityVerificationResourceStatus =
-  (typeof IdentityVerificationResourceStatus)[keyof typeof IdentityVerificationResourceStatus];
+export type KYCSubjectType = (typeof KYCSubjectType)[keyof typeof KYCSubjectType];
 
-export const IdentityVerificationResourceStatus = {
-  UNVERIFIED: "UNVERIFIED",
-  PENDING: "PENDING",
-  PERSONAL: "PERSONAL",
-  ENTERPRISE: "ENTERPRISE",
-  REJECTED: "REJECTED",
+export const KYCSubjectType = {
+  individual: "individual",
+  enterprise: "enterprise",
+  organization: "organization",
 } as const;
 
-export interface IdentityVerificationResource {
-  reject_reason: string;
-  /** PERSONAL and ENTERPRISE are two kinds of subject rather than two levels, and are not ordered */
-  status: IdentityVerificationResourceStatus;
+/**
+ * Type of official identity or registration document
+ */
+export type KYCDocumentType = (typeof KYCDocumentType)[keyof typeof KYCDocumentType];
+
+export const KYCDocumentType = {
+  national_id: "national_id",
+  passport: "passport",
+  hk_macau_id: "hk_macau_id",
+  taiwan_id: "taiwan_id",
+  business_license: "business_license",
+  company_registration: "company_registration",
+  org_certificate: "org_certificate",
+  other: "other",
+} as const;
+
+/**
+ * Role of the natural person representing an enterprise or organization
+ */
+export type KYCRepresentativeRole =
+  (typeof KYCRepresentativeRole)[keyof typeof KYCRepresentativeRole];
+
+export const KYCRepresentativeRole = {
+  none: "none",
+  legal_representative: "legal_representative",
+  authorized_agent: "authorized_agent",
+} as const;
+
+/**
+ * Verification channel identifier (such as `manual` or an external eKYC/KYB provider code). Open string so new providers can be added without breaking clients.
+ * @minLength 1
+ * @maxLength 64
+ */
+export type KYCProvider = string;
+
+/**
+ * Lifecycle status of the account's authoritative KYC profile
+ */
+export type KYCProfileStatus = (typeof KYCProfileStatus)[keyof typeof KYCProfileStatus];
+
+export const KYCProfileStatus = {
+  verified: "verified",
+  revoked: "revoked",
+} as const;
+
+/**
+ * Lifecycle status of an individual KYC verification attempt
+ */
+export type KYCVerificationStatus =
+  (typeof KYCVerificationStatus)[keyof typeof KYCVerificationStatus];
+
+export const KYCVerificationStatus = {
+  initiated: "initiated",
+  pending_review: "pending_review",
+  approved: "approved",
+  rejected: "rejected",
+  expired: "expired",
+  canceled: "canceled",
+} as const;
+
+export interface AccountKYCProfileResource {
+  /** ISO 3166-1 alpha-2 issuing country or region code, or empty when unclassified */
+  document_country: string;
+  /** Masked document number safe for display */
+  document_number_masked: string;
+  document_type: KYCDocumentType;
+  /** Optional Latin or romanized legal name */
+  latin_name: string;
+  /** Verified legal name of the individual, enterprise, or organization */
+  legal_name: string;
+  provider: KYCProvider;
+  /** Name of the representative for enterprise or organization subjects; empty for individuals */
+  representative_name: string;
+  representative_role: KYCRepresentativeRole;
+  revoke_reason: string;
   /** @nullable */
-  submitted_at: string | null;
-  /** @nullable */
-  verified_at: string | null;
+  revoked_at: string | null;
+  status: KYCProfileStatus;
+  subject_type: KYCSubjectType;
+  verified_at: string;
 }
 
-export interface SubmitIdentityVerificationRequestBody {
+export interface AccountKYCVerificationResource {
+  created_at: string;
+  /** @nullable */
+  decided_at: string | null;
+  /** ISO 3166-1 alpha-2 issuing country or region code, or empty when unclassified */
+  document_country: string;
+  /** Masked document number safe for display */
+  document_number_masked: string;
+  document_type: KYCDocumentType;
+  /** @nullable */
+  expires_at: string | null;
+  id: string;
+  latin_name: string;
+  legal_name: string;
+  provider: KYCProvider;
+  reject_reason: string;
+  representative_name: string;
+  representative_role: KYCRepresentativeRole;
+  status: KYCVerificationStatus;
+  subject_type: KYCSubjectType;
+  /** @nullable */
+  submitted_at: string | null;
+}
+
+export interface AccountKYCResource {
+  latest_verification?: AccountKYCVerificationResource;
+  profile?: AccountKYCProfileResource;
+}
+
+export interface SubmitKYCVerificationRequestBody {
   /**
-   * The document number. It is returned by no endpoint, and one number cannot be attached to two accounts
-   * @minLength 6
+   * ISO 3166-1 alpha-2 issuing country or region code
+   * @minLength 2
+   * @maxLength 2
+   */
+  document_country: string;
+  /**
+   * Official document or registration number; never returned in full by standard endpoints
+   * @minLength 4
    * @maxLength 64
    */
-  id_number: string;
+  document_number: string;
+  document_type: KYCDocumentType;
   /**
-   * The legal name. It is returned by no endpoint
-   * @minLength 1
-   * @maxLength 128
+   * Optional Latin or romanized legal name
+   * @maxLength 255
    */
-  real_name: string;
+  latin_name?: string;
+  /**
+   * Legal name of the individual, enterprise, or organization
+   * @minLength 1
+   * @maxLength 255
+   */
+  legal_name: string;
+  /**
+   * Required for enterprise and organization subjects; omitted for individuals
+   * @maxLength 255
+   */
+  representative_name?: string;
+  representative_role?: KYCRepresentativeRole;
+  subject_type: KYCSubjectType;
 }
 
 export type SSHKeyResourceStatus = (typeof SSHKeyResourceStatus)[keyof typeof SSHKeyResourceStatus];

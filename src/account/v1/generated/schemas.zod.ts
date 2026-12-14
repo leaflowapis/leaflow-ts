@@ -65,7 +65,7 @@ import { RenameSSHKeyRequestBody } from "./validators/renameSSHKeyRequestBody.zo
 
 import { SearchProjectsRequestBody } from "./validators/searchProjectsRequestBody.zod.js";
 
-import { SubmitIdentityVerificationRequestBody } from "./validators/submitIdentityVerificationRequestBody.zod.js";
+import { SubmitKYCVerificationRequestBody } from "./validators/submitKYCVerificationRequestBody.zod.js";
 
 import { UpdateAccountRequestBody } from "./validators/updateAccountRequestBody.zod.js";
 
@@ -95,10 +95,10 @@ export const RequestAccountDeletionQueryParams = zod.strictObject({
 });
 
 /**
- * A submission awaiting review, and an account already verified, are both refused. A rejected submission may be corrected and sent again.
- * @summary Submit identity verification
+ * Submits a manual KYC verification request for an individual, enterprise, or organization. A pending submission or an already verified profile is refused; a rejected or revoked account may submit again.
+ * @summary Submit a manual KYC verification
  */
-export const SubmitIdentityVerificationBody = SubmitIdentityVerificationRequestBody;
+export const SubmitKycVerificationBody = SubmitKYCVerificationRequestBody;
 
 /**
  * Most recent first.
