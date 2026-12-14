@@ -1054,6 +1054,62 @@ export const InstanceImageType = {
 } as const;
 
 /**
+ * Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`.
+ */
+export type ImageSummaryType = (typeof ImageSummaryType)[keyof typeof ImageSummaryType];
+
+export const ImageSummaryType = {
+  public: "public",
+  private: "private",
+} as const;
+
+/**
+ * Sale status of a public image (`on_sale` or `off_sale`). Null for private images.
+ * @nullable
+ */
+export type ImageSummarySaleStatus =
+  | (typeof ImageSummarySaleStatus)[keyof typeof ImageSummarySaleStatus]
+  | null;
+
+export const ImageSummarySaleStatus = {
+  on_sale: "on_sale",
+  off_sale: "off_sale",
+} as const;
+
+/**
+ * Summary of an image referenced by an instance or launch template, including withdrawn or deleted images so existing resources keep displaying their operating system.
+ */
+export interface ImageSummary {
+  id: ImageId;
+  /** Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`. */
+  type: ImageSummaryType;
+  name: string;
+  os_family: string;
+  os_version: string;
+  architecture: string;
+  /**
+   * The account this image lets you log in as.
+   * @maxLength 32
+   */
+  login_username: string;
+  /** The minimum boot volume size, in GiB, required by this image. */
+  min_volume_size_gib: number;
+  /** The minimum memory, in MiB, required by this image. */
+  min_memory_mib: number;
+  /** False means a new password can only be set by rebuilding an instance created from this image. */
+  supports_password_reset: boolean;
+  /** Whether instances created from this image can join Leaflow Fleet (`join_fleet`). */
+  supports_fleet: boolean;
+  /**
+   * Sale status of a public image (`on_sale` or `off_sale`). Null for private images.
+   * @nullable
+   */
+  sale_status: ImageSummarySaleStatus;
+  /** Whether this image is currently usable to boot or rebuild an instance. True for an `off_sale` public image whose backing image is intact, because instances already running it can still rebuild onto it; false when the image was deleted, suspended, or its backing image is no longer usable. */
+  available: boolean;
+}
+
+/**
  * `pending` until the instance is created: before the order is accepted no instance exists and addresses are null. Then `running`. `failed` means the instance was not created; `failure_reason` states why. The other values are the current state of the instance. A value naming an operation in progress (`starting`, `stopping`, `rebooting`, `rebuilding`, `rescuing`, `unrescuing`, `resizing`, `resetting_password`, `attaching_volume`, `detaching_volume`, `attaching_network_interface`, `detaching_network_interface`, `associating_elastic_ip`, `disassociating_elastic_ip`, `capturing_image`, `suspending`, `resuming`, `deleting`) is shown while that operation runs; the instance refuses another operation until it ends.
  */
 export type InstanceStatus = (typeof InstanceStatus)[keyof typeof InstanceStatus];
@@ -1185,6 +1241,8 @@ export interface Instance {
    * @nullable
    */
   image_type: InstanceImageType;
+  /** Summary of the image referenced by `image_id`, including withdrawn or deleted images so existing instances keep displaying their operating system. Null when the instance boots from a volume and therefore has no image, or when the image record is absent. */
+  image?: ImageSummary | null;
   instance_type_id: InstanceTypeId;
   /**
    * IPv6 address of the primary network interface; null when no IPv6 address is assigned. Assigned automatically to both existing and newly created interfaces when an IPv6 CIDR block is associated with the virtual private cloud. Disassociating the block removes this address and preserves the IPv4 configuration. The guest operating system must support IPv6 automatic configuration to use it.
@@ -1836,6 +1894,8 @@ export interface LaunchTemplateVersion {
   version_description: string;
   instance_type_id: InstanceTypeId | null;
   boot_volume: LaunchTemplateBootVolume | null;
+  /** Summary of the image referenced by `boot_volume.image_id`, including withdrawn or deleted images so saved versions keep displaying their operating system. Null when `boot_volume` is null or the referenced image is not accessible to this project. */
+  boot_image?: ImageSummary | null;
   data_volumes: LaunchTemplateDataVolume[];
   network_interface: LaunchTemplateNetworkInterface | null;
   elastic_ip: LaunchTemplateElasticIp | null;
@@ -2279,6 +2339,8 @@ export interface PublicImageResource {
   supports_fleet: boolean;
   /** `on_sale` images can install new instances. `off_sale` means the platform withdrew the image: it stops new purchases only, and instances already running it keep running and can still be rebuilt onto it. */
   sale_status: PublicImageResourceSaleStatus;
+  /** Whether this public image is currently usable to boot or rebuild instances. True for an `off_sale` image whose backing image is intact, because instances already running it can still rebuild onto it; false when the backing image is no longer usable. */
+  available?: boolean;
   created_at: string;
 }
 

@@ -65,6 +65,12 @@ export const PublicImageResource = zod
       .describe(
         "`on_sale` images can install new instances. `off_sale` means the platform withdrew the image: it stops new purchases only, and instances already running it keep running and can still be rebuilt onto it.",
       ),
+    available: zod
+      .boolean()
+      .optional()
+      .describe(
+        "Whether this public image is currently usable to boot or rebuild instances. True for an `off_sale` image whose backing image is intact, because instances already running it can still rebuild onto it; false when the backing image is no longer usable.",
+      ),
     created_at: zod.iso.datetime({ offset: true }),
   })
   .describe(

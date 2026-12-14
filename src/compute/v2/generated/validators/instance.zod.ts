@@ -23,6 +23,7 @@
 import * as zod from "zod";
 import { AvailabilityZoneId } from "./availabilityZoneId.zod.js";
 import { ImageId } from "./imageId.zod.js";
+import { ImageSummary } from "./imageSummary.zod.js";
 import { InstanceId } from "./instanceId.zod.js";
 import { InstanceRestriction } from "./instanceRestriction.zod.js";
 import { InstanceTypeId } from "./instanceTypeId.zod.js";
@@ -55,6 +56,12 @@ export const Instance = zod.strictObject({
     .nullable()
     .describe(
       "Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`. Null when the instance boots from a volume and therefore has no image",
+    ),
+  image: zod
+    .union([ImageSummary, zod.null()])
+    .optional()
+    .describe(
+      "Summary of the image referenced by `image_id`, including withdrawn or deleted images so existing instances keep displaying their operating system. Null when the instance boots from a volume and therefore has no image, or when the image record is absent.",
     ),
   instance_type_id: InstanceTypeId,
   ipv6_address: zod

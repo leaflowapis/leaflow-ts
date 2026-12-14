@@ -21,6 +21,7 @@
  * OpenAPI spec version: 2.0.0
  */
 import * as zod from "zod";
+import { ImageSummary } from "./imageSummary.zod.js";
 import { InstanceTypeId } from "./instanceTypeId.zod.js";
 import { LaunchTemplateBootVolume } from "./launchTemplateBootVolume.zod.js";
 import { LaunchTemplateDataVolume } from "./launchTemplateDataVolume.zod.js";
@@ -34,6 +35,12 @@ export const LaunchTemplateVersion = zod.strictObject({
   version_description: zod.string(),
   instance_type_id: zod.union([InstanceTypeId, zod.null()]),
   boot_volume: zod.union([LaunchTemplateBootVolume, zod.null()]),
+  boot_image: zod
+    .union([ImageSummary, zod.null()])
+    .optional()
+    .describe(
+      "Summary of the image referenced by `boot_volume.image_id`, including withdrawn or deleted images so saved versions keep displaying their operating system. Null when `boot_volume` is null or the referenced image is not accessible to this project.",
+    ),
   data_volumes: zod.array(LaunchTemplateDataVolume),
   network_interface: zod.union([LaunchTemplateNetworkInterface, zod.null()]),
   elastic_ip: zod.union([LaunchTemplateElasticIp, zod.null()]),
