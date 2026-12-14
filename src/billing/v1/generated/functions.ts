@@ -33,6 +33,7 @@ import type {
   ContactCreate,
   ContactList,
   ContactUpdate,
+  CreateProjectAssignmentInvitationRequest,
   CreditGrantList,
   CreditNote,
   CreditNoteItemList,
@@ -85,6 +86,7 @@ import type {
   ListPricesParams,
   ListProductsHeaders,
   ListProductsParams,
+  ListProjectAssignmentInvitationsParams,
   ListProjectAssignmentsParams,
   ListRefundsParams,
   ListRenewalOptionsParams,
@@ -116,6 +118,7 @@ import type {
   Plan,
   PlanList,
   PreviewInvoicePaymentParams,
+  PreviewProjectAssignmentRequest,
   PreviewWithdrawalParams,
   Price,
   PriceList,
@@ -124,7 +127,10 @@ import type {
   ProductId,
   ProductList,
   ProjectAssignment,
+  ProjectAssignmentInvitation,
+  ProjectAssignmentInvitationList,
   ProjectAssignmentList,
+  ProjectAssignmentPreview,
   QuoteBatch,
   QuoteBatchRequest,
   RefundList,
@@ -1417,6 +1423,76 @@ export const getProjectAssignment = async (
   return { data, status: res.status, headers: res.headers } as getProjectAssignmentResponse;
 };
 
+export type previewProjectAssignmentResponse200 = {
+  data: ProjectAssignmentPreview;
+  status: 200;
+};
+
+export type previewProjectAssignmentResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type previewProjectAssignmentResponseSuccess = previewProjectAssignmentResponse200 & {
+  headers: Headers;
+};
+export type previewProjectAssignmentResponseError = previewProjectAssignmentResponseDefault & {
+  headers: Headers;
+};
+
+export type previewProjectAssignmentResponse =
+  | previewProjectAssignmentResponseSuccess
+  | previewProjectAssignmentResponseError;
+
+export const getPreviewProjectAssignmentUrl = (projectId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/assignments/${encodeURIComponent(String(projectId))}`;
+};
+
+/**
+ * Checks whether your chosen account can pay for this project. Requires billing:finance.manage.
+ * When another user pays now, you also need their invitation. A preview reserves no money,
+ * consumes no invitation and changes no assignment. Check eligible before submitting the revision.
+ * @summary Preview a project assignment
+ */
+export const previewProjectAssignment = async (
+  projectId: string,
+  previewProjectAssignmentRequest: PreviewProjectAssignmentRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<previewProjectAssignmentResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getPreviewProjectAssignmentUrl(projectId), {
+    ...options,
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(previewProjectAssignmentRequest),
+  });
+  const data: previewProjectAssignmentResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as previewProjectAssignmentResponse["data"];
+  return { data, status: res.status, headers: res.headers } as previewProjectAssignmentResponse;
+};
+
 export type setProjectAssignmentResponse200 = {
   data: ProjectAssignment;
   status: 200;
@@ -1443,14 +1519,12 @@ export const getSetProjectAssignmentUrl = (projectId: string) => {
 };
 
 /**
- * Links the project to a billing account you own; you need the project permission
- * `billing:finance.manage`. A project without one is linked directly. Moving it to another
- * account has the same requirements as unlinking: you own both accounts, the project has no metered resources,
- * no subscriptions that have not ended and no orders in progress, and the current account has no unpaid
- * invoices. Nothing moves with the project; charges already incurred stay with the account linked when they
- * occurred.
- *
- * Refused once the project no longer accepts purchases because it is being deleted.
+ * Links the project to your account. Requires billing:finance.manage. Repeating the current
+ * assignment leaves it unchanged. To take over from another owner or keep running subscriptions,
+ * preview the assignment first and submit its revision. Only the invited recipient may take over.
+ * The invitation and the account's funds are checked again before the change takes effect.
+ * Eligible prepaid subscriptions keep their paid periods. Saved payment methods do not move and
+ * automatic renewal is turned off. Past charges and refunds stay with the original accounts.
  * @summary Set project assignment
  */
 export const setProjectAssignment = async (
@@ -1519,7 +1593,7 @@ export const getUnlinkProjectBillingAccountUrl = (projectId: string) => {
 };
 
 /**
- * Ends the project's current assignment; the assignment history is kept. You need to own the account and hold the project permission `billing:finance.manage`. Allowed only when the project has no metered resources, no subscriptions that have not ended and no orders in progress, including period-end changes, and the billing account has no unpaid invoices; invoices of orders awaiting payment do not count. Orders are not modified, so wait for them to complete. Charges already incurred stay with the billing account and are invoiced as usual. The project cannot make purchases until a billing account is linked again.
+ * Ends the project's current assignment; the assignment history is kept. You need to own the account and the project must be available for changes. Allowed only when the project has no metered resources, no subscriptions that have not ended and no orders in progress, including period-end changes, and the billing account has no unpaid invoices; invoices of orders awaiting payment do not count. Orders are not modified, so wait for them to complete. Charges already incurred stay with the billing account and are invoiced as usual. The project cannot make purchases until a billing account is linked again.
  * @summary Unlink project billing account
  */
 export const unlinkProjectBillingAccount = async (
@@ -1537,6 +1611,210 @@ export const unlinkProjectBillingAccount = async (
     undefined,
   )) as unlinkProjectBillingAccountResponse["data"];
   return { data, status: res.status, headers: res.headers } as unlinkProjectBillingAccountResponse;
+};
+
+export type createProjectAssignmentInvitationResponse201 = {
+  data: ProjectAssignmentInvitation;
+  status: 201;
+};
+
+export type createProjectAssignmentInvitationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createProjectAssignmentInvitationResponseSuccess =
+  createProjectAssignmentInvitationResponse201 & {
+    headers: Headers;
+  };
+export type createProjectAssignmentInvitationResponseError =
+  createProjectAssignmentInvitationResponseDefault & {
+    headers: Headers;
+  };
+
+export type createProjectAssignmentInvitationResponse =
+  | createProjectAssignmentInvitationResponseSuccess
+  | createProjectAssignmentInvitationResponseError;
+
+export const getCreateProjectAssignmentInvitationUrl = (projectId: string) => {
+  return `https://billing.leaflow.cloud/api/v1/assignments/${encodeURIComponent(String(projectId))}/invitations`;
+};
+
+/**
+ * Both users must be current project members. The current account owner invites another member
+ * with billing:finance.manage to choose
+ * their own account. Only one invitation can be active. It expires after 24 hours or when the
+ * current assignment ends. Paid periods stay in place and refunds go to the original accounts.
+ * @summary Invite a project member to take over billing
+ */
+export const createProjectAssignmentInvitation = async (
+  projectId: string,
+  createProjectAssignmentInvitationRequest: CreateProjectAssignmentInvitationRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createProjectAssignmentInvitationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateProjectAssignmentInvitationUrl(projectId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createProjectAssignmentInvitationRequest),
+  });
+  const data: createProjectAssignmentInvitationResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createProjectAssignmentInvitationResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createProjectAssignmentInvitationResponse;
+};
+
+export type listProjectAssignmentInvitationsResponse200 = {
+  data: ProjectAssignmentInvitationList;
+  status: 200;
+};
+
+export type listProjectAssignmentInvitationsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listProjectAssignmentInvitationsResponseSuccess =
+  listProjectAssignmentInvitationsResponse200 & {
+    headers: Headers;
+  };
+export type listProjectAssignmentInvitationsResponseError =
+  listProjectAssignmentInvitationsResponseDefault & {
+    headers: Headers;
+  };
+
+export type listProjectAssignmentInvitationsResponse =
+  | listProjectAssignmentInvitationsResponseSuccess
+  | listProjectAssignmentInvitationsResponseError;
+
+export const getListProjectAssignmentInvitationsUrl = (
+  projectId: string,
+  params?: ListProjectAssignmentInvitationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://billing.leaflow.cloud/api/v1/assignments/${encodeURIComponent(String(projectId))}/invitations?${stringifiedParams}`
+    : `https://billing.leaflow.cloud/api/v1/assignments/${encodeURIComponent(String(projectId))}/invitations`;
+};
+
+/**
+ * Only the current account owner and the invited recipient can see an invitation.
+ * @summary List active project billing invitations
+ */
+export const listProjectAssignmentInvitations = async (
+  projectId: string,
+  params?: ListProjectAssignmentInvitationsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listProjectAssignmentInvitationsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListProjectAssignmentInvitationsUrl(projectId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listProjectAssignmentInvitationsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listProjectAssignmentInvitationsResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listProjectAssignmentInvitationsResponse;
+};
+
+export type deleteProjectAssignmentInvitationResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteProjectAssignmentInvitationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteProjectAssignmentInvitationResponseSuccess =
+  deleteProjectAssignmentInvitationResponse204 & {
+    headers: Headers;
+  };
+export type deleteProjectAssignmentInvitationResponseError =
+  deleteProjectAssignmentInvitationResponseDefault & {
+    headers: Headers;
+  };
+
+export type deleteProjectAssignmentInvitationResponse =
+  | deleteProjectAssignmentInvitationResponseSuccess
+  | deleteProjectAssignmentInvitationResponseError;
+
+export const getDeleteProjectAssignmentInvitationUrl = (
+  projectId: string,
+  invitationId: string,
+) => {
+  return `https://billing.leaflow.cloud/api/v1/assignments/${encodeURIComponent(String(projectId))}/invitations/${encodeURIComponent(String(invitationId))}`;
+};
+
+/**
+ * Either the current account owner or the invited user can end this invitation.
+ * @summary Revoke or decline a project billing invitation
+ */
+export const deleteProjectAssignmentInvitation = async (
+  projectId: string,
+  invitationId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteProjectAssignmentInvitationResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getDeleteProjectAssignmentInvitationUrl(projectId, invitationId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+  const data: deleteProjectAssignmentInvitationResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteProjectAssignmentInvitationResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteProjectAssignmentInvitationResponse;
 };
 
 export type listTopUpsResponse200 = {
@@ -3637,7 +3915,7 @@ export const getListCancellationsUrl = (params?: ListCancellationsParams) => {
 };
 
 /**
- * Cancellations of your billing accounts, newest first; members of a project list its cancellations with
+ * Cancellations of your billing accounts, newest first; project members list cancellations under its current account with
  * `project_ids`. Filter by `subscription_item_id` and `status=releasing` to find an item's in-progress
  * cancellation, or by `subscription_id` for every item of a subscription.
  * @summary List cancellations
@@ -3772,8 +4050,8 @@ export const getGetCancellationUrl = (cancellationId: string) => {
 
 /**
  * Returns a cancellation with its lifecycle timestamps, per-item release status, and settled refund splits. Open
- * to the user who requested the cancellation, the owner of its current billing account, and members of its
- * project with the project permission `billing:finance.manage`.
+ * to the requester and the owner of the account recorded on the cancellation. Members with
+ * `billing:finance.manage` can also read it while the project is linked to that account.
  * @summary Get a cancellation
  */
 export const getCancellation = async (

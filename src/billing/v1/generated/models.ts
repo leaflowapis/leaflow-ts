@@ -856,8 +856,54 @@ export interface ProjectAssignmentList {
   pagination: OffsetPagination;
 }
 
-export interface SetProjectAssignmentRequest {
+export interface CreateProjectAssignmentInvitationRequest {
+  recipient_user_id: string;
+}
+
+export interface ProjectAssignmentInvitation {
+  id: string;
+  project_id: string;
+  recipient_user_id: string;
+  expires_at: string;
+}
+
+export interface ProjectAssignmentInvitationList {
+  items: ProjectAssignmentInvitation[];
+  pagination: OffsetPagination;
+}
+
+export interface PreviewProjectAssignmentRequest {
+  /** @minimum 1 */
   billing_account_id: number;
+}
+
+export interface ProjectAssignmentPreview {
+  project_id: string;
+  billing_account_id: number;
+  currency: string;
+  eligible: boolean;
+  /** Pass this value to set-project-assignment. Present only when eligible. */
+  revision?: string;
+  required_funds: Money;
+  available_funds: Money;
+  shortfall: Money;
+  /**
+   * Empty when eligible. Possible reasons include pending_order, open_checkout, metered_usage,
+   * ineligible_subscription, assignment_changed, invitation_changed, currency_mismatch,
+   * source_unavailable, target_unavailable and insufficient_funds.
+   */
+  blockers: string[];
+}
+
+export interface SetProjectAssignmentRequest {
+  /** @minimum 1 */
+  billing_account_id: number;
+  /**
+   * Opaque revision from an eligible preview for this project and account.
+   * @minLength 1
+   * @maxLength 128
+   */
+  revision?: string;
 }
 
 /**
@@ -2313,6 +2359,8 @@ export interface Subscription {
   id: string;
   /** The billing account that made the purchase. Renewals of a project subscription are charged to the project's current billing account. */
   billing_account_id: number;
+  /** The account currently responsible for this subscription. Absent for an unlinked project. */
+  current_billing_account_id?: number;
   account: AccountIdentity;
   product_id: ProductId;
   product: Product;
@@ -5183,6 +5231,21 @@ export type ListProjectAssignmentsParams = {
    * @maxItems 100
    */
   project_ids?: ProjectIdsQueryParameter;
+};
+
+export type ListProjectAssignmentInvitationsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
 };
 
 export type ListTopUpsParams = {

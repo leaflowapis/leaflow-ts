@@ -7,8 +7,16 @@
  */
 import * as zod from "zod";
 
+export const setProjectAssignmentRequestRevisionMax = 128;
+
 export const SetProjectAssignmentRequest = zod.strictObject({
-  billing_account_id: zod.int(),
+  billing_account_id: zod.int().min(1),
+  revision: zod
+    .string()
+    .min(1)
+    .max(setProjectAssignmentRequestRevisionMax)
+    .optional()
+    .describe("Opaque revision from an eligible preview for this project and account."),
 });
 
 export type SetProjectAssignmentRequest = zod.input<typeof SetProjectAssignmentRequest>;

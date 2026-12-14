@@ -37,6 +37,8 @@ import { ContactCreate } from "./validators/contactCreate.zod.js";
 
 import { ContactUpdate } from "./validators/contactUpdate.zod.js";
 
+import { CreateProjectAssignmentInvitationRequest } from "./validators/createProjectAssignmentInvitationRequest.zod.js";
+
 import { CreditGrantStatus } from "./validators/creditGrantStatus.zod.js";
 
 import { CreditNoteStatus } from "./validators/creditNoteStatus.zod.js";
@@ -62,6 +64,8 @@ import { OrderStatus } from "./validators/orderStatus.zod.js";
 import { PayInvoiceRequest } from "./validators/payInvoiceRequest.zod.js";
 
 import { PaymentMethodSetup } from "./validators/paymentMethodSetup.zod.js";
+
+import { PreviewProjectAssignmentRequest } from "./validators/previewProjectAssignmentRequest.zod.js";
 
 import { PriceSearch } from "./validators/priceSearch.zod.js";
 
@@ -446,14 +450,12 @@ export const GetProjectAssignmentParams = zod.strictObject({
 });
 
 /**
- * Links the project to a billing account you own; you need the project permission
- * `billing:finance.manage`. A project without one is linked directly. Moving it to another
- * account has the same requirements as unlinking: you own both accounts, the project has no metered resources,
- * no subscriptions that have not ended and no orders in progress, and the current account has no unpaid
- * invoices. Nothing moves with the project; charges already incurred stay with the account linked when they
- * occurred.
- *
- * Refused once the project no longer accepts purchases because it is being deleted.
+ * Links the project to your account. Requires billing:finance.manage. Repeating the current
+ * assignment leaves it unchanged. To take over from another owner or keep running subscriptions,
+ * preview the assignment first and submit its revision. Only the invited recipient may take over.
+ * The invitation and the account's funds are checked again before the change takes effect.
+ * Eligible prepaid subscriptions keep their paid periods. Saved payment methods do not move and
+ * automatic renewal is turned off. Past charges and refunds stay with the original accounts.
  * @summary Set project assignment
  */
 export const SetProjectAssignmentParams = zod.strictObject({
@@ -463,11 +465,74 @@ export const SetProjectAssignmentParams = zod.strictObject({
 export const SetProjectAssignmentBody = SetProjectAssignmentRequest;
 
 /**
- * Ends the project's current assignment; the assignment history is kept. You need to own the account and hold the project permission `billing:finance.manage`. Allowed only when the project has no metered resources, no subscriptions that have not ended and no orders in progress, including period-end changes, and the billing account has no unpaid invoices; invoices of orders awaiting payment do not count. Orders are not modified, so wait for them to complete. Charges already incurred stay with the billing account and are invoiced as usual. The project cannot make purchases until a billing account is linked again.
+ * Ends the project's current assignment; the assignment history is kept. You need to own the account and the project must be available for changes. Allowed only when the project has no metered resources, no subscriptions that have not ended and no orders in progress, including period-end changes, and the billing account has no unpaid invoices; invoices of orders awaiting payment do not count. Orders are not modified, so wait for them to complete. Charges already incurred stay with the billing account and are invoiced as usual. The project cannot make purchases until a billing account is linked again.
  * @summary Unlink project billing account
  */
 export const UnlinkProjectBillingAccountParams = zod.strictObject({
   projectId: zod.uuid(),
+});
+
+/**
+ * Checks whether your chosen account can pay for this project. Requires billing:finance.manage.
+ * When another user pays now, you also need their invitation. A preview reserves no money,
+ * consumes no invitation and changes no assignment. Check eligible before submitting the revision.
+ * @summary Preview a project assignment
+ */
+export const PreviewProjectAssignmentParams = zod.strictObject({
+  projectId: zod.uuid(),
+});
+
+export const PreviewProjectAssignmentBody = PreviewProjectAssignmentRequest;
+
+/**
+ * Both users must be current project members. The current account owner invites another member
+ * with billing:finance.manage to choose
+ * their own account. Only one invitation can be active. It expires after 24 hours or when the
+ * current assignment ends. Paid periods stay in place and refunds go to the original accounts.
+ * @summary Invite a project member to take over billing
+ */
+export const CreateProjectAssignmentInvitationParams = zod.strictObject({
+  projectId: zod.uuid(),
+});
+
+export const CreateProjectAssignmentInvitationBody = CreateProjectAssignmentInvitationRequest;
+
+/**
+ * Only the current account owner and the invited recipient can see an invitation.
+ * @summary List active project billing invitations
+ */
+export const ListProjectAssignmentInvitationsParams = zod.strictObject({
+  projectId: zod.uuid(),
+});
+
+export const listProjectAssignmentInvitationsQueryPageDefault = 1;
+export const listProjectAssignmentInvitationsQueryPageMax = 2147483647;
+
+export const listProjectAssignmentInvitationsQueryPageSizeDefault = 50;
+export const listProjectAssignmentInvitationsQueryPageSizeMax = 200;
+
+export const ListProjectAssignmentInvitationsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listProjectAssignmentInvitationsQueryPageMax)
+    .default(listProjectAssignmentInvitationsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listProjectAssignmentInvitationsQueryPageSizeMax)
+    .default(listProjectAssignmentInvitationsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Either the current account owner or the invited user can end this invitation.
+ * @summary Revoke or decline a project billing invitation
+ */
+export const DeleteProjectAssignmentInvitationParams = zod.strictObject({
+  projectId: zod.uuid(),
+  invitationId: zod.uuid(),
 });
 
 /**
@@ -1318,7 +1383,7 @@ export const DeleteSubscriptionParams = zod.strictObject({
 export const EstimateUsageBody = UsageEstimateRequest;
 
 /**
- * Cancellations of your billing accounts, newest first; members of a project list its cancellations with
+ * Cancellations of your billing accounts, newest first; project members list cancellations under its current account with
  * `project_ids`. Filter by `subscription_item_id` and `status=releasing` to find an item's in-progress
  * cancellation, or by `subscription_id` for every item of a subscription.
  * @summary List cancellations
@@ -1415,8 +1480,8 @@ export const PreviewCancellationBody = CancellationPreviewRequest;
 
 /**
  * Returns a cancellation with its lifecycle timestamps, per-item release status, and settled refund splits. Open
- * to the user who requested the cancellation, the owner of its current billing account, and members of its
- * project with the project permission `billing:finance.manage`.
+ * to the requester and the owner of the account recorded on the cancellation. Members with
+ * `billing:finance.manage` can also read it while the project is linked to that account.
  * @summary Get a cancellation
  */
 export const GetCancellationParams = zod.strictObject({

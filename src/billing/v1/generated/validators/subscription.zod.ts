@@ -23,6 +23,12 @@ export const Subscription = zod
       .describe(
         "The billing account that made the purchase. Renewals of a project subscription are charged to the project's current billing account.",
       ),
+    current_billing_account_id: zod
+      .int()
+      .optional()
+      .describe(
+        "The account currently responsible for this subscription. Absent for an unlinked project.",
+      ),
     account: AccountIdentity,
     product_id: ProductId,
     product: Product,
