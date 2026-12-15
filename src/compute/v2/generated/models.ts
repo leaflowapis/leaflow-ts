@@ -740,6 +740,14 @@ export interface ElasticIpChangeResponseBody {
 export type NetworkInterfaceId = string;
 
 /**
+ * The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
+ * @minLength 30
+ * @maxLength 30
+ * @pattern ^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type VirtualIpId = string;
+
+/**
  * The public lt resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
  * @minLength 29
  * @maxLength 29
@@ -2147,6 +2155,87 @@ export interface CreateNetworkInterfaceAddressRequestBody {
 export interface NetworkInterfaceAttachmentList {
   items: NetworkInterfaceAttachment[];
   pagination: OffsetPagination;
+}
+
+/**
+ * `pending` until created, then `available`. `error` means creation failed; delete it and create another. `deleting` is shown while deletion runs.
+ */
+export type VirtualIpStatus = (typeof VirtualIpStatus)[keyof typeof VirtualIpStatus];
+
+export const VirtualIpStatus = {
+  pending: "pending",
+  available: "available",
+  error: "error",
+  deleting: "deleting",
+} as const;
+
+export interface VirtualIp {
+  id: VirtualIpId;
+  region_id: RegionId;
+  virtual_private_cloud_id: VirtualPrivateCloudId;
+  subnet_id: SubnetId;
+  name: string;
+  /**
+   * Reserved private IPv4 address; null until allocated.
+   * @nullable
+   */
+  address: string | null;
+  /** The network interface currently holding this virtual IP; null when unbound. */
+  bound_network_interface_id: NetworkInterfaceId | null;
+  /**
+   * Monotonically increasing binding generation incremented on every bind and unbind.
+   * @minimum 1
+   */
+  generation: number;
+  /** Platform service currently managing this virtual IP; absent or null when user-managed. */
+  lease?: ResourceLease | null;
+  /** `pending` until created, then `available`. `error` means creation failed; delete it and create another. `deleting` is shown while deletion runs. */
+  status: VirtualIpStatus;
+  /** The most recent operation started on the virtual IP; null when none has been recorded. */
+  latest_operation: LatestOperation | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VirtualIpListResponseBody {
+  items: VirtualIp[];
+  pagination: OffsetPagination;
+}
+
+export interface CreateVirtualIpRequestBody {
+  subnet_id: SubnetId;
+  /** @maxLength 128 */
+  name?: string;
+  /**
+   * Optional private IPv4 address within the subnet; allocated automatically when omitted.
+   * @maxLength 15
+   */
+  address?: string;
+}
+
+/**
+ * The descriptive fields of a virtual IP, all optional, at least one required.
+ */
+export interface UpdateVirtualIpRequestBody {
+  /** @maxLength 128 */
+  name?: string;
+}
+
+export interface BindVirtualIpRequestBody {
+  network_interface_id: NetworkInterfaceId;
+  /**
+   * Optional optimistic concurrency check against the current `generation`.
+   * @minimum 1
+   */
+  expected_generation?: number;
+}
+
+export interface UnbindVirtualIpRequestBody {
+  /**
+   * Optional optimistic concurrency check against the current `generation`.
+   * @minimum 1
+   */
+  expected_generation?: number;
 }
 
 /**
@@ -3876,6 +3965,29 @@ export type ListNetworkInterfacesParams = {
    * @maximum 200
    */
   page_size?: number;
+};
+
+export type ListVirtualIpsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+  /**
+   * Only virtual IPs in this virtual private cloud.
+   */
+  virtual_private_cloud_id?: VirtualPrivateCloudId;
+  /**
+   * Only virtual IPs in this subnet.
+   */
+  subnet_id?: SubnetId;
 };
 
 export type ListPrivateImagesParams = {

@@ -30,6 +30,8 @@ import { AttachNetworkInterfaceRequestBody } from "./validators/attachNetworkInt
 
 import { AttachVolumeRequestBody } from "./validators/attachVolumeRequestBody.zod.js";
 
+import { BindVirtualIpRequestBody } from "./validators/bindVirtualIpRequestBody.zod.js";
+
 import { ChangeElasticIpBandwidthRequestBody } from "./validators/changeElasticIpBandwidthRequestBody.zod.js";
 
 import { ChangeElasticIpChargeTypeRequestBody } from "./validators/changeElasticIpChargeTypeRequestBody.zod.js";
@@ -49,6 +51,8 @@ import { CreatePrivateImageRequestBody } from "./validators/createPrivateImageRe
 import { CreateSecurityGroupRequestBody } from "./validators/createSecurityGroupRequestBody.zod.js";
 
 import { CreateSecurityGroupRuleRequestBody } from "./validators/createSecurityGroupRuleRequestBody.zod.js";
+
+import { CreateVirtualIpRequestBody } from "./validators/createVirtualIpRequestBody.zod.js";
 
 import { CreateVirtualPrivateCloudPeeringRequestBody } from "./validators/createVirtualPrivateCloudPeeringRequestBody.zod.js";
 
@@ -86,6 +90,8 @@ import { RevertVolumeRequestBody } from "./validators/revertVolumeRequestBody.zo
 
 import { RunInstanceCommandRequestBody } from "./validators/runInstanceCommandRequestBody.zod.js";
 
+import { UnbindVirtualIpRequestBody } from "./validators/unbindVirtualIpRequestBody.zod.js";
+
 import { UpdateInstanceRequestBody } from "./validators/updateInstanceRequestBody.zod.js";
 
 import { UpdateLaunchTemplateRequestBody } from "./validators/updateLaunchTemplateRequestBody.zod.js";
@@ -95,6 +101,8 @@ import { UpdateNetworkInterfaceRequestBody } from "./validators/updateNetworkInt
 import { UpdatePrivateImageRequestBody } from "./validators/updatePrivateImageRequestBody.zod.js";
 
 import { UpdateSecurityGroupRequestBody } from "./validators/updateSecurityGroupRequestBody.zod.js";
+
+import { UpdateVirtualIpRequestBody } from "./validators/updateVirtualIpRequestBody.zod.js";
 
 import { UpdateVirtualPrivateCloudRequestBody } from "./validators/updateVirtualPrivateCloudRequestBody.zod.js";
 
@@ -1877,6 +1885,186 @@ export const DeleteNetworkInterfaceAddressParams = zod.strictObject({
     .regex(deleteNetworkInterfaceAddressPathAddressIdRegExp)
     .describe("Compute NetworkInterfaceAddress TypeID. UUID text is not accepted."),
 });
+
+/**
+ * Lists reserved private virtual IPv4 addresses in this project.
+ * @summary List virtual IPs
+ */
+export const listVirtualIpsQueryPageDefault = 1;
+export const listVirtualIpsQueryPageMax = 2147483647;
+
+export const listVirtualIpsQueryPageSizeDefault = 50;
+export const listVirtualIpsQueryPageSizeMax = 200;
+
+export const listVirtualIpsQueryVirtualPrivateCloudIdMin = 30;
+export const listVirtualIpsQueryVirtualPrivateCloudIdMax = 30;
+
+export const listVirtualIpsQueryVirtualPrivateCloudIdRegExp = new RegExp(
+  "^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listVirtualIpsQuerySubnetIdMin = 33;
+export const listVirtualIpsQuerySubnetIdMax = 33;
+
+export const listVirtualIpsQuerySubnetIdRegExp = new RegExp(
+  "^subnet_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ListVirtualIpsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listVirtualIpsQueryPageMax)
+    .default(listVirtualIpsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listVirtualIpsQueryPageSizeMax)
+    .default(listVirtualIpsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+  virtual_private_cloud_id: zod
+    .string()
+    .min(listVirtualIpsQueryVirtualPrivateCloudIdMin)
+    .max(listVirtualIpsQueryVirtualPrivateCloudIdMax)
+    .regex(listVirtualIpsQueryVirtualPrivateCloudIdRegExp)
+    .optional()
+    .describe("Only virtual IPs in this virtual private cloud."),
+  subnet_id: zod
+    .string()
+    .min(listVirtualIpsQuerySubnetIdMin)
+    .max(listVirtualIpsQuerySubnetIdMax)
+    .regex(listVirtualIpsQuerySubnetIdRegExp)
+    .optional()
+    .describe("Only virtual IPs in this subnet."),
+});
+
+/**
+ * Reserves a private IPv4 address in a virtual private cloud subnet that can float between network interfaces in the same subnet.
+ *
+ * The virtual IP starts unbound; call `:bind` to attach it to a network interface. Configure the virtual IP inside the guest operating system with the subnet's prefix length as a secondary address before accepting traffic.
+ * @summary Create a virtual IP
+ */
+export const CreateVirtualIpBody = CreateVirtualIpRequestBody;
+
+/**
+ * Returns the virtual IP.
+ * @summary Retrieve a virtual IP
+ */
+export const getVirtualIpPathVirtualIpIdMin = 30;
+export const getVirtualIpPathVirtualIpIdMax = 30;
+
+export const getVirtualIpPathVirtualIpIdRegExp = new RegExp(
+  "^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetVirtualIpParams = zod.strictObject({
+  virtualIpId: zod
+    .string()
+    .min(getVirtualIpPathVirtualIpIdMin)
+    .max(getVirtualIpPathVirtualIpIdMax)
+    .regex(getVirtualIpPathVirtualIpIdRegExp)
+    .describe(
+      "The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Changes the display name. It is not an operation and is accepted at any time unless managed by another platform service.
+ * @summary Update a virtual IP
+ */
+export const updateVirtualIpPathVirtualIpIdMin = 30;
+export const updateVirtualIpPathVirtualIpIdMax = 30;
+
+export const updateVirtualIpPathVirtualIpIdRegExp = new RegExp(
+  "^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UpdateVirtualIpParams = zod.strictObject({
+  virtualIpId: zod
+    .string()
+    .min(updateVirtualIpPathVirtualIpIdMin)
+    .max(updateVirtualIpPathVirtualIpIdMax)
+    .regex(updateVirtualIpPathVirtualIpIdRegExp)
+    .describe(
+      "The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const UpdateVirtualIpBody = UpdateVirtualIpRequestBody;
+
+/**
+ * Deletes the virtual IP and releases its reserved IPv4 address back to the subnet.
+ *
+ * Refused while bound to a network interface (`VIRTUAL_IP_BOUND`) or managed by another platform service (`VIRTUAL_IP_LEASED`). Unbind it first before deleting.
+ * @summary Delete a virtual IP
+ */
+export const deleteVirtualIpPathVirtualIpIdMin = 30;
+export const deleteVirtualIpPathVirtualIpIdMax = 30;
+
+export const deleteVirtualIpPathVirtualIpIdRegExp = new RegExp(
+  "^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeleteVirtualIpParams = zod.strictObject({
+  virtualIpId: zod
+    .string()
+    .min(deleteVirtualIpPathVirtualIpIdMin)
+    .max(deleteVirtualIpPathVirtualIpIdMax)
+    .regex(deleteVirtualIpPathVirtualIpIdRegExp)
+    .describe(
+      "The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Atomically moves this virtual IP onto the target network interface in the same subnet. If it was bound to another network interface, it is removed from the previous interface before being enabled on the new one.
+ *
+ * Pass `expected_generation` for optimistic concurrency control during automated failover (`VIRTUAL_IP_GENERATION_CONFLICT` on mismatch).
+ * @summary Bind a virtual IP to a network interface
+ */
+export const bindVirtualIpPathVirtualIpIdMin = 30;
+export const bindVirtualIpPathVirtualIpIdMax = 30;
+
+export const bindVirtualIpPathVirtualIpIdRegExp = new RegExp(
+  "^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const BindVirtualIpParams = zod.strictObject({
+  virtualIpId: zod
+    .string()
+    .min(bindVirtualIpPathVirtualIpIdMin)
+    .max(bindVirtualIpPathVirtualIpIdMax)
+    .regex(bindVirtualIpPathVirtualIpIdRegExp)
+    .describe(
+      "The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const BindVirtualIpBody = BindVirtualIpRequestBody;
+
+/**
+ * Detaches this virtual IP from its currently bound network interface. Idempotent when already unbound.
+ * @summary Unbind a virtual IP from its network interface
+ */
+export const unbindVirtualIpPathVirtualIpIdMin = 30;
+export const unbindVirtualIpPathVirtualIpIdMax = 30;
+
+export const unbindVirtualIpPathVirtualIpIdRegExp = new RegExp(
+  "^vip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UnbindVirtualIpParams = zod.strictObject({
+  virtualIpId: zod
+    .string()
+    .min(unbindVirtualIpPathVirtualIpIdMin)
+    .max(unbindVirtualIpPathVirtualIpIdMax)
+    .regex(unbindVirtualIpPathVirtualIpIdRegExp)
+    .describe(
+      "The public vip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const UnbindVirtualIpBody = UnbindVirtualIpRequestBody;
 
 /**
  * Lists the private images of this project, newest first, in every status: including while a capture is in progress and after it failed. Private images of other projects are never listed.

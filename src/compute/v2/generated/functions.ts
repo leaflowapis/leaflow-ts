@@ -34,6 +34,7 @@ import type {
   AvailabilityZoneId,
   AvailabilityZoneListResponseBody,
   AvailabilityZoneResource,
+  BindVirtualIpRequestBody,
   ChangeElasticIpBandwidthRequestBody,
   ChangeElasticIpChargeTypeRequestBody,
   ConsoleOutputResponseBody,
@@ -50,6 +51,7 @@ import type {
   CreatePrivateImageResponseBody,
   CreateSecurityGroupRequestBody,
   CreateSecurityGroupRuleRequestBody,
+  CreateVirtualIpRequestBody,
   CreateVirtualPrivateCloudPeeringRequestBody,
   CreateVirtualPrivateCloudRequestBody,
   CreateVirtualPrivateCloudRouteRequestBody,
@@ -114,6 +116,7 @@ import type {
   ListRegionsParams,
   ListSecurityGroupRulesParams,
   ListSecurityGroupsParams,
+  ListVirtualIpsParams,
   ListVirtualPrivateCloudIpv6TrafficUsageParams,
   ListVirtualPrivateCloudPeeringsParams,
   ListVirtualPrivateCloudRoutesParams,
@@ -162,16 +165,21 @@ import type {
   SecurityGroupRuleListResponseBody,
   SubnetId,
   TrafficUsageListResponseBody,
+  UnbindVirtualIpRequestBody,
   UpdateInstanceRequestBody,
   UpdateLaunchTemplateRequestBody,
   UpdateNetworkInterfaceRequestBody,
   UpdatePrivateImageRequestBody,
   UpdateSecurityGroupRequestBody,
+  UpdateVirtualIpRequestBody,
   UpdateVirtualPrivateCloudRequestBody,
   UpdateVirtualPrivateCloudSubnetRequestBody,
   UpdateVolumeBackupRequestBody,
   UpdateVolumeRequestBody,
   UpdateVolumeSnapshotRequestBody,
+  VirtualIp,
+  VirtualIpId,
+  VirtualIpListResponseBody,
   VirtualPrivateCloud,
   VirtualPrivateCloudId,
   VirtualPrivateCloudIdOrWildcard,
@@ -3815,6 +3823,419 @@ export const deleteNetworkInterfaceAddress = async (
     status: res.status,
     headers: res.headers,
   } as deleteNetworkInterfaceAddressResponse;
+};
+
+export type listVirtualIpsResponse200 = {
+  data: VirtualIpListResponseBody;
+  status: 200;
+};
+
+export type listVirtualIpsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listVirtualIpsResponseSuccess = listVirtualIpsResponse200 & {
+  headers: Headers;
+};
+export type listVirtualIpsResponseError = listVirtualIpsResponseDefault & {
+  headers: Headers;
+};
+
+export type listVirtualIpsResponse = listVirtualIpsResponseSuccess | listVirtualIpsResponseError;
+
+export const getListVirtualIpsUrl = (params?: ListVirtualIpsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/virtual-ips?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/virtual-ips`;
+};
+
+/**
+ * Lists reserved private virtual IPv4 addresses in this project.
+ * @summary List virtual IPs
+ */
+export const listVirtualIps = async (
+  params?: ListVirtualIpsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listVirtualIpsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListVirtualIpsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listVirtualIpsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listVirtualIpsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listVirtualIpsResponse;
+};
+
+export type createVirtualIpResponse202 = {
+  data: VirtualIp;
+  status: 202;
+};
+
+export type createVirtualIpResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createVirtualIpResponseSuccess = createVirtualIpResponse202 & {
+  headers: Headers;
+};
+export type createVirtualIpResponseError = createVirtualIpResponseDefault & {
+  headers: Headers;
+};
+
+export type createVirtualIpResponse = createVirtualIpResponseSuccess | createVirtualIpResponseError;
+
+export const getCreateVirtualIpUrl = () => {
+  return `https://compute.leaflow.cloud/api/v2/virtual-ips`;
+};
+
+/**
+ * Reserves a private IPv4 address in a virtual private cloud subnet that can float between network interfaces in the same subnet.
+ *
+ * The virtual IP starts unbound; call `:bind` to attach it to a network interface. Configure the virtual IP inside the guest operating system with the subnet's prefix length as a secondary address before accepting traffic.
+ * @summary Create a virtual IP
+ */
+export const createVirtualIp = async (
+  createVirtualIpRequestBody: CreateVirtualIpRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createVirtualIpResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateVirtualIpUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createVirtualIpRequestBody),
+  });
+  const data: createVirtualIpResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createVirtualIpResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createVirtualIpResponse;
+};
+
+export type getVirtualIpResponse200 = {
+  data: VirtualIp;
+  status: 200;
+};
+
+export type getVirtualIpResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getVirtualIpResponseSuccess = getVirtualIpResponse200 & {
+  headers: Headers;
+};
+export type getVirtualIpResponseError = getVirtualIpResponseDefault & {
+  headers: Headers;
+};
+
+export type getVirtualIpResponse = getVirtualIpResponseSuccess | getVirtualIpResponseError;
+
+export const getGetVirtualIpUrl = (virtualIpId: VirtualIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/virtual-ips/${encodeURIComponent(String(virtualIpId))}`;
+};
+
+/**
+ * Returns the virtual IP.
+ * @summary Retrieve a virtual IP
+ */
+export const getVirtualIp = async (
+  virtualIpId: VirtualIpId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getVirtualIpResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetVirtualIpUrl(virtualIpId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getVirtualIpResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getVirtualIpResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getVirtualIpResponse;
+};
+
+export type updateVirtualIpResponse200 = {
+  data: VirtualIp;
+  status: 200;
+};
+
+export type updateVirtualIpResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateVirtualIpResponseSuccess = updateVirtualIpResponse200 & {
+  headers: Headers;
+};
+export type updateVirtualIpResponseError = updateVirtualIpResponseDefault & {
+  headers: Headers;
+};
+
+export type updateVirtualIpResponse = updateVirtualIpResponseSuccess | updateVirtualIpResponseError;
+
+export const getUpdateVirtualIpUrl = (virtualIpId: VirtualIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/virtual-ips/${encodeURIComponent(String(virtualIpId))}`;
+};
+
+/**
+ * Changes the display name. It is not an operation and is accepted at any time unless managed by another platform service.
+ * @summary Update a virtual IP
+ */
+export const updateVirtualIp = async (
+  virtualIpId: VirtualIpId,
+  updateVirtualIpRequestBody: UpdateVirtualIpRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateVirtualIpResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateVirtualIpUrl(virtualIpId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateVirtualIpRequestBody),
+  });
+  const data: updateVirtualIpResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateVirtualIpResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateVirtualIpResponse;
+};
+
+export type deleteVirtualIpResponse202 = {
+  data: VirtualIp;
+  status: 202;
+};
+
+export type deleteVirtualIpResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type deleteVirtualIpResponseSuccess = deleteVirtualIpResponse202 & {
+  headers: Headers;
+};
+export type deleteVirtualIpResponseError = deleteVirtualIpResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteVirtualIpResponse = deleteVirtualIpResponseSuccess | deleteVirtualIpResponseError;
+
+export const getDeleteVirtualIpUrl = (virtualIpId: VirtualIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/virtual-ips/${encodeURIComponent(String(virtualIpId))}`;
+};
+
+/**
+ * Deletes the virtual IP and releases its reserved IPv4 address back to the subnet.
+ *
+ * Refused while bound to a network interface (`VIRTUAL_IP_BOUND`) or managed by another platform service (`VIRTUAL_IP_LEASED`). Unbind it first before deleting.
+ * @summary Delete a virtual IP
+ */
+export const deleteVirtualIp = async (
+  virtualIpId: VirtualIpId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteVirtualIpResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteVirtualIpUrl(virtualIpId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteVirtualIpResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as deleteVirtualIpResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteVirtualIpResponse;
+};
+
+export type bindVirtualIpResponse200 = {
+  data: VirtualIp;
+  status: 200;
+};
+
+export type bindVirtualIpResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type bindVirtualIpResponseSuccess = bindVirtualIpResponse200 & {
+  headers: Headers;
+};
+export type bindVirtualIpResponseError = bindVirtualIpResponseDefault & {
+  headers: Headers;
+};
+
+export type bindVirtualIpResponse = bindVirtualIpResponseSuccess | bindVirtualIpResponseError;
+
+export const getBindVirtualIpUrl = (virtualIpId: VirtualIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/virtual-ips/${encodeURIComponent(String(virtualIpId))}:bind`;
+};
+
+/**
+ * Atomically moves this virtual IP onto the target network interface in the same subnet. If it was bound to another network interface, it is removed from the previous interface before being enabled on the new one.
+ *
+ * Pass `expected_generation` for optimistic concurrency control during automated failover (`VIRTUAL_IP_GENERATION_CONFLICT` on mismatch).
+ * @summary Bind a virtual IP to a network interface
+ */
+export const bindVirtualIp = async (
+  virtualIpId: VirtualIpId,
+  bindVirtualIpRequestBody: BindVirtualIpRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<bindVirtualIpResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getBindVirtualIpUrl(virtualIpId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(bindVirtualIpRequestBody),
+  });
+  const data: bindVirtualIpResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as bindVirtualIpResponse["data"];
+  return { data, status: res.status, headers: res.headers } as bindVirtualIpResponse;
+};
+
+export type unbindVirtualIpResponse200 = {
+  data: VirtualIp;
+  status: 200;
+};
+
+export type unbindVirtualIpResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type unbindVirtualIpResponseSuccess = unbindVirtualIpResponse200 & {
+  headers: Headers;
+};
+export type unbindVirtualIpResponseError = unbindVirtualIpResponseDefault & {
+  headers: Headers;
+};
+
+export type unbindVirtualIpResponse = unbindVirtualIpResponseSuccess | unbindVirtualIpResponseError;
+
+export const getUnbindVirtualIpUrl = (virtualIpId: VirtualIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/virtual-ips/${encodeURIComponent(String(virtualIpId))}:unbind`;
+};
+
+/**
+ * Detaches this virtual IP from its currently bound network interface. Idempotent when already unbound.
+ * @summary Unbind a virtual IP from its network interface
+ */
+export const unbindVirtualIp = async (
+  virtualIpId: VirtualIpId,
+  unbindVirtualIpRequestBody?: UnbindVirtualIpRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<unbindVirtualIpResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUnbindVirtualIpUrl(virtualIpId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(unbindVirtualIpRequestBody),
+  });
+  const data: unbindVirtualIpResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as unbindVirtualIpResponse["data"];
+  return { data, status: res.status, headers: res.headers } as unbindVirtualIpResponse;
 };
 
 export type listPrivateImagesResponse200 = {
