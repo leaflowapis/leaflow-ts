@@ -43,7 +43,7 @@ export const VolumeTypeResource = zod.strictObject({
   size_step_gib: zod.int(),
   performance: VolumeTypePerformance,
   billing: BillingComponent.describe(
-    "The line a volume of this type is, whether bought on its own or as the boot volume or a data volume of an instance. A volume bought on its own is licensed only.",
+    "The line a volume of this type is, whether bought on its own or as the boot volume or a data volume of an instance.",
   ),
 });
 

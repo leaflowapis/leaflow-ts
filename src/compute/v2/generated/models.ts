@@ -3238,7 +3238,7 @@ export interface VolumeTypeResource {
   region_id: RegionId;
   size_step_gib: number;
   performance: VolumeTypePerformance;
-  /** The line a volume of this type is, whether bought on its own or as the boot volume or a data volume of an instance. A volume bought on its own is licensed only. */
+  /** The line a volume of this type is, whether bought on its own or as the boot volume or a data volume of an instance. */
   billing: BillingComponent;
 }
 
