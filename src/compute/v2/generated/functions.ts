@@ -42,6 +42,7 @@ import type {
   ConfigureLoadBalancerListenerRequestBody,
   ConsoleOutputResponseBody,
   ConsoleResponseBody,
+  CreateElasticIpPortForwardingRequestBody,
   CreateElasticIpRequestBody,
   CreateElasticIpResponseBody,
   CreateInstanceRequestBody,
@@ -82,7 +83,11 @@ import type {
   ElasticIpAssociation,
   ElasticIpChangeResponseBody,
   ElasticIpId,
+  ElasticIpIdOrWildcard,
   ElasticIpListResponseBody,
+  ElasticIpPortForwarding,
+  ElasticIpPortForwardingId,
+  ElasticIpPortForwardingListResponseBody,
   Error,
   FreeSubnetCidr,
   GetInstanceConsoleOutputParams,
@@ -108,6 +113,7 @@ import type {
   ListAttackIncidentsParams,
   ListAvailabilityZonesParams,
   ListElasticIpAttackIncidentsParams,
+  ListElasticIpPortForwardingsParams,
   ListElasticIpTrafficUsageParams,
   ListElasticIpsParams,
   ListInstanceFamiliesParams,
@@ -194,6 +200,7 @@ import type {
   SubnetId,
   TrafficUsageListResponseBody,
   UnbindVirtualIpRequestBody,
+  UpdateElasticIpPortForwardingRequestBody,
   UpdateInstanceRequestBody,
   UpdateLaunchTemplateRequestBody,
   UpdateLoadBalancerListenerRequestBody,
@@ -1166,7 +1173,7 @@ export const getAssociateElasticIpUrl = (elasticIpId: ElasticIpId) => {
  *
  * The target becomes what the elastic IP points at. Repeating the request for the target it already points at changes nothing; an elastic IP associated with another target is refused with `ELASTIC_IP_ALREADY_ASSOCIATED` (409), and is moved by disassociating it first, so that the moment traffic stops reaching the old target is one the caller chose. The elastic IP is `associating` until the association is confirmed, and with an instance as the target that instance is `associating_elastic_ip` as well, so the instance must not have another operation in progress. An instance still being created after its order was accepted can be the target: the association is accepted and made once the instance is created, and fails with `COMPUTE_RESOURCE_CREATION_FAILED` if the instance's creation fails. An instance whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`.
  *
- * The elastic IP must be in the same region as the target. With an instance as the target, the elastic IP's `bandwidth_mbps` must not exceed the `max_bandwidth_mbps` of that instance's type; a higher limit is refused with `INSTANCE_BANDWIDTH_CEILING`. An elastic IP whose line cannot be used together with the internet lines already in use in the target's virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`.
+ * The elastic IP must be in the same region as the target. With an instance as the target, the elastic IP's `bandwidth_mbps` must not exceed the `max_bandwidth_mbps` of that instance's type; a higher limit is refused with `INSTANCE_BANDWIDTH_CEILING`. An elastic IP whose line cannot be used together with the internet lines already in use in the target's virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`. An elastic IP that has active port forwardings is refused with 409 `ELASTIC_IP_HAS_PORT_FORWARDINGS`, and a private IPv4 address referenced by active port forwardings is refused with 409 `ELASTIC_IP_PRIVATE_ADDRESS_HAS_PORT_FORWARDINGS`.
  * @summary Associate an elastic IP with a target
  */
 export const associateElasticIp = async (
@@ -1252,6 +1259,345 @@ export const disassociateElasticIp = async (
     {},
   )) as disassociateElasticIpResponse["data"];
   return { data, status: res.status, headers: res.headers } as disassociateElasticIpResponse;
+};
+
+export type listElasticIpPortForwardingsResponse200 = {
+  data: ElasticIpPortForwardingListResponseBody;
+  status: 200;
+};
+
+export type listElasticIpPortForwardingsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listElasticIpPortForwardingsResponseSuccess =
+  listElasticIpPortForwardingsResponse200 & {
+    headers: Headers;
+  };
+export type listElasticIpPortForwardingsResponseError =
+  listElasticIpPortForwardingsResponseDefault & {
+    headers: Headers;
+  };
+
+export type listElasticIpPortForwardingsResponse =
+  | listElasticIpPortForwardingsResponseSuccess
+  | listElasticIpPortForwardingsResponseError;
+
+export const getListElasticIpPortForwardingsUrl = (
+  elasticIpId: ElasticIpIdOrWildcard,
+  params?: ListElasticIpPortForwardingsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}/port-forwardings?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}/port-forwardings`;
+};
+
+/**
+ * Lists active TCP/UDP port forwarding rules of the elastic IP, or with `-` those across every elastic IP of the project.
+ * @summary List elastic IP port forwardings
+ */
+export const listElasticIpPortForwardings = async (
+  elasticIpId: ElasticIpIdOrWildcard,
+  params?: ListElasticIpPortForwardingsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listElasticIpPortForwardingsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListElasticIpPortForwardingsUrl(elasticIpId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listElasticIpPortForwardingsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listElasticIpPortForwardingsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listElasticIpPortForwardingsResponse;
+};
+
+export type createElasticIpPortForwardingResponse201 = {
+  data: ElasticIpPortForwarding;
+  status: 201;
+};
+
+export type createElasticIpPortForwardingResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createElasticIpPortForwardingResponseSuccess =
+  createElasticIpPortForwardingResponse201 & {
+    headers: Headers;
+  };
+export type createElasticIpPortForwardingResponseError =
+  createElasticIpPortForwardingResponseDefault & {
+    headers: Headers;
+  };
+
+export type createElasticIpPortForwardingResponse =
+  | createElasticIpPortForwardingResponseSuccess
+  | createElasticIpPortForwardingResponseError;
+
+export const getCreateElasticIpPortForwardingUrl = (elasticIpId: ElasticIpId) => {
+  return `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}/port-forwardings`;
+};
+
+/**
+ * Maps an external TCP or UDP port (or contiguous port range) on this elastic IP to a private IPv4 address and
+ * port (or equal-width range) inside one virtual private cloud.
+ *
+ * Port forwarding is mutually exclusive with a 1:1 association on the same elastic IP (`409 ELASTIC_IP_ALREADY_ASSOCIATED`)
+ * and on the same target private IPv4 address (`409 ELASTIC_IP_PRIVATE_ADDRESS_ASSOCIATED`). All active rules on one
+ * elastic IP must target the same virtual private cloud (`409 ELASTIC_IP_PORT_FORWARDING_VPC_MISMATCH`), with non-overlapping
+ * external and internal port ranges and at most 50 rules / 100 total mapped ports per elastic IP.
+ *
+ * Provide exactly one of `instance_id` (targets the primary IPv4 address of the instance's primary network interface) or
+ * `network_interface_address_id`. Omit `external_port_max` / `internal_port_max` for a single-port rule.
+ * @summary Create an elastic IP port forwarding
+ */
+export const createElasticIpPortForwarding = async (
+  elasticIpId: ElasticIpId,
+  createElasticIpPortForwardingRequestBody: CreateElasticIpPortForwardingRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createElasticIpPortForwardingResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateElasticIpPortForwardingUrl(elasticIpId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createElasticIpPortForwardingRequestBody),
+  });
+  const data: createElasticIpPortForwardingResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createElasticIpPortForwardingResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createElasticIpPortForwardingResponse;
+};
+
+export type getElasticIpPortForwardingResponse200 = {
+  data: ElasticIpPortForwarding;
+  status: 200;
+};
+
+export type getElasticIpPortForwardingResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getElasticIpPortForwardingResponseSuccess = getElasticIpPortForwardingResponse200 & {
+  headers: Headers;
+};
+export type getElasticIpPortForwardingResponseError = getElasticIpPortForwardingResponseDefault & {
+  headers: Headers;
+};
+
+export type getElasticIpPortForwardingResponse =
+  | getElasticIpPortForwardingResponseSuccess
+  | getElasticIpPortForwardingResponseError;
+
+export const getGetElasticIpPortForwardingUrl = (
+  elasticIpId: ElasticIpId,
+  portForwardingId: ElasticIpPortForwardingId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}/port-forwardings/${encodeURIComponent(String(portForwardingId))}`;
+};
+
+/**
+ * @summary Retrieve an elastic IP port forwarding
+ */
+export const getElasticIpPortForwarding = async (
+  elasticIpId: ElasticIpId,
+  portForwardingId: ElasticIpPortForwardingId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getElasticIpPortForwardingResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getGetElasticIpPortForwardingUrl(elasticIpId, portForwardingId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+  const data: getElasticIpPortForwardingResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getElasticIpPortForwardingResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getElasticIpPortForwardingResponse;
+};
+
+export type updateElasticIpPortForwardingResponse200 = {
+  data: ElasticIpPortForwarding;
+  status: 200;
+};
+
+export type updateElasticIpPortForwardingResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateElasticIpPortForwardingResponseSuccess =
+  updateElasticIpPortForwardingResponse200 & {
+    headers: Headers;
+  };
+export type updateElasticIpPortForwardingResponseError =
+  updateElasticIpPortForwardingResponseDefault & {
+    headers: Headers;
+  };
+
+export type updateElasticIpPortForwardingResponse =
+  | updateElasticIpPortForwardingResponseSuccess
+  | updateElasticIpPortForwardingResponseError;
+
+export const getUpdateElasticIpPortForwardingUrl = (
+  elasticIpId: ElasticIpId,
+  portForwardingId: ElasticIpPortForwardingId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}/port-forwardings/${encodeURIComponent(String(portForwardingId))}`;
+};
+
+/**
+ * Updates the description of an active port forwarding rule. Ports, protocol, and target are immutable; create a new rule and delete the old one to change them.
+ * @summary Update an elastic IP port forwarding description
+ */
+export const updateElasticIpPortForwarding = async (
+  elasticIpId: ElasticIpId,
+  portForwardingId: ElasticIpPortForwardingId,
+  updateElasticIpPortForwardingRequestBody: UpdateElasticIpPortForwardingRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateElasticIpPortForwardingResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(
+    getUpdateElasticIpPortForwardingUrl(elasticIpId, portForwardingId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+      body: JSON.stringify(updateElasticIpPortForwardingRequestBody),
+    },
+  );
+  const data: updateElasticIpPortForwardingResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateElasticIpPortForwardingResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as updateElasticIpPortForwardingResponse;
+};
+
+export type deleteElasticIpPortForwardingResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteElasticIpPortForwardingResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteElasticIpPortForwardingResponseSuccess =
+  deleteElasticIpPortForwardingResponse204 & {
+    headers: Headers;
+  };
+export type deleteElasticIpPortForwardingResponseError =
+  deleteElasticIpPortForwardingResponseDefault & {
+    headers: Headers;
+  };
+
+export type deleteElasticIpPortForwardingResponse =
+  | deleteElasticIpPortForwardingResponseSuccess
+  | deleteElasticIpPortForwardingResponseError;
+
+export const getDeleteElasticIpPortForwardingUrl = (
+  elasticIpId: ElasticIpId,
+  portForwardingId: ElasticIpPortForwardingId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/elastic-ips/${encodeURIComponent(String(elasticIpId))}/port-forwardings/${encodeURIComponent(String(portForwardingId))}`;
+};
+
+/**
+ * Removes a port forwarding rule from the elastic IP. When the last rule is removed, the elastic IP's virtual private cloud lock is released and address metering returns to idle.
+ * @summary Delete an elastic IP port forwarding
+ */
+export const deleteElasticIpPortForwarding = async (
+  elasticIpId: ElasticIpId,
+  portForwardingId: ElasticIpPortForwardingId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteElasticIpPortForwardingResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getDeleteElasticIpPortForwardingUrl(elasticIpId, portForwardingId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+  const data: deleteElasticIpPortForwardingResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteElasticIpPortForwardingResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteElasticIpPortForwardingResponse;
 };
 
 export type listInstanceFamiliesResponse200 = {

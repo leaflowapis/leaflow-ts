@@ -42,6 +42,8 @@ import { ChangeNatGatewayChargeTypeRequestBody } from "./validators/changeNatGat
 
 import { ConfigureLoadBalancerListenerRequestBody } from "./validators/configureLoadBalancerListenerRequestBody.zod.js";
 
+import { CreateElasticIpPortForwardingRequestBody } from "./validators/createElasticIpPortForwardingRequestBody.zod.js";
+
 import { CreateElasticIpRequestBody } from "./validators/createElasticIpRequestBody.zod.js";
 
 import { CreateInstanceRequestBody } from "./validators/createInstanceRequestBody.zod.js";
@@ -107,6 +109,8 @@ import { RevertVolumeRequestBody } from "./validators/revertVolumeRequestBody.zo
 import { RunInstanceCommandRequestBody } from "./validators/runInstanceCommandRequestBody.zod.js";
 
 import { UnbindVirtualIpRequestBody } from "./validators/unbindVirtualIpRequestBody.zod.js";
+
+import { UpdateElasticIpPortForwardingRequestBody } from "./validators/updateElasticIpPortForwardingRequestBody.zod.js";
 
 import { UpdateInstanceRequestBody } from "./validators/updateInstanceRequestBody.zod.js";
 
@@ -627,7 +631,7 @@ export const GetElasticIpAssociationParams = zod.strictObject({
  *
  * The target becomes what the elastic IP points at. Repeating the request for the target it already points at changes nothing; an elastic IP associated with another target is refused with `ELASTIC_IP_ALREADY_ASSOCIATED` (409), and is moved by disassociating it first, so that the moment traffic stops reaching the old target is one the caller chose. The elastic IP is `associating` until the association is confirmed, and with an instance as the target that instance is `associating_elastic_ip` as well, so the instance must not have another operation in progress. An instance still being created after its order was accepted can be the target: the association is accepted and made once the instance is created, and fails with `COMPUTE_RESOURCE_CREATION_FAILED` if the instance's creation fails. An instance whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`.
  *
- * The elastic IP must be in the same region as the target. With an instance as the target, the elastic IP's `bandwidth_mbps` must not exceed the `max_bandwidth_mbps` of that instance's type; a higher limit is refused with `INSTANCE_BANDWIDTH_CEILING`. An elastic IP whose line cannot be used together with the internet lines already in use in the target's virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`.
+ * The elastic IP must be in the same region as the target. With an instance as the target, the elastic IP's `bandwidth_mbps` must not exceed the `max_bandwidth_mbps` of that instance's type; a higher limit is refused with `INSTANCE_BANDWIDTH_CEILING`. An elastic IP whose line cannot be used together with the internet lines already in use in the target's virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`. An elastic IP that has active port forwardings is refused with 409 `ELASTIC_IP_HAS_PORT_FORWARDINGS`, and a private IPv4 address referenced by active port forwardings is refused with 409 `ELASTIC_IP_PRIVATE_ADDRESS_HAS_PORT_FORWARDINGS`.
  * @summary Associate an elastic IP with a target
  */
 export const associateElasticIpPathElasticIpIdMin = 30;
@@ -670,6 +674,211 @@ export const DisassociateElasticIpParams = zod.strictObject({
     .describe(
       "The public eip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
     ),
+});
+
+/**
+ * Lists active TCP/UDP port forwarding rules of the elastic IP, or with `-` those across every elastic IP of the project.
+ * @summary List elastic IP port forwardings
+ */
+export const listElasticIpPortForwardingsPathElasticIpIdRegExp = new RegExp(
+  "^(?:-|eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25})$",
+);
+
+export const ListElasticIpPortForwardingsParams = zod.strictObject({
+  elasticIpId: zod
+    .string()
+    .regex(listElasticIpPortForwardingsPathElasticIpIdRegExp)
+    .describe(
+      "An elastic IP identifier, or `-` to read across every elastic IP of the project (AIP-159).",
+    ),
+});
+
+export const listElasticIpPortForwardingsQueryVirtualPrivateCloudIdMin = 30;
+export const listElasticIpPortForwardingsQueryVirtualPrivateCloudIdMax = 30;
+
+export const listElasticIpPortForwardingsQueryVirtualPrivateCloudIdRegExp = new RegExp(
+  "^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listElasticIpPortForwardingsQueryNetworkInterfaceIdMin = 30;
+export const listElasticIpPortForwardingsQueryNetworkInterfaceIdMax = 30;
+
+export const listElasticIpPortForwardingsQueryNetworkInterfaceIdRegExp = new RegExp(
+  "^eni_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listElasticIpPortForwardingsQueryPageDefault = 1;
+export const listElasticIpPortForwardingsQueryPageMax = 2147483647;
+
+export const listElasticIpPortForwardingsQueryPageSizeDefault = 50;
+export const listElasticIpPortForwardingsQueryPageSizeMax = 200;
+
+export const ListElasticIpPortForwardingsQueryParams = zod.strictObject({
+  virtual_private_cloud_id: zod
+    .string()
+    .min(listElasticIpPortForwardingsQueryVirtualPrivateCloudIdMin)
+    .max(listElasticIpPortForwardingsQueryVirtualPrivateCloudIdMax)
+    .regex(listElasticIpPortForwardingsQueryVirtualPrivateCloudIdRegExp)
+    .optional()
+    .describe(
+      "The public vpc resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  network_interface_id: zod
+    .string()
+    .min(listElasticIpPortForwardingsQueryNetworkInterfaceIdMin)
+    .max(listElasticIpPortForwardingsQueryNetworkInterfaceIdMax)
+    .regex(listElasticIpPortForwardingsQueryNetworkInterfaceIdRegExp)
+    .optional()
+    .describe(
+      "The public eni resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  protocol: zod.enum(["tcp", "udp"]).optional(),
+  page: zod
+    .int()
+    .min(1)
+    .max(listElasticIpPortForwardingsQueryPageMax)
+    .default(listElasticIpPortForwardingsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listElasticIpPortForwardingsQueryPageSizeMax)
+    .default(listElasticIpPortForwardingsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Maps an external TCP or UDP port (or contiguous port range) on this elastic IP to a private IPv4 address and
+ * port (or equal-width range) inside one virtual private cloud.
+ *
+ * Port forwarding is mutually exclusive with a 1:1 association on the same elastic IP (`409 ELASTIC_IP_ALREADY_ASSOCIATED`)
+ * and on the same target private IPv4 address (`409 ELASTIC_IP_PRIVATE_ADDRESS_ASSOCIATED`). All active rules on one
+ * elastic IP must target the same virtual private cloud (`409 ELASTIC_IP_PORT_FORWARDING_VPC_MISMATCH`), with non-overlapping
+ * external and internal port ranges and at most 50 rules / 100 total mapped ports per elastic IP.
+ *
+ * Provide exactly one of `instance_id` (targets the primary IPv4 address of the instance's primary network interface) or
+ * `network_interface_address_id`. Omit `external_port_max` / `internal_port_max` for a single-port rule.
+ * @summary Create an elastic IP port forwarding
+ */
+export const createElasticIpPortForwardingPathElasticIpIdMin = 30;
+export const createElasticIpPortForwardingPathElasticIpIdMax = 30;
+
+export const createElasticIpPortForwardingPathElasticIpIdRegExp = new RegExp(
+  "^eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateElasticIpPortForwardingParams = zod.strictObject({
+  elasticIpId: zod
+    .string()
+    .min(createElasticIpPortForwardingPathElasticIpIdMin)
+    .max(createElasticIpPortForwardingPathElasticIpIdMax)
+    .regex(createElasticIpPortForwardingPathElasticIpIdRegExp)
+    .describe(
+      "The public eip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const CreateElasticIpPortForwardingBody = CreateElasticIpPortForwardingRequestBody;
+
+/**
+ * @summary Retrieve an elastic IP port forwarding
+ */
+export const getElasticIpPortForwardingPathElasticIpIdMin = 30;
+export const getElasticIpPortForwardingPathElasticIpIdMax = 30;
+
+export const getElasticIpPortForwardingPathElasticIpIdRegExp = new RegExp(
+  "^eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const getElasticIpPortForwardingPathPortForwardingIdMin = 40;
+export const getElasticIpPortForwardingPathPortForwardingIdMax = 40;
+
+export const getElasticIpPortForwardingPathPortForwardingIdRegExp = new RegExp(
+  "^eipforwarding_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetElasticIpPortForwardingParams = zod.strictObject({
+  elasticIpId: zod
+    .string()
+    .min(getElasticIpPortForwardingPathElasticIpIdMin)
+    .max(getElasticIpPortForwardingPathElasticIpIdMax)
+    .regex(getElasticIpPortForwardingPathElasticIpIdRegExp)
+    .describe(
+      "The public eip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  portForwardingId: zod
+    .string()
+    .min(getElasticIpPortForwardingPathPortForwardingIdMin)
+    .max(getElasticIpPortForwardingPathPortForwardingIdMax)
+    .regex(getElasticIpPortForwardingPathPortForwardingIdRegExp)
+    .describe("Compute ElasticIpPortForwarding TypeID. UUID text is not accepted."),
+});
+
+/**
+ * Updates the description of an active port forwarding rule. Ports, protocol, and target are immutable; create a new rule and delete the old one to change them.
+ * @summary Update an elastic IP port forwarding description
+ */
+export const updateElasticIpPortForwardingPathElasticIpIdMin = 30;
+export const updateElasticIpPortForwardingPathElasticIpIdMax = 30;
+
+export const updateElasticIpPortForwardingPathElasticIpIdRegExp = new RegExp(
+  "^eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const updateElasticIpPortForwardingPathPortForwardingIdMin = 40;
+export const updateElasticIpPortForwardingPathPortForwardingIdMax = 40;
+
+export const updateElasticIpPortForwardingPathPortForwardingIdRegExp = new RegExp(
+  "^eipforwarding_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UpdateElasticIpPortForwardingParams = zod.strictObject({
+  elasticIpId: zod
+    .string()
+    .min(updateElasticIpPortForwardingPathElasticIpIdMin)
+    .max(updateElasticIpPortForwardingPathElasticIpIdMax)
+    .regex(updateElasticIpPortForwardingPathElasticIpIdRegExp)
+    .describe(
+      "The public eip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  portForwardingId: zod
+    .string()
+    .min(updateElasticIpPortForwardingPathPortForwardingIdMin)
+    .max(updateElasticIpPortForwardingPathPortForwardingIdMax)
+    .regex(updateElasticIpPortForwardingPathPortForwardingIdRegExp)
+    .describe("Compute ElasticIpPortForwarding TypeID. UUID text is not accepted."),
+});
+
+export const UpdateElasticIpPortForwardingBody = UpdateElasticIpPortForwardingRequestBody;
+
+/**
+ * Removes a port forwarding rule from the elastic IP. When the last rule is removed, the elastic IP's virtual private cloud lock is released and address metering returns to idle.
+ * @summary Delete an elastic IP port forwarding
+ */
+export const deleteElasticIpPortForwardingPathElasticIpIdMin = 30;
+export const deleteElasticIpPortForwardingPathElasticIpIdMax = 30;
+
+export const deleteElasticIpPortForwardingPathElasticIpIdRegExp = new RegExp(
+  "^eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const deleteElasticIpPortForwardingPathPortForwardingIdMin = 40;
+export const deleteElasticIpPortForwardingPathPortForwardingIdMax = 40;
+
+export const deleteElasticIpPortForwardingPathPortForwardingIdRegExp = new RegExp(
+  "^eipforwarding_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeleteElasticIpPortForwardingParams = zod.strictObject({
+  elasticIpId: zod
+    .string()
+    .min(deleteElasticIpPortForwardingPathElasticIpIdMin)
+    .max(deleteElasticIpPortForwardingPathElasticIpIdMax)
+    .regex(deleteElasticIpPortForwardingPathElasticIpIdRegExp)
+    .describe(
+      "The public eip resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  portForwardingId: zod
+    .string()
+    .min(deleteElasticIpPortForwardingPathPortForwardingIdMin)
+    .max(deleteElasticIpPortForwardingPathPortForwardingIdMax)
+    .regex(deleteElasticIpPortForwardingPathPortForwardingIdRegExp)
+    .describe("Compute ElasticIpPortForwarding TypeID. UUID text is not accepted."),
 });
 
 /**

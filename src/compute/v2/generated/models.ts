@@ -579,6 +579,14 @@ export interface ActiveAttackSummary {
 }
 
 /**
+ * The public vpc resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
+ * @minLength 30
+ * @maxLength 30
+ * @pattern ^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type VirtualPrivateCloudId = string;
+
+/**
  * A public IPv4 address with its bandwidth. Two items of one Billing subscription pay for it: the address item, always pay-as-you-go, charges for the
  * address while it is not associated with anything, and the network item, on the terms chosen at purchase,
  * charges for the bandwidth or the traffic. The subscription is the elastic IP's own, or the instance's when it
@@ -652,6 +660,13 @@ export interface ElasticIp {
   latest_operation: LatestOperation | null;
   /** The active attack or blackhole mitigation affecting this address; null when no attack is active. */
   active_attack: ActiveAttackSummary | null;
+  /**
+   * Number of active port forwarding rules configured on this elastic IP.
+   * @minimum 0
+   */
+  port_forwarding_count?: number;
+  /** Virtual private cloud locked by active port forwarding rules on this elastic IP; null when no port forwarding rule is active. */
+  port_forwarding_virtual_private_cloud_id?: VirtualPrivateCloudId | null;
 }
 
 /**
@@ -798,14 +813,6 @@ export type VirtualIpId = string;
  * @pattern ^lt_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
  */
 export type LaunchTemplateId = string;
-
-/**
- * The public vpc resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
- * @minLength 30
- * @maxLength 30
- * @pattern ^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
- */
-export type VirtualPrivateCloudId = string;
 
 /**
  * A virtual private cloud identifier, or `-` to read across every virtual private cloud of the project (AIP-159).
@@ -4158,6 +4165,119 @@ export interface ReplaceLoadBalancerListenerTargetsRequestBody {
   targets: CreateLoadBalancerTargetRequestBody[];
 }
 
+export type ElasticIpPortForwardingProtocol =
+  (typeof ElasticIpPortForwardingProtocol)[keyof typeof ElasticIpPortForwardingProtocol];
+
+export const ElasticIpPortForwardingProtocol = {
+  tcp: "tcp",
+  udp: "udp",
+} as const;
+
+export type ElasticIpPortForwardingState =
+  (typeof ElasticIpPortForwardingState)[keyof typeof ElasticIpPortForwardingState];
+
+export const ElasticIpPortForwardingState = {
+  pending: "pending",
+  active: "active",
+  deleting: "deleting",
+  released: "released",
+} as const;
+
+/**
+ * Compute ElasticIpPortForwarding TypeID. UUID text is not accepted.
+ * @minLength 40
+ * @maxLength 40
+ * @pattern ^eipforwarding_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type ElasticIpPortForwardingId = string;
+
+export interface ElasticIpPortForwarding {
+  id: ElasticIpPortForwardingId;
+  elastic_ip_id: ElasticIpId;
+  virtual_private_cloud_id: VirtualPrivateCloudId;
+  network_interface_id: NetworkInterfaceId;
+  network_interface_address_id: NetworkInterfaceAddressId;
+  public_address: Ipv4HostAddress;
+  private_address: Ipv4HostAddress;
+  protocol: ElasticIpPortForwardingProtocol;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  external_port_min: number;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  external_port_max: number;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  internal_port_min: number;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  internal_port_max: number;
+  /** @maxLength 255 */
+  description: string;
+  state: ElasticIpPortForwardingState;
+  /** @nullable */
+  activated_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ElasticIpPortForwardingListResponseBody {
+  items: ElasticIpPortForwarding[];
+  pagination: OffsetPagination;
+}
+
+/**
+ * Specification for one TCP/UDP port forwarding rule. Supply exactly one of `instance_id` or `network_interface_address_id`.
+ */
+export interface CreateElasticIpPortForwardingRequestBody {
+  protocol: ElasticIpPortForwardingProtocol;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  external_port_min: number;
+  /**
+   * Inclusive end of the external port range. Defaults to `external_port_min` when omitted.
+   * @minimum 1
+   * @maximum 65535
+   */
+  external_port_max?: number;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  internal_port_min: number;
+  /**
+   * Inclusive end of the internal port range. Defaults to `internal_port_min` when omitted. Must have the same width as the external range.
+   * @minimum 1
+   * @maximum 65535
+   */
+  internal_port_max?: number;
+  instance_id?: InstanceId;
+  network_interface_address_id?: NetworkInterfaceAddressId;
+  /** @maxLength 255 */
+  description?: string;
+}
+
+export interface UpdateElasticIpPortForwardingRequestBody {
+  /** @maxLength 255 */
+  description: string;
+}
+
+/**
+ * An elastic IP identifier, or `-` to read across every elastic IP of the project (AIP-159).
+ * @pattern ^(?:-|eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25})$
+ */
+export type ElasticIpIdOrWildcard = string;
+
 /**
  * Pagination metadata for keyset traversal. Pass next_cursor as cursor to read the following page; null means there is no following page.
  */
@@ -4373,6 +4493,24 @@ export const ListElasticIpTrafficUsageInterval = {
   hour: "hour",
   day: "day",
 } as const;
+
+export type ListElasticIpPortForwardingsParams = {
+  virtual_private_cloud_id?: VirtualPrivateCloudId;
+  network_interface_id?: NetworkInterfaceId;
+  protocol?: ElasticIpPortForwardingProtocol;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
 
 export type ListInstanceFamiliesParams = {
   region_id?: RegionId;

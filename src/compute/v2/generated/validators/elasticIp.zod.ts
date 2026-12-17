@@ -30,6 +30,9 @@ import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
 import { RegionId } from "./regionId.zod.js";
 import { ReleaseSetItem } from "./releaseSetItem.zod.js";
+import { VirtualPrivateCloudId } from "./virtualPrivateCloudId.zod.js";
+
+export const elasticIpPortForwardingCountMin = 0;
 
 export const ElasticIp = zod
   .strictObject({
@@ -134,6 +137,17 @@ export const ElasticIp = zod
       .union([ActiveAttackSummary, zod.null()])
       .describe(
         "The active attack or blackhole mitigation affecting this address; null when no attack is active.",
+      ),
+    port_forwarding_count: zod
+      .int()
+      .min(elasticIpPortForwardingCountMin)
+      .optional()
+      .describe("Number of active port forwarding rules configured on this elastic IP."),
+    port_forwarding_virtual_private_cloud_id: zod
+      .union([VirtualPrivateCloudId, zod.null()])
+      .optional()
+      .describe(
+        "Virtual private cloud locked by active port forwarding rules on this elastic IP; null when no port forwarding rule is active.",
       ),
   })
   .describe(
