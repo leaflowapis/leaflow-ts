@@ -53,6 +53,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { APIKeyBudget } from "./aPIKeyBudget.zod.js";
 import { ModelAliases } from "./modelAliases.zod.js";
 
 export const APIKeyResource = zod.strictObject({
@@ -86,6 +87,12 @@ export const APIKeyResource = zod.strictObject({
     .boolean()
     .describe(
       "True indicates that the key was disabled because its project is suspended, and that the project has to be restored before the key can be used again",
+    ),
+  budget: zod
+    .union([APIKeyBudget, zod.null()])
+    .optional()
+    .describe(
+      "Configured spending budget and live usage snapshot, or null when the key has no spending limits",
     ),
 });
 

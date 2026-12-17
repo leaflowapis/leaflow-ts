@@ -55,6 +55,7 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
+  APIKeyBudgetInput,
   APIKeyList,
   APIKeyResource,
   APIKeyUsageListResponseBody,
@@ -1555,6 +1556,8 @@ export const getCreateApiKeyUrl = () => {
  * Supply it wherever a value such as `OPENAI_API_KEY` is expected. The forwarding endpoints accept the OpenAI, Anthropic and Gemini request formats alike.
  *
  * `model_aliases` is refused with 400 `API_KEY_MODEL_ALIASES_TOO_MANY` beyond 10 entries, 400 `API_KEY_MODEL_ALIAS_INVALID` for an empty, overlong or self-referencing entry, 422 `API_KEY_MODEL_ALIAS_TARGET_UNKNOWN` for a model that does not exist, and 400 `API_KEY_MODEL_ALIAS_TARGET_NOT_ALLOWED` for a model missing from `allowed_models` while `restrict_models` is true.
+ *
+ * When `budget` specifies one or more limits, it is refused with 400 `API_KEY_BUDGET_INVALID` for invalid amounts or timezones and 412 `API_KEY_BUDGET_NOT_AVAILABLE` when the project has no active billing currency.
  * @summary Issue an API key
  */
 export const createApiKey = async (
@@ -1708,6 +1711,130 @@ export const updateApiKey = async (
     {},
   )) as updateApiKeyResponse["data"];
   return { data, status: res.status, headers: res.headers } as updateApiKeyResponse;
+};
+
+export type updateApiKeyBudgetResponse200 = {
+  data: APIKeyResource;
+  status: 200;
+};
+
+export type updateApiKeyBudgetResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateApiKeyBudgetResponseSuccess = updateApiKeyBudgetResponse200 & {
+  headers: Headers;
+};
+export type updateApiKeyBudgetResponseError = updateApiKeyBudgetResponseDefault & {
+  headers: Headers;
+};
+
+export type updateApiKeyBudgetResponse =
+  | updateApiKeyBudgetResponseSuccess
+  | updateApiKeyBudgetResponseError;
+
+export const getUpdateApiKeyBudgetUrl = (keyId: string) => {
+  return `https://canopy.leaflow.cloud/api/v1/keys/${encodeURIComponent(String(keyId))}/budget`;
+};
+
+/**
+ * Replaces the key's spending budget declaratively. All three limits (`daily`, `monthly`, `total`) are orthogonal and enforced simultaneously in the project's billing currency; omitted or null dimensions have no cap. Sending all three limits as null (or omitting them) removes the spending budget altogether (`budget: null`).
+ *
+ * A limit of `"0"` is valid and immediately blocks billable inference. Updating or clearing limits preserves spend already accumulated in the current daily, monthly and total windows; use `reset-api-key-budget` to reset cumulative total spend to zero.
+ *
+ * If the project's billing currency changed after the budget was configured (`currency_mismatch: true`), calling this endpoint re-binds the budget to the project's current billing currency.
+ *
+ * Refused with 400 `API_KEY_BUDGET_INVALID` for invalid amounts, more than 6 fractional digits, unknown timezones or supplying `timezone` without any limit, 422 `API_KEY_REVOKED` for a revoked key, and 412 `API_KEY_BUDGET_NOT_AVAILABLE` when the project has no active billing currency.
+ * @summary Set or clear an API key's spending budget
+ */
+export const updateApiKeyBudget = async (
+  keyId: string,
+  aPIKeyBudgetInput: APIKeyBudgetInput,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateApiKeyBudgetResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateApiKeyBudgetUrl(keyId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(aPIKeyBudgetInput),
+  });
+  const data: updateApiKeyBudgetResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateApiKeyBudgetResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateApiKeyBudgetResponse;
+};
+
+export type resetApiKeyBudgetResponse200 = {
+  data: APIKeyResource;
+  status: 200;
+};
+
+export type resetApiKeyBudgetResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type resetApiKeyBudgetResponseSuccess = resetApiKeyBudgetResponse200 & {
+  headers: Headers;
+};
+export type resetApiKeyBudgetResponseError = resetApiKeyBudgetResponseDefault & {
+  headers: Headers;
+};
+
+export type resetApiKeyBudgetResponse =
+  | resetApiKeyBudgetResponseSuccess
+  | resetApiKeyBudgetResponseError;
+
+export const getResetApiKeyBudgetUrl = (keyId: string) => {
+  return `https://canopy.leaflow.cloud/api/v1/keys/${encodeURIComponent(String(keyId))}/budget:reset`;
+};
+
+/**
+ * Resets the key's cumulative `total` budget counter to zero and updates `budget.total.reset_at` to the current UTC time.
+ *
+ * Daily and monthly spend counters are unaffected; they reset automatically at midnight and the start of each calendar month in the key's configured `timezone`.
+ *
+ * Refused with 400 `API_KEY_BUDGET_INVALID` when the key has no spending budget configured, and 422 `API_KEY_REVOKED` for a revoked key.
+ * @summary Reset an API key's cumulative total budget spend
+ */
+export const resetApiKeyBudget = async (
+  keyId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<resetApiKeyBudgetResponse> => {
+  const res = await (fetchFn ?? fetch)(getResetApiKeyBudgetUrl(keyId), {
+    ...options,
+    method: "POST",
+  });
+  const data: resetApiKeyBudgetResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as resetApiKeyBudgetResponse["data"];
+  return { data, status: res.status, headers: res.headers } as resetApiKeyBudgetResponse;
 };
 
 export type disableApiKeyResponse200 = {

@@ -441,6 +441,78 @@ export interface ModelAliases {
   [key: string]: string;
 }
 
+/**
+ * Live spend state for a periodic (daily or monthly) API key budget window.
+ */
+export interface APIKeyPeriodicBudget {
+  /**
+   * Configured spend limit for this window, or null when no cap is set on this dimension.
+   * @nullable
+   */
+  limit: string | null;
+  /** Settled spend accumulated in this window so far. */
+  spent: string;
+  /**
+   * Spend currently held by in-flight requests, or null when live reservation data is temporarily unavailable.
+   * @nullable
+   */
+  reserved: string | null;
+  /**
+   * Remaining available spend (`max(0, limit - spent - reserved)`), or null when `limit` is null or live reservation data is temporarily unavailable.
+   * @nullable
+   */
+  remaining: string | null;
+  /** Next UTC time when this periodic window automatically resets. */
+  reset_at: string;
+}
+
+/**
+ * Live spend state for the cumulative (total) API key budget window.
+ */
+export interface APIKeyTotalBudget {
+  /**
+   * Configured cumulative spend limit, or null when no total cap is set.
+   * @nullable
+   */
+  limit: string | null;
+  /** Settled spend accumulated since the key's budget was created or last manually reset. */
+  spent: string;
+  /**
+   * Spend currently held by in-flight requests, or null when live reservation data is temporarily unavailable.
+   * @nullable
+   */
+  reserved: string | null;
+  /**
+   * Remaining available spend (`max(0, limit - spent - reserved)`), or null when `limit` is null or live reservation data is temporarily unavailable.
+   * @nullable
+   */
+  remaining: string | null;
+  /**
+   * UTC time of the most recent manual reset via `reset-api-key-budget`, or null if never reset.
+   * @nullable
+   */
+  reset_at: string | null;
+}
+
+/**
+ * Active spending budget policy and live spend snapshot for an API key.
+ */
+export interface APIKeyBudget {
+  /**
+   * Three-letter ISO 4217 currency code in which the budget limits and spend amounts are denominated.
+   * @minLength 3
+   * @maxLength 3
+   */
+  currency: string;
+  /** True when the key's budget currency no longer matches the project's current billing currency. While true, billable inference with this key is rejected until the budget is reconfigured via `update-api-key-budget`. */
+  currency_mismatch: boolean;
+  /** IANA timezone name used for daily and monthly reset boundaries. */
+  timezone: string;
+  daily: APIKeyPeriodicBudget;
+  monthly: APIKeyPeriodicBudget;
+  total: APIKeyTotalBudget;
+}
+
 export interface APIKeyResource {
   /** Carries no meaning while `restrict_models` is false */
   allowed_models: string[];
@@ -469,6 +541,42 @@ export interface APIKeyResource {
   status: APIKeyResourceStatus;
   /** True indicates that the key was disabled because its project is suspended, and that the project has to be restored before the key can be used again */
   suspended: boolean;
+  /** Configured spending budget and live usage snapshot, or null when the key has no spending limits */
+  budget?: APIKeyBudget | null;
+}
+
+/**
+ * Declarative spending limits for an API key, denominated in the project's billing currency. All three limits are orthogonal and enforced simultaneously; omitted or null limits are unlimited. Sending all three limits as null (or omitting them) removes the spending budget.
+ */
+export interface APIKeyBudgetInput {
+  /**
+   * Maximum spend per calendar day in `timezone`, as a non-negative decimal string with up to 6 fractional digits. Null or omitted means no daily limit.
+   * @maxLength 32
+   * @nullable
+   * @pattern ^(0|[1-9]\d*)(\.\d{1,6})?$
+   */
+  daily?: string | null;
+  /**
+   * Maximum spend per calendar month in `timezone`, as a non-negative decimal string with up to 6 fractional digits. Null or omitted means no monthly limit.
+   * @maxLength 32
+   * @nullable
+   * @pattern ^(0|[1-9]\d*)(\.\d{1,6})?$
+   */
+  monthly?: string | null;
+  /**
+   * Cumulative lifetime spend cap until manually reset via `reset-api-key-budget`, as a non-negative decimal string with up to 6 fractional digits. Null or omitted means no cumulative limit.
+   * @maxLength 32
+   * @nullable
+   * @pattern ^(0|[1-9]\d*)(\.\d{1,6})?$
+   */
+  total?: string | null;
+  /**
+   * IANA timezone name (such as `UTC` or `Asia/Shanghai`) defining daily and monthly window boundaries. Defaults to `UTC` when omitted or null while at least one limit is set.
+   * @minLength 1
+   * @maxLength 64
+   * @nullable
+   */
+  timezone?: string | null;
 }
 
 export interface APIKeyList {
@@ -497,6 +605,8 @@ export interface CreateAPIKeyRequestBody {
   /** While true, only the models listed in `allowed_models` are permitted */
   restrict_models?: boolean;
   model_aliases?: ModelAliases;
+  /** Optional spending limits to attach to the new API key. Omitted or null creates an unlimited key */
+  budget?: APIKeyBudgetInput | null;
 }
 
 export type IssuedAPIKeyResourceStatus =
@@ -538,6 +648,8 @@ export interface IssuedAPIKeyResource {
   status: IssuedAPIKeyResourceStatus;
   /** True indicates that the key was disabled because its project is suspended, and that the project has to be restored before the key can be used again */
   suspended: boolean;
+  /** Configured spending budget and live usage snapshot, or null when the key has no spending limits */
+  budget?: APIKeyBudget | null;
 }
 
 export interface UpdateAPIKeyRequestBody {

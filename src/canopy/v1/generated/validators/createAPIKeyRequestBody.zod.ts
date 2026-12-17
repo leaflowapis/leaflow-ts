@@ -53,6 +53,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { APIKeyBudgetInput } from "./aPIKeyBudgetInput.zod.js";
 import { ModelAliases } from "./modelAliases.zod.js";
 
 export const createAPIKeyRequestBodyNameMax = 128;
@@ -76,6 +77,12 @@ export const CreateAPIKeyRequestBody = zod.strictObject({
     .optional()
     .describe("While true, only the models listed in `allowed_models` are permitted"),
   model_aliases: ModelAliases.optional(),
+  budget: zod
+    .union([APIKeyBudgetInput, zod.null()])
+    .optional()
+    .describe(
+      "Optional spending limits to attach to the new API key. Omitted or null creates an unlimited key",
+    ),
 });
 
 export type CreateAPIKeyRequestBody = zod.input<typeof CreateAPIKeyRequestBody>;

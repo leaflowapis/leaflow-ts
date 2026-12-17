@@ -54,6 +54,8 @@
  */
 import * as zod from "zod";
 
+import { APIKeyBudgetInput } from "./validators/aPIKeyBudgetInput.zod.js";
+
 import { AudioTranslationRequest } from "./validators/audioTranslationRequest.zod.js";
 
 import { ChatCompletionRequest } from "./validators/chatCompletionRequest.zod.js";
@@ -319,6 +321,8 @@ export const ListApiKeysQueryParams = zod.strictObject({
  * Supply it wherever a value such as `OPENAI_API_KEY` is expected. The forwarding endpoints accept the OpenAI, Anthropic and Gemini request formats alike.
  *
  * `model_aliases` is refused with 400 `API_KEY_MODEL_ALIASES_TOO_MANY` beyond 10 entries, 400 `API_KEY_MODEL_ALIAS_INVALID` for an empty, overlong or self-referencing entry, 422 `API_KEY_MODEL_ALIAS_TARGET_UNKNOWN` for a model that does not exist, and 400 `API_KEY_MODEL_ALIAS_TARGET_NOT_ALLOWED` for a model missing from `allowed_models` while `restrict_models` is true.
+ *
+ * When `budget` specifies one or more limits, it is refused with 400 `API_KEY_BUDGET_INVALID` for invalid amounts or timezones and 412 `API_KEY_BUDGET_NOT_AVAILABLE` when the project has no active billing currency.
  * @summary Issue an API key
  */
 export const CreateApiKeyBody = CreateAPIKeyRequestBody;
@@ -345,6 +349,34 @@ export const UpdateApiKeyParams = zod.strictObject({
 });
 
 export const UpdateApiKeyBody = UpdateAPIKeyRequestBody;
+
+/**
+ * Replaces the key's spending budget declaratively. All three limits (`daily`, `monthly`, `total`) are orthogonal and enforced simultaneously in the project's billing currency; omitted or null dimensions have no cap. Sending all three limits as null (or omitting them) removes the spending budget altogether (`budget: null`).
+ *
+ * A limit of `"0"` is valid and immediately blocks billable inference. Updating or clearing limits preserves spend already accumulated in the current daily, monthly and total windows; use `reset-api-key-budget` to reset cumulative total spend to zero.
+ *
+ * If the project's billing currency changed after the budget was configured (`currency_mismatch: true`), calling this endpoint re-binds the budget to the project's current billing currency.
+ *
+ * Refused with 400 `API_KEY_BUDGET_INVALID` for invalid amounts, more than 6 fractional digits, unknown timezones or supplying `timezone` without any limit, 422 `API_KEY_REVOKED` for a revoked key, and 412 `API_KEY_BUDGET_NOT_AVAILABLE` when the project has no active billing currency.
+ * @summary Set or clear an API key's spending budget
+ */
+export const UpdateApiKeyBudgetParams = zod.strictObject({
+  keyId: zod.uuid(),
+});
+
+export const UpdateApiKeyBudgetBody = APIKeyBudgetInput;
+
+/**
+ * Resets the key's cumulative `total` budget counter to zero and updates `budget.total.reset_at` to the current UTC time.
+ *
+ * Daily and monthly spend counters are unaffected; they reset automatically at midnight and the start of each calendar month in the key's configured `timezone`.
+ *
+ * Refused with 400 `API_KEY_BUDGET_INVALID` when the key has no spending budget configured, and 422 `API_KEY_REVOKED` for a revoked key.
+ * @summary Reset an API key's cumulative total budget spend
+ */
+export const ResetApiKeyBudgetParams = zod.strictObject({
+  keyId: zod.uuid(),
+});
 
 /**
  * A temporary measure; the key may be enabled again at any time. Use revocation to invalidate it permanently.
