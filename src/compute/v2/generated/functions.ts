@@ -37,6 +37,9 @@ import type {
   BindVirtualIpRequestBody,
   ChangeElasticIpBandwidthRequestBody,
   ChangeElasticIpChargeTypeRequestBody,
+  ChangeNatGatewayBandwidthRequestBody,
+  ChangeNatGatewayChargeTypeRequestBody,
+  ConfigureLoadBalancerListenerRequestBody,
   ConsoleOutputResponseBody,
   ConsoleResponseBody,
   CreateElasticIpRequestBody,
@@ -45,6 +48,11 @@ import type {
   CreateInstanceResponseBody,
   CreateLaunchTemplateRequestBody,
   CreateLaunchTemplateResponseBody,
+  CreateLoadBalancerListenerRequestBody,
+  CreateLoadBalancerRequestBody,
+  CreateLoadBalancerTargetRequestBody,
+  CreateNatGatewayRequestBody,
+  CreateNatGatewayResponseBody,
   CreateNetworkInterfaceAddressRequestBody,
   CreateNetworkInterfaceRequestBody,
   CreatePrivateImageRequestBody,
@@ -64,6 +72,7 @@ import type {
   CreateVolumeSnapshotResponseBody,
   DeleteElasticIpResponseBody,
   DeleteInstanceResponseBody,
+  DeleteNatGatewayResponseBody,
   DeletePrivateImageResponseBody,
   DeleteVolumeBackupResponseBody,
   DeleteVolumeResponseBody,
@@ -109,6 +118,11 @@ import type {
   ListInternetLinesParams,
   ListLaunchTemplateVersionsParams,
   ListLaunchTemplatesParams,
+  ListLoadBalancerListenersParams,
+  ListLoadBalancerTargetsParams,
+  ListLoadBalancersParams,
+  ListNatGatewayTrafficUsageParams,
+  ListNatGatewaysParams,
   ListNetworkInterfacesParams,
   ListPrivateImagesParams,
   ListPublicImagesParams,
@@ -126,6 +140,19 @@ import type {
   ListVolumeSnapshotsParams,
   ListVolumeTypesParams,
   ListVolumesParams,
+  LoadBalancer,
+  LoadBalancerId,
+  LoadBalancerListResponseBody,
+  LoadBalancerListener,
+  LoadBalancerListenerId,
+  LoadBalancerListenerListResponseBody,
+  LoadBalancerTarget,
+  LoadBalancerTargetId,
+  LoadBalancerTargetListResponseBody,
+  NatGateway,
+  NatGatewayChangeResponseBody,
+  NatGatewayId,
+  NatGatewayListResponseBody,
   NetworkInterface,
   NetworkInterfaceAddressId,
   NetworkInterfaceAttachmentList,
@@ -146,6 +173,7 @@ import type {
   RegionId,
   RegionListResponseBody,
   RegionResource,
+  ReplaceLoadBalancerListenerTargetsRequestBody,
   ReplaceNetworkInterfaceSecurityGroupsRequestBody,
   RescueInstanceResponseBody,
   ResetInstancePasswordResponseBody,
@@ -168,6 +196,9 @@ import type {
   UnbindVirtualIpRequestBody,
   UpdateInstanceRequestBody,
   UpdateLaunchTemplateRequestBody,
+  UpdateLoadBalancerListenerRequestBody,
+  UpdateLoadBalancerRequestBody,
+  UpdateNatGatewayRequestBody,
   UpdateNetworkInterfaceRequestBody,
   UpdatePrivateImageRequestBody,
   UpdateSecurityGroupRequestBody,
@@ -1131,7 +1162,7 @@ export const getAssociateElasticIpUrl = (elasticIpId: ElasticIpId) => {
 };
 
 /**
- * Points the elastic IP at a target: an instance, which means the primary private IPv4 address of its primary network interface, or a network interface address (`network_interface_address_id`) given directly. Exactly one of `instance_id` and `network_interface_address_id`. A network interface address must be an assigned, unreleased IPv4 address on a network interface in this project and region; IPv6 addresses are rejected.
+ * Points the elastic IP at a target: an instance (the primary private IPv4 address of its primary network interface), a network interface address (`network_interface_address_id`) given directly, or a load balancer (`load_balancer_id`). Exactly one of `instance_id`, `network_interface_address_id`, and `load_balancer_id`. A network interface address must be an assigned, unreleased IPv4 address on a network interface in this project and region; IPv6 addresses are rejected. A load balancer must be available in this project and region without another elastic IP already associated.
  *
  * The target becomes what the elastic IP points at. Repeating the request for the target it already points at changes nothing; an elastic IP associated with another target is refused with `ELASTIC_IP_ALREADY_ASSOCIATED` (409), and is moved by disassociating it first, so that the moment traffic stops reaching the old target is one the caller chose. The elastic IP is `associating` until the association is confirmed, and with an instance as the target that instance is `associating_elastic_ip` as well, so the instance must not have another operation in progress. An instance still being created after its order was accepted can be the target: the association is accepted and made once the instance is created, and fails with `COMPUTE_RESOURCE_CREATION_FAILED` if the instance's creation fails. An instance whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`.
  *
@@ -3321,6 +3352,1448 @@ export const deleteLaunchTemplateVersion = async (
     undefined,
   )) as deleteLaunchTemplateVersionResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteLaunchTemplateVersionResponse;
+};
+
+export type listLoadBalancersResponse200 = {
+  data: LoadBalancerListResponseBody;
+  status: 200;
+};
+
+export type listLoadBalancersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listLoadBalancersResponseSuccess = listLoadBalancersResponse200 & {
+  headers: Headers;
+};
+export type listLoadBalancersResponseError = listLoadBalancersResponseDefault & {
+  headers: Headers;
+};
+
+export type listLoadBalancersResponse =
+  | listLoadBalancersResponseSuccess
+  | listLoadBalancersResponseError;
+
+export const getListLoadBalancersUrl = (params?: ListLoadBalancersParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/load-balancers?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/load-balancers`;
+};
+
+/**
+ * Lists load balancers in this project.
+ * @summary List load balancers
+ */
+export const listLoadBalancers = async (
+  params?: ListLoadBalancersParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listLoadBalancersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListLoadBalancersUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listLoadBalancersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listLoadBalancersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listLoadBalancersResponse;
+};
+
+export type createLoadBalancerResponse202 = {
+  data: LoadBalancer;
+  status: 202;
+};
+
+export type createLoadBalancerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createLoadBalancerResponseSuccess = createLoadBalancerResponse202 & {
+  headers: Headers;
+};
+export type createLoadBalancerResponseError = createLoadBalancerResponseDefault & {
+  headers: Headers;
+};
+
+export type createLoadBalancerResponse =
+  | createLoadBalancerResponseSuccess
+  | createLoadBalancerResponseError;
+
+export const getCreateLoadBalancerUrl = () => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers`;
+};
+
+/**
+ * Creates a Layer-4 network load balancer in a virtual private cloud subnet. It receives a private IPv4 virtual IP (`vip_address`) inside `subnet_id`.
+ *
+ * To expose the load balancer to the public internet, associate an elastic IP with it through `associate-elastic-ip`. Multiple listeners on different protocol/port combinations can forward traffic from a single public elastic IP to multiple private backend instances and ports.
+ * @summary Create a load balancer
+ */
+export const createLoadBalancer = async (
+  createLoadBalancerRequestBody: CreateLoadBalancerRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createLoadBalancerResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateLoadBalancerUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createLoadBalancerRequestBody),
+  });
+  const data: createLoadBalancerResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createLoadBalancerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createLoadBalancerResponse;
+};
+
+export type getLoadBalancerResponse200 = {
+  data: LoadBalancer;
+  status: 200;
+};
+
+export type getLoadBalancerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getLoadBalancerResponseSuccess = getLoadBalancerResponse200 & {
+  headers: Headers;
+};
+export type getLoadBalancerResponseError = getLoadBalancerResponseDefault & {
+  headers: Headers;
+};
+
+export type getLoadBalancerResponse = getLoadBalancerResponseSuccess | getLoadBalancerResponseError;
+
+export const getGetLoadBalancerUrl = (loadBalancerId: LoadBalancerId) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}`;
+};
+
+/**
+ * @summary Retrieve a load balancer
+ */
+export const getLoadBalancer = async (
+  loadBalancerId: LoadBalancerId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getLoadBalancerResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetLoadBalancerUrl(loadBalancerId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getLoadBalancerResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getLoadBalancerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getLoadBalancerResponse;
+};
+
+export type updateLoadBalancerResponse200 = {
+  data: LoadBalancer;
+  status: 200;
+};
+
+export type updateLoadBalancerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateLoadBalancerResponseSuccess = updateLoadBalancerResponse200 & {
+  headers: Headers;
+};
+export type updateLoadBalancerResponseError = updateLoadBalancerResponseDefault & {
+  headers: Headers;
+};
+
+export type updateLoadBalancerResponse =
+  | updateLoadBalancerResponseSuccess
+  | updateLoadBalancerResponseError;
+
+export const getUpdateLoadBalancerUrl = (loadBalancerId: LoadBalancerId) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}`;
+};
+
+/**
+ * Changes descriptive fields (`name` and `description`) only. Refused while managed by another platform service (`LOAD_BALANCER_LEASED`).
+ * @summary Update a load balancer
+ */
+export const updateLoadBalancer = async (
+  loadBalancerId: LoadBalancerId,
+  updateLoadBalancerRequestBody: UpdateLoadBalancerRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateLoadBalancerResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateLoadBalancerUrl(loadBalancerId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateLoadBalancerRequestBody),
+  });
+  const data: updateLoadBalancerResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateLoadBalancerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateLoadBalancerResponse;
+};
+
+export type deleteLoadBalancerResponse202 = {
+  data: LoadBalancer;
+  status: 202;
+};
+
+export type deleteLoadBalancerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type deleteLoadBalancerResponseSuccess = deleteLoadBalancerResponse202 & {
+  headers: Headers;
+};
+export type deleteLoadBalancerResponseError = deleteLoadBalancerResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteLoadBalancerResponse =
+  | deleteLoadBalancerResponseSuccess
+  | deleteLoadBalancerResponseError;
+
+export const getDeleteLoadBalancerUrl = (loadBalancerId: LoadBalancerId) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}`;
+};
+
+/**
+ * Deletes the load balancer along with all of its listeners and backend target registrations.
+ *
+ * Refused while an elastic IP is associated (`LOAD_BALANCER_ELASTIC_IP_ASSOCIATED`), while managed by another platform service (`LOAD_BALANCER_LEASED`), or while another operation runs (`COMPUTE_RESOURCE_BUSY`). Disassociate any elastic IP first.
+ * @summary Delete a load balancer
+ */
+export const deleteLoadBalancer = async (
+  loadBalancerId: LoadBalancerId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteLoadBalancerResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteLoadBalancerUrl(loadBalancerId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteLoadBalancerResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as deleteLoadBalancerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteLoadBalancerResponse;
+};
+
+export type listLoadBalancerListenersResponse200 = {
+  data: LoadBalancerListenerListResponseBody;
+  status: 200;
+};
+
+export type listLoadBalancerListenersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listLoadBalancerListenersResponseSuccess = listLoadBalancerListenersResponse200 & {
+  headers: Headers;
+};
+export type listLoadBalancerListenersResponseError = listLoadBalancerListenersResponseDefault & {
+  headers: Headers;
+};
+
+export type listLoadBalancerListenersResponse =
+  | listLoadBalancerListenersResponseSuccess
+  | listLoadBalancerListenersResponseError;
+
+export const getListLoadBalancerListenersUrl = (
+  loadBalancerId: LoadBalancerId,
+  params?: ListLoadBalancerListenersParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners`;
+};
+
+/**
+ * @summary List listeners of a load balancer
+ */
+export const listLoadBalancerListeners = async (
+  loadBalancerId: LoadBalancerId,
+  params?: ListLoadBalancerListenersParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listLoadBalancerListenersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListLoadBalancerListenersUrl(loadBalancerId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listLoadBalancerListenersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listLoadBalancerListenersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listLoadBalancerListenersResponse;
+};
+
+export type createLoadBalancerListenerResponse202 = {
+  data: LoadBalancerListener;
+  status: 202;
+};
+
+export type createLoadBalancerListenerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createLoadBalancerListenerResponseSuccess = createLoadBalancerListenerResponse202 & {
+  headers: Headers;
+};
+export type createLoadBalancerListenerResponseError = createLoadBalancerListenerResponseDefault & {
+  headers: Headers;
+};
+
+export type createLoadBalancerListenerResponse =
+  | createLoadBalancerListenerResponseSuccess
+  | createLoadBalancerListenerResponseError;
+
+export const getCreateLoadBalancerListenerUrl = (loadBalancerId: LoadBalancerId) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners`;
+};
+
+/**
+ * Adds a protocol/port listener with optional health checks to this load balancer. `(protocol, protocol_port)` must be unique on the load balancer (409 `LOAD_BALANCER_LISTENER_CONFLICT`).
+ *
+ * The load balancer enters `updating` until the listener is ready.
+ * @summary Create a load balancer listener
+ */
+export const createLoadBalancerListener = async (
+  loadBalancerId: LoadBalancerId,
+  createLoadBalancerListenerRequestBody: CreateLoadBalancerListenerRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createLoadBalancerListenerResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateLoadBalancerListenerUrl(loadBalancerId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createLoadBalancerListenerRequestBody),
+  });
+  const data: createLoadBalancerListenerResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createLoadBalancerListenerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createLoadBalancerListenerResponse;
+};
+
+export type getLoadBalancerListenerResponse200 = {
+  data: LoadBalancerListener;
+  status: 200;
+};
+
+export type getLoadBalancerListenerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getLoadBalancerListenerResponseSuccess = getLoadBalancerListenerResponse200 & {
+  headers: Headers;
+};
+export type getLoadBalancerListenerResponseError = getLoadBalancerListenerResponseDefault & {
+  headers: Headers;
+};
+
+export type getLoadBalancerListenerResponse =
+  | getLoadBalancerListenerResponseSuccess
+  | getLoadBalancerListenerResponseError;
+
+export const getGetLoadBalancerListenerUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}`;
+};
+
+/**
+ * @summary Retrieve a load balancer listener
+ */
+export const getLoadBalancerListener = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getLoadBalancerListenerResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetLoadBalancerListenerUrl(loadBalancerId, listenerId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getLoadBalancerListenerResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getLoadBalancerListenerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getLoadBalancerListenerResponse;
+};
+
+export type updateLoadBalancerListenerResponse200 = {
+  data: LoadBalancerListener;
+  status: 200;
+};
+
+export type updateLoadBalancerListenerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateLoadBalancerListenerResponseSuccess = updateLoadBalancerListenerResponse200 & {
+  headers: Headers;
+};
+export type updateLoadBalancerListenerResponseError = updateLoadBalancerListenerResponseDefault & {
+  headers: Headers;
+};
+
+export type updateLoadBalancerListenerResponse =
+  | updateLoadBalancerListenerResponseSuccess
+  | updateLoadBalancerListenerResponseError;
+
+export const getUpdateLoadBalancerListenerUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}`;
+};
+
+/**
+ * Changes descriptive metadata (`name`) only. To modify `allowed_cidrs`, `health_check`, or `admin_state_up`, use `:configure`.
+ * @summary Update a load balancer listener
+ */
+export const updateLoadBalancerListener = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  updateLoadBalancerListenerRequestBody: UpdateLoadBalancerListenerRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateLoadBalancerListenerResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(
+    getUpdateLoadBalancerListenerUrl(loadBalancerId, listenerId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+      body: JSON.stringify(updateLoadBalancerListenerRequestBody),
+    },
+  );
+  const data: updateLoadBalancerListenerResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateLoadBalancerListenerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateLoadBalancerListenerResponse;
+};
+
+export type deleteLoadBalancerListenerResponse202 = {
+  data: LoadBalancerListener;
+  status: 202;
+};
+
+export type deleteLoadBalancerListenerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type deleteLoadBalancerListenerResponseSuccess = deleteLoadBalancerListenerResponse202 & {
+  headers: Headers;
+};
+export type deleteLoadBalancerListenerResponseError = deleteLoadBalancerListenerResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteLoadBalancerListenerResponse =
+  | deleteLoadBalancerListenerResponseSuccess
+  | deleteLoadBalancerListenerResponseError;
+
+export const getDeleteLoadBalancerListenerUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}`;
+};
+
+/**
+ * Deletes the listener, its health check, and its backend target registrations.
+ * @summary Delete a load balancer listener
+ */
+export const deleteLoadBalancerListener = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteLoadBalancerListenerResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getDeleteLoadBalancerListenerUrl(loadBalancerId, listenerId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+  const data: deleteLoadBalancerListenerResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as deleteLoadBalancerListenerResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteLoadBalancerListenerResponse;
+};
+
+export type configureLoadBalancerListenerResponse202 = {
+  data: LoadBalancerListener;
+  status: 202;
+};
+
+export type configureLoadBalancerListenerResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type configureLoadBalancerListenerResponseSuccess =
+  configureLoadBalancerListenerResponse202 & {
+    headers: Headers;
+  };
+export type configureLoadBalancerListenerResponseError =
+  configureLoadBalancerListenerResponseDefault & {
+    headers: Headers;
+  };
+
+export type configureLoadBalancerListenerResponse =
+  | configureLoadBalancerListenerResponseSuccess
+  | configureLoadBalancerListenerResponseError;
+
+export const getConfigureLoadBalancerListenerUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}:configure`;
+};
+
+/**
+ * Updates data-plane settings of the listener (`allowed_cidrs`, `health_check`, and/or `admin_state_up`). Omit a field to keep its current value; set `health_check` to `null` to disable health checking, or set `allowed_cidrs` to `[]` to allow all sources.
+ * @summary Reconfigure a load balancer listener
+ */
+export const configureLoadBalancerListener = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  configureLoadBalancerListenerRequestBody: ConfigureLoadBalancerListenerRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<configureLoadBalancerListenerResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(
+    getConfigureLoadBalancerListenerUrl(loadBalancerId, listenerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+      body: JSON.stringify(configureLoadBalancerListenerRequestBody),
+    },
+  );
+  const data: configureLoadBalancerListenerResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as configureLoadBalancerListenerResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as configureLoadBalancerListenerResponse;
+};
+
+export type listLoadBalancerTargetsResponse200 = {
+  data: LoadBalancerTargetListResponseBody;
+  status: 200;
+};
+
+export type listLoadBalancerTargetsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listLoadBalancerTargetsResponseSuccess = listLoadBalancerTargetsResponse200 & {
+  headers: Headers;
+};
+export type listLoadBalancerTargetsResponseError = listLoadBalancerTargetsResponseDefault & {
+  headers: Headers;
+};
+
+export type listLoadBalancerTargetsResponse =
+  | listLoadBalancerTargetsResponseSuccess
+  | listLoadBalancerTargetsResponseError;
+
+export const getListLoadBalancerTargetsUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  params?: ListLoadBalancerTargetsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}/targets?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}/targets`;
+};
+
+/**
+ * @summary List targets of a load balancer listener
+ */
+export const listLoadBalancerTargets = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  params?: ListLoadBalancerTargetsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listLoadBalancerTargetsResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getListLoadBalancerTargetsUrl(loadBalancerId, listenerId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+  const data: listLoadBalancerTargetsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listLoadBalancerTargetsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listLoadBalancerTargetsResponse;
+};
+
+export type createLoadBalancerTargetResponse202 = {
+  data: LoadBalancerTarget;
+  status: 202;
+};
+
+export type createLoadBalancerTargetResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createLoadBalancerTargetResponseSuccess = createLoadBalancerTargetResponse202 & {
+  headers: Headers;
+};
+export type createLoadBalancerTargetResponseError = createLoadBalancerTargetResponseDefault & {
+  headers: Headers;
+};
+
+export type createLoadBalancerTargetResponse =
+  | createLoadBalancerTargetResponseSuccess
+  | createLoadBalancerTargetResponseError;
+
+export const getCreateLoadBalancerTargetUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}/targets`;
+};
+
+/**
+ * Registers a backend IPv4 target in the same virtual private cloud to receive traffic from this listener on `protocol_port`. Specify either a managed `network_interface_address_id` or an explicit `(subnet_id, address)` pair. Duplicate `(address, protocol_port)` targets on the same listener are refused with 409 `LOAD_BALANCER_TARGET_CONFLICT`.
+ * @summary Add a backend target to a listener
+ */
+export const createLoadBalancerTarget = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  createLoadBalancerTargetRequestBody: CreateLoadBalancerTargetRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createLoadBalancerTargetResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateLoadBalancerTargetUrl(loadBalancerId, listenerId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createLoadBalancerTargetRequestBody),
+  });
+  const data: createLoadBalancerTargetResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createLoadBalancerTargetResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createLoadBalancerTargetResponse;
+};
+
+export type replaceLoadBalancerListenerTargetsResponse202 = {
+  data: LoadBalancerListener;
+  status: 202;
+};
+
+export type replaceLoadBalancerListenerTargetsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type replaceLoadBalancerListenerTargetsResponseSuccess =
+  replaceLoadBalancerListenerTargetsResponse202 & {
+    headers: Headers;
+  };
+export type replaceLoadBalancerListenerTargetsResponseError =
+  replaceLoadBalancerListenerTargetsResponseDefault & {
+    headers: Headers;
+  };
+
+export type replaceLoadBalancerListenerTargetsResponse =
+  | replaceLoadBalancerListenerTargetsResponseSuccess
+  | replaceLoadBalancerListenerTargetsResponseError;
+
+export const getReplaceLoadBalancerListenerTargetsUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}:replaceTargets`;
+};
+
+/**
+ * Declaratively replaces the full set of backend targets on this listener. Targets omitted from `targets` are removed; new targets are added.
+ * @summary Replace all backend targets of a listener
+ */
+export const replaceLoadBalancerListenerTargets = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  replaceLoadBalancerListenerTargetsRequestBody: ReplaceLoadBalancerListenerTargetsRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<replaceLoadBalancerListenerTargetsResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(
+    getReplaceLoadBalancerListenerTargetsUrl(loadBalancerId, listenerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+      body: JSON.stringify(replaceLoadBalancerListenerTargetsRequestBody),
+    },
+  );
+  const data: replaceLoadBalancerListenerTargetsResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as replaceLoadBalancerListenerTargetsResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as replaceLoadBalancerListenerTargetsResponse;
+};
+
+export type deleteLoadBalancerTargetResponse202 = {
+  data: LoadBalancerTarget;
+  status: 202;
+};
+
+export type deleteLoadBalancerTargetResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type deleteLoadBalancerTargetResponseSuccess = deleteLoadBalancerTargetResponse202 & {
+  headers: Headers;
+};
+export type deleteLoadBalancerTargetResponseError = deleteLoadBalancerTargetResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteLoadBalancerTargetResponse =
+  | deleteLoadBalancerTargetResponseSuccess
+  | deleteLoadBalancerTargetResponseError;
+
+export const getDeleteLoadBalancerTargetUrl = (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  targetId: LoadBalancerTargetId,
+) => {
+  return `https://compute.leaflow.cloud/api/v2/load-balancers/${encodeURIComponent(String(loadBalancerId))}/listeners/${encodeURIComponent(String(listenerId))}/targets/${encodeURIComponent(String(targetId))}`;
+};
+
+/**
+ * @summary Remove a backend target from a listener
+ */
+export const deleteLoadBalancerTarget = async (
+  loadBalancerId: LoadBalancerId,
+  listenerId: LoadBalancerListenerId,
+  targetId: LoadBalancerTargetId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteLoadBalancerTargetResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getDeleteLoadBalancerTargetUrl(loadBalancerId, listenerId, targetId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+  const data: deleteLoadBalancerTargetResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as deleteLoadBalancerTargetResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteLoadBalancerTargetResponse;
+};
+
+export type listNatGatewaysResponse200 = {
+  data: NatGatewayListResponseBody;
+  status: 200;
+};
+
+export type listNatGatewaysResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listNatGatewaysResponseSuccess = listNatGatewaysResponse200 & {
+  headers: Headers;
+};
+export type listNatGatewaysResponseError = listNatGatewaysResponseDefault & {
+  headers: Headers;
+};
+
+export type listNatGatewaysResponse = listNatGatewaysResponseSuccess | listNatGatewaysResponseError;
+
+export const getListNatGatewaysUrl = (params?: ListNatGatewaysParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/nat-gateways?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/nat-gateways`;
+};
+
+/**
+ * Lists NAT gateways in this project. Filter by region or virtual private cloud when needed.
+ * @summary List NAT gateways
+ */
+export const listNatGateways = async (
+  params?: ListNatGatewaysParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listNatGatewaysResponse> => {
+  const res = await (fetchFn ?? fetch)(getListNatGatewaysUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listNatGatewaysResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listNatGatewaysResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listNatGatewaysResponse;
+};
+
+export type createNatGatewayResponse202 = {
+  data: CreateNatGatewayResponseBody;
+  status: 202;
+};
+
+export type createNatGatewayResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createNatGatewayResponseSuccess = createNatGatewayResponse202 & {
+  headers: Headers;
+};
+export type createNatGatewayResponseError = createNatGatewayResponseDefault & {
+  headers: Headers;
+};
+
+export type createNatGatewayResponse =
+  | createNatGatewayResponseSuccess
+  | createNatGatewayResponseError;
+
+export const getCreateNatGatewayUrl = () => {
+  return `https://compute.leaflow.cloud/api/v2/nat-gateways`;
+};
+
+/**
+ * Enables outbound IPv4 internet access (SNAT) for private instances inside a virtual private cloud without assigning public IPv4 addresses to each instance. A virtual private cloud has at most one active NAT gateway; creating a second is refused with 409 `NAT_GATEWAY_ALREADY_EXISTS`.
+ *
+ * Two egress modes are available via `egress_type`:
+ *
+ * - **`shared` (default)**: Uses shared regional outbound egress without consuming a dedicated public IPv4 address. Provisioning starts immediately without a Billing Checkout Session (`checkout_session_id` and `order_id` are null). `line_id` is optional and selects the internet line when multiple lines exist in the region; `bandwidth_mbps` optionally caps outbound throughput.
+ * - **`dedicated`**: Allocates a dedicated public IPv4 egress address from `line_id` and creates a Billing Checkout Session with two items: the address item (always pay-as-you-go) and the network item (`bandwidth` or `traffic`). Omit `billing` to automatically use the line's active pay-as-you-go recurring price, or pass `billing.price_id` to select a specific Billing price such as a prepaid period. A line whose pool is exhausted is refused with 409 `INTERNET_LINE_EXHAUSTED`, and a line incompatible with internet resources already active in the virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`.
+ *
+ * Returns the NAT gateway as `pending` until provisioning finishes.
+ * @summary Create a NAT gateway
+ */
+export const createNatGateway = async (
+  createNatGatewayRequestBody: CreateNatGatewayRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createNatGatewayResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateNatGatewayUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createNatGatewayRequestBody),
+  });
+  const data: createNatGatewayResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createNatGatewayResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createNatGatewayResponse;
+};
+
+export type getNatGatewayResponse200 = {
+  data: NatGateway;
+  status: 200;
+};
+
+export type getNatGatewayResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getNatGatewayResponseSuccess = getNatGatewayResponse200 & {
+  headers: Headers;
+};
+export type getNatGatewayResponseError = getNatGatewayResponseDefault & {
+  headers: Headers;
+};
+
+export type getNatGatewayResponse = getNatGatewayResponseSuccess | getNatGatewayResponseError;
+
+export const getGetNatGatewayUrl = (natGatewayId: NatGatewayId) => {
+  return `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}`;
+};
+
+/**
+ * @summary Retrieve a NAT gateway
+ */
+export const getNatGateway = async (
+  natGatewayId: NatGatewayId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getNatGatewayResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetNatGatewayUrl(natGatewayId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getNatGatewayResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getNatGatewayResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getNatGatewayResponse;
+};
+
+export type updateNatGatewayResponse200 = {
+  data: NatGateway;
+  status: 200;
+};
+
+export type updateNatGatewayResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateNatGatewayResponseSuccess = updateNatGatewayResponse200 & {
+  headers: Headers;
+};
+export type updateNatGatewayResponseError = updateNatGatewayResponseDefault & {
+  headers: Headers;
+};
+
+export type updateNatGatewayResponse =
+  | updateNatGatewayResponseSuccess
+  | updateNatGatewayResponseError;
+
+export const getUpdateNatGatewayUrl = (natGatewayId: NatGatewayId) => {
+  return `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}`;
+};
+
+/**
+ * Changes descriptive fields (`name` and `description`) only. Refused while managed by another platform service (`NAT_GATEWAY_LEASED`).
+ * @summary Update a NAT gateway
+ */
+export const updateNatGateway = async (
+  natGatewayId: NatGatewayId,
+  updateNatGatewayRequestBody: UpdateNatGatewayRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateNatGatewayResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateNatGatewayUrl(natGatewayId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateNatGatewayRequestBody),
+  });
+  const data: updateNatGatewayResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateNatGatewayResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateNatGatewayResponse;
+};
+
+export type deleteNatGatewayResponse202 = {
+  data: DeleteNatGatewayResponseBody;
+  status: 202;
+};
+
+export type deleteNatGatewayResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type deleteNatGatewayResponseSuccess = deleteNatGatewayResponse202 & {
+  headers: Headers;
+};
+export type deleteNatGatewayResponseError = deleteNatGatewayResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteNatGatewayResponse =
+  | deleteNatGatewayResponseSuccess
+  | deleteNatGatewayResponseError;
+
+export const getDeleteNatGatewayUrl = (natGatewayId: NatGatewayId) => {
+  return `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}`;
+};
+
+/**
+ * Disables outbound SNAT on the virtual private cloud and releases any dedicated public IPv4 address held by this NAT gateway. Existing elastic IP associations and IPv6 connectivity on the virtual private cloud are preserved.
+ *
+ * Refused while managed by another platform service (`NAT_GATEWAY_LEASED`) or while a purchase awaits checkout or payment (`COMPUTE_PURCHASE_PENDING`). When subscription items in `release_set` pay for a dedicated NAT gateway, deleting it immediately starts a Billing cancellation and returns `cancellation_id`.
+ * @summary Delete a NAT gateway
+ */
+export const deleteNatGateway = async (
+  natGatewayId: NatGatewayId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteNatGatewayResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteNatGatewayUrl(natGatewayId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteNatGatewayResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as deleteNatGatewayResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteNatGatewayResponse;
+};
+
+export type changeNatGatewayBandwidthResponse202 = {
+  data: NatGatewayChangeResponseBody;
+  status: 202;
+};
+
+export type changeNatGatewayBandwidthResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type changeNatGatewayBandwidthResponseSuccess = changeNatGatewayBandwidthResponse202 & {
+  headers: Headers;
+};
+export type changeNatGatewayBandwidthResponseError = changeNatGatewayBandwidthResponseDefault & {
+  headers: Headers;
+};
+
+export type changeNatGatewayBandwidthResponse =
+  | changeNatGatewayBandwidthResponseSuccess
+  | changeNatGatewayBandwidthResponseError;
+
+export const getChangeNatGatewayBandwidthUrl = (natGatewayId: NatGatewayId) => {
+  return `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}:changeBandwidth`;
+};
+
+/**
+ * Changes the outbound bandwidth ceiling of this NAT gateway, in Mbps. Refused while managed by another platform service (`NAT_GATEWAY_LEASED`) or while another operation runs (`COMPUTE_RESOURCE_BUSY`).
+ *
+ * - **Prepaid dedicated gateway**: creates a Billing Checkout Session to adjust the network subscription item.
+ * - **Pay-as-you-go dedicated gateway or shared gateway**: applies immediately without checkout (`checkout_session_id` and `order_id` are null).
+ * @summary Change the bandwidth of a NAT gateway
+ */
+export const changeNatGatewayBandwidth = async (
+  natGatewayId: NatGatewayId,
+  changeNatGatewayBandwidthRequestBody: ChangeNatGatewayBandwidthRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<changeNatGatewayBandwidthResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getChangeNatGatewayBandwidthUrl(natGatewayId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeNatGatewayBandwidthRequestBody),
+  });
+  const data: changeNatGatewayBandwidthResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as changeNatGatewayBandwidthResponse["data"];
+  return { data, status: res.status, headers: res.headers } as changeNatGatewayBandwidthResponse;
+};
+
+export type changeNatGatewayChargeTypeResponse202 = {
+  data: NatGateway;
+  status: 202;
+};
+
+export type changeNatGatewayChargeTypeResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type changeNatGatewayChargeTypeResponseSuccess = changeNatGatewayChargeTypeResponse202 & {
+  headers: Headers;
+};
+export type changeNatGatewayChargeTypeResponseError = changeNatGatewayChargeTypeResponseDefault & {
+  headers: Headers;
+};
+
+export type changeNatGatewayChargeTypeResponse =
+  | changeNatGatewayChargeTypeResponseSuccess
+  | changeNatGatewayChargeTypeResponseError;
+
+export const getChangeNatGatewayChargeTypeUrl = (natGatewayId: NatGatewayId) => {
+  return `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}:changeChargeType`;
+};
+
+/**
+ * Moves a pay-as-you-go dedicated NAT gateway between charging for its bandwidth ceiling (`bandwidth`) and charging for the outbound traffic it sends (`traffic`), without checkout.
+ *
+ * Refused for shared NAT gateways (`NAT_GATEWAY_NOT_DEDICATED`), prepaid gateways (`NAT_GATEWAY_CHARGE_TYPE_PREPAID`), managed leases (`NAT_GATEWAY_LEASED`), or lines where traffic billing is not on sale (`INTERNET_LINE_TRAFFIC_UNAVAILABLE`).
+ * @summary Change what a dedicated NAT gateway is charged for
+ */
+export const changeNatGatewayChargeType = async (
+  natGatewayId: NatGatewayId,
+  changeNatGatewayChargeTypeRequestBody: ChangeNatGatewayChargeTypeRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<changeNatGatewayChargeTypeResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getChangeNatGatewayChargeTypeUrl(natGatewayId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeNatGatewayChargeTypeRequestBody),
+  });
+  const data: changeNatGatewayChargeTypeResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as changeNatGatewayChargeTypeResponse["data"];
+  return { data, status: res.status, headers: res.headers } as changeNatGatewayChargeTypeResponse;
+};
+
+export type listNatGatewayTrafficUsageResponse200 = {
+  data: TrafficUsageListResponseBody;
+  status: 200;
+};
+
+export type listNatGatewayTrafficUsageResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listNatGatewayTrafficUsageResponseSuccess = listNatGatewayTrafficUsageResponse200 & {
+  headers: Headers;
+};
+export type listNatGatewayTrafficUsageResponseError = listNatGatewayTrafficUsageResponseDefault & {
+  headers: Headers;
+};
+
+export type listNatGatewayTrafficUsageResponse =
+  | listNatGatewayTrafficUsageResponseSuccess
+  | listNatGatewayTrafficUsageResponseError;
+
+export const getListNatGatewayTrafficUsageUrl = (
+  natGatewayId: NatGatewayId,
+  params: ListNatGatewayTrafficUsageParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}/traffic-usage?${stringifiedParams}`
+    : `https://compute.leaflow.cloud/api/v2/nat-gateways/${encodeURIComponent(String(natGatewayId))}/traffic-usage`;
+};
+
+/**
+ * The bytes and packets a dedicated NAT gateway's public IPv4 address sent to the internet while held, summed by hour or by day in UTC over `[start_time, end_time)`. Only intervals with traffic are listed. Inbound traffic is not measured.
+ *
+ * Refused for shared NAT gateways (`NAT_GATEWAY_NOT_DEDICATED`). A span longer than 31 days by hour, or 366 days by day, is refused with `TRAFFIC_USAGE_QUERY_INVALID`.
+ * @summary List the traffic a dedicated NAT gateway sent
+ */
+export const listNatGatewayTrafficUsage = async (
+  natGatewayId: NatGatewayId,
+  params: ListNatGatewayTrafficUsageParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listNatGatewayTrafficUsageResponse> => {
+  const res = await (fetchFn ?? fetch)(getListNatGatewayTrafficUsageUrl(natGatewayId, params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listNatGatewayTrafficUsageResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listNatGatewayTrafficUsageResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listNatGatewayTrafficUsageResponse;
 };
 
 export type listNetworkInterfacesResponse200 = {

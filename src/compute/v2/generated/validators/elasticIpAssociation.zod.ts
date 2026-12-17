@@ -24,12 +24,19 @@ import * as zod from "zod";
 import { ElasticIpAssociationId } from "./elasticIpAssociationId.zod.js";
 import { ElasticIpId } from "./elasticIpId.zod.js";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
+import { LoadBalancerId } from "./loadBalancerId.zod.js";
 import { NetworkInterfaceAddressId } from "./networkInterfaceAddressId.zod.js";
 
 export const ElasticIpAssociation = zod.strictObject({
   id: ElasticIpAssociationId,
   elastic_ip_id: ElasticIpId,
-  network_interface_address_id: NetworkInterfaceAddressId,
+  network_interface_address_id: zod.union([NetworkInterfaceAddressId, zod.null()]),
+  load_balancer_id: zod
+    .union([LoadBalancerId, zod.null()])
+    .optional()
+    .describe(
+      "Load balancer holding this elastic IP; null when associated with a network interface address.",
+    ),
   public_address: Ipv4HostAddress,
   private_address: Ipv4HostAddress,
   state: zod.enum(["reserved", "associated", "disassociating", "released"]),

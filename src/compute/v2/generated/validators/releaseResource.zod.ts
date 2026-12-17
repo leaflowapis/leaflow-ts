@@ -23,6 +23,7 @@
 import * as zod from "zod";
 import { ElasticIpReleaseResource } from "./elasticIpReleaseResource.zod.js";
 import { InstanceReleaseResource } from "./instanceReleaseResource.zod.js";
+import { NatGatewayReleaseResource } from "./natGatewayReleaseResource.zod.js";
 import { PrivateImageReleaseResource } from "./privateImageReleaseResource.zod.js";
 import { VolumeBackupReleaseResource } from "./volumeBackupReleaseResource.zod.js";
 import { VolumeReleaseResource } from "./volumeReleaseResource.zod.js";
@@ -33,6 +34,7 @@ export const ReleaseResource = zod
     InstanceReleaseResource,
     VolumeReleaseResource,
     ElasticIpReleaseResource,
+    NatGatewayReleaseResource,
     VolumeSnapshotReleaseResource,
     VolumeBackupReleaseResource,
     PrivateImageReleaseResource,

@@ -36,11 +36,25 @@ import { ChangeElasticIpBandwidthRequestBody } from "./validators/changeElasticI
 
 import { ChangeElasticIpChargeTypeRequestBody } from "./validators/changeElasticIpChargeTypeRequestBody.zod.js";
 
+import { ChangeNatGatewayBandwidthRequestBody } from "./validators/changeNatGatewayBandwidthRequestBody.zod.js";
+
+import { ChangeNatGatewayChargeTypeRequestBody } from "./validators/changeNatGatewayChargeTypeRequestBody.zod.js";
+
+import { ConfigureLoadBalancerListenerRequestBody } from "./validators/configureLoadBalancerListenerRequestBody.zod.js";
+
 import { CreateElasticIpRequestBody } from "./validators/createElasticIpRequestBody.zod.js";
 
 import { CreateInstanceRequestBody } from "./validators/createInstanceRequestBody.zod.js";
 
 import { CreateLaunchTemplateRequestBody } from "./validators/createLaunchTemplateRequestBody.zod.js";
+
+import { CreateLoadBalancerListenerRequestBody } from "./validators/createLoadBalancerListenerRequestBody.zod.js";
+
+import { CreateLoadBalancerRequestBody } from "./validators/createLoadBalancerRequestBody.zod.js";
+
+import { CreateLoadBalancerTargetRequestBody } from "./validators/createLoadBalancerTargetRequestBody.zod.js";
+
+import { CreateNatGatewayRequestBody } from "./validators/createNatGatewayRequestBody.zod.js";
 
 import { CreateNetworkInterfaceAddressRequestBody } from "./validators/createNetworkInterfaceAddressRequestBody.zod.js";
 
@@ -78,6 +92,8 @@ import { RebootInstanceRequestBody } from "./validators/rebootInstanceRequestBod
 
 import { RebuildInstanceRequestBody } from "./validators/rebuildInstanceRequestBody.zod.js";
 
+import { ReplaceLoadBalancerListenerTargetsRequestBody } from "./validators/replaceLoadBalancerListenerTargetsRequestBody.zod.js";
+
 import { ReplaceNetworkInterfaceSecurityGroupsRequestBody } from "./validators/replaceNetworkInterfaceSecurityGroupsRequestBody.zod.js";
 
 import { ResizeInstanceRequestBody } from "./validators/resizeInstanceRequestBody.zod.js";
@@ -95,6 +111,12 @@ import { UnbindVirtualIpRequestBody } from "./validators/unbindVirtualIpRequestB
 import { UpdateInstanceRequestBody } from "./validators/updateInstanceRequestBody.zod.js";
 
 import { UpdateLaunchTemplateRequestBody } from "./validators/updateLaunchTemplateRequestBody.zod.js";
+
+import { UpdateLoadBalancerListenerRequestBody } from "./validators/updateLoadBalancerListenerRequestBody.zod.js";
+
+import { UpdateLoadBalancerRequestBody } from "./validators/updateLoadBalancerRequestBody.zod.js";
+
+import { UpdateNatGatewayRequestBody } from "./validators/updateNatGatewayRequestBody.zod.js";
 
 import { UpdateNetworkInterfaceRequestBody } from "./validators/updateNetworkInterfaceRequestBody.zod.js";
 
@@ -601,7 +623,7 @@ export const GetElasticIpAssociationParams = zod.strictObject({
 });
 
 /**
- * Points the elastic IP at a target: an instance, which means the primary private IPv4 address of its primary network interface, or a network interface address (`network_interface_address_id`) given directly. Exactly one of `instance_id` and `network_interface_address_id`. A network interface address must be an assigned, unreleased IPv4 address on a network interface in this project and region; IPv6 addresses are rejected.
+ * Points the elastic IP at a target: an instance (the primary private IPv4 address of its primary network interface), a network interface address (`network_interface_address_id`) given directly, or a load balancer (`load_balancer_id`). Exactly one of `instance_id`, `network_interface_address_id`, and `load_balancer_id`. A network interface address must be an assigned, unreleased IPv4 address on a network interface in this project and region; IPv6 addresses are rejected. A load balancer must be available in this project and region without another elastic IP already associated.
  *
  * The target becomes what the elastic IP points at. Repeating the request for the target it already points at changes nothing; an elastic IP associated with another target is refused with `ELASTIC_IP_ALREADY_ASSOCIATED` (409), and is moved by disassociating it first, so that the moment traffic stops reaching the old target is one the caller chose. The elastic IP is `associating` until the association is confirmed, and with an instance as the target that instance is `associating_elastic_ip` as well, so the instance must not have another operation in progress. An instance still being created after its order was accepted can be the target: the association is accepted and made once the instance is created, and fails with `COMPUTE_RESOURCE_CREATION_FAILED` if the instance's creation fails. An instance whose purchase still awaits checkout or payment is refused with `COMPUTE_PURCHASE_PENDING`.
  *
@@ -1700,6 +1722,768 @@ export const DeleteLaunchTemplateVersionParams = zod.strictObject({
 });
 
 /**
+ * Lists load balancers in this project.
+ * @summary List load balancers
+ */
+export const listLoadBalancersQueryRegionIdMin = 33;
+export const listLoadBalancersQueryRegionIdMax = 33;
+
+export const listLoadBalancersQueryRegionIdRegExp = new RegExp(
+  "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listLoadBalancersQueryVirtualPrivateCloudIdMin = 30;
+export const listLoadBalancersQueryVirtualPrivateCloudIdMax = 30;
+
+export const listLoadBalancersQueryVirtualPrivateCloudIdRegExp = new RegExp(
+  "^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listLoadBalancersQuerySubnetIdMin = 33;
+export const listLoadBalancersQuerySubnetIdMax = 33;
+
+export const listLoadBalancersQuerySubnetIdRegExp = new RegExp(
+  "^subnet_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listLoadBalancersQueryPageDefault = 1;
+export const listLoadBalancersQueryPageMax = 2147483647;
+
+export const listLoadBalancersQueryPageSizeDefault = 50;
+export const listLoadBalancersQueryPageSizeMax = 200;
+
+export const ListLoadBalancersQueryParams = zod.strictObject({
+  region_id: zod
+    .string()
+    .min(listLoadBalancersQueryRegionIdMin)
+    .max(listLoadBalancersQueryRegionIdMax)
+    .regex(listLoadBalancersQueryRegionIdRegExp)
+    .optional()
+    .describe("Only load balancers in this region."),
+  virtual_private_cloud_id: zod
+    .string()
+    .min(listLoadBalancersQueryVirtualPrivateCloudIdMin)
+    .max(listLoadBalancersQueryVirtualPrivateCloudIdMax)
+    .regex(listLoadBalancersQueryVirtualPrivateCloudIdRegExp)
+    .optional()
+    .describe("Only load balancers in this virtual private cloud."),
+  subnet_id: zod
+    .string()
+    .min(listLoadBalancersQuerySubnetIdMin)
+    .max(listLoadBalancersQuerySubnetIdMax)
+    .regex(listLoadBalancersQuerySubnetIdRegExp)
+    .optional()
+    .describe("Only load balancers in this subnet."),
+  page: zod
+    .int()
+    .min(1)
+    .max(listLoadBalancersQueryPageMax)
+    .default(listLoadBalancersQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listLoadBalancersQueryPageSizeMax)
+    .default(listLoadBalancersQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Creates a Layer-4 network load balancer in a virtual private cloud subnet. It receives a private IPv4 virtual IP (`vip_address`) inside `subnet_id`.
+ *
+ * To expose the load balancer to the public internet, associate an elastic IP with it through `associate-elastic-ip`. Multiple listeners on different protocol/port combinations can forward traffic from a single public elastic IP to multiple private backend instances and ports.
+ * @summary Create a load balancer
+ */
+export const CreateLoadBalancerBody = CreateLoadBalancerRequestBody;
+
+/**
+ * @summary Retrieve a load balancer
+ */
+export const getLoadBalancerPathLoadBalancerIdMin = 29;
+export const getLoadBalancerPathLoadBalancerIdMax = 29;
+
+export const getLoadBalancerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetLoadBalancerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(getLoadBalancerPathLoadBalancerIdMin)
+    .max(getLoadBalancerPathLoadBalancerIdMax)
+    .regex(getLoadBalancerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Changes descriptive fields (`name` and `description`) only. Refused while managed by another platform service (`LOAD_BALANCER_LEASED`).
+ * @summary Update a load balancer
+ */
+export const updateLoadBalancerPathLoadBalancerIdMin = 29;
+export const updateLoadBalancerPathLoadBalancerIdMax = 29;
+
+export const updateLoadBalancerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UpdateLoadBalancerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(updateLoadBalancerPathLoadBalancerIdMin)
+    .max(updateLoadBalancerPathLoadBalancerIdMax)
+    .regex(updateLoadBalancerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const UpdateLoadBalancerBody = UpdateLoadBalancerRequestBody;
+
+/**
+ * Deletes the load balancer along with all of its listeners and backend target registrations.
+ *
+ * Refused while an elastic IP is associated (`LOAD_BALANCER_ELASTIC_IP_ASSOCIATED`), while managed by another platform service (`LOAD_BALANCER_LEASED`), or while another operation runs (`COMPUTE_RESOURCE_BUSY`). Disassociate any elastic IP first.
+ * @summary Delete a load balancer
+ */
+export const deleteLoadBalancerPathLoadBalancerIdMin = 29;
+export const deleteLoadBalancerPathLoadBalancerIdMax = 29;
+
+export const deleteLoadBalancerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeleteLoadBalancerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(deleteLoadBalancerPathLoadBalancerIdMin)
+    .max(deleteLoadBalancerPathLoadBalancerIdMax)
+    .regex(deleteLoadBalancerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * @summary List listeners of a load balancer
+ */
+export const listLoadBalancerListenersPathLoadBalancerIdMin = 29;
+export const listLoadBalancerListenersPathLoadBalancerIdMax = 29;
+
+export const listLoadBalancerListenersPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ListLoadBalancerListenersParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(listLoadBalancerListenersPathLoadBalancerIdMin)
+    .max(listLoadBalancerListenersPathLoadBalancerIdMax)
+    .regex(listLoadBalancerListenersPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const listLoadBalancerListenersQueryPageDefault = 1;
+export const listLoadBalancerListenersQueryPageMax = 2147483647;
+
+export const listLoadBalancerListenersQueryPageSizeDefault = 50;
+export const listLoadBalancerListenersQueryPageSizeMax = 200;
+
+export const ListLoadBalancerListenersQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listLoadBalancerListenersQueryPageMax)
+    .default(listLoadBalancerListenersQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listLoadBalancerListenersQueryPageSizeMax)
+    .default(listLoadBalancerListenersQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Adds a protocol/port listener with optional health checks to this load balancer. `(protocol, protocol_port)` must be unique on the load balancer (409 `LOAD_BALANCER_LISTENER_CONFLICT`).
+ *
+ * The load balancer enters `updating` until the listener is ready.
+ * @summary Create a load balancer listener
+ */
+export const createLoadBalancerListenerPathLoadBalancerIdMin = 29;
+export const createLoadBalancerListenerPathLoadBalancerIdMax = 29;
+
+export const createLoadBalancerListenerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateLoadBalancerListenerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(createLoadBalancerListenerPathLoadBalancerIdMin)
+    .max(createLoadBalancerListenerPathLoadBalancerIdMax)
+    .regex(createLoadBalancerListenerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const CreateLoadBalancerListenerBody = CreateLoadBalancerListenerRequestBody;
+
+/**
+ * @summary Retrieve a load balancer listener
+ */
+export const getLoadBalancerListenerPathLoadBalancerIdMin = 29;
+export const getLoadBalancerListenerPathLoadBalancerIdMax = 29;
+
+export const getLoadBalancerListenerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const getLoadBalancerListenerPathListenerIdMin = 37;
+export const getLoadBalancerListenerPathListenerIdMax = 37;
+
+export const getLoadBalancerListenerPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetLoadBalancerListenerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(getLoadBalancerListenerPathLoadBalancerIdMin)
+    .max(getLoadBalancerListenerPathLoadBalancerIdMax)
+    .regex(getLoadBalancerListenerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(getLoadBalancerListenerPathListenerIdMin)
+    .max(getLoadBalancerListenerPathListenerIdMax)
+    .regex(getLoadBalancerListenerPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+/**
+ * Changes descriptive metadata (`name`) only. To modify `allowed_cidrs`, `health_check`, or `admin_state_up`, use `:configure`.
+ * @summary Update a load balancer listener
+ */
+export const updateLoadBalancerListenerPathLoadBalancerIdMin = 29;
+export const updateLoadBalancerListenerPathLoadBalancerIdMax = 29;
+
+export const updateLoadBalancerListenerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const updateLoadBalancerListenerPathListenerIdMin = 37;
+export const updateLoadBalancerListenerPathListenerIdMax = 37;
+
+export const updateLoadBalancerListenerPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UpdateLoadBalancerListenerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(updateLoadBalancerListenerPathLoadBalancerIdMin)
+    .max(updateLoadBalancerListenerPathLoadBalancerIdMax)
+    .regex(updateLoadBalancerListenerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(updateLoadBalancerListenerPathListenerIdMin)
+    .max(updateLoadBalancerListenerPathListenerIdMax)
+    .regex(updateLoadBalancerListenerPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+export const UpdateLoadBalancerListenerBody = UpdateLoadBalancerListenerRequestBody;
+
+/**
+ * Deletes the listener, its health check, and its backend target registrations.
+ * @summary Delete a load balancer listener
+ */
+export const deleteLoadBalancerListenerPathLoadBalancerIdMin = 29;
+export const deleteLoadBalancerListenerPathLoadBalancerIdMax = 29;
+
+export const deleteLoadBalancerListenerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const deleteLoadBalancerListenerPathListenerIdMin = 37;
+export const deleteLoadBalancerListenerPathListenerIdMax = 37;
+
+export const deleteLoadBalancerListenerPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeleteLoadBalancerListenerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(deleteLoadBalancerListenerPathLoadBalancerIdMin)
+    .max(deleteLoadBalancerListenerPathLoadBalancerIdMax)
+    .regex(deleteLoadBalancerListenerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(deleteLoadBalancerListenerPathListenerIdMin)
+    .max(deleteLoadBalancerListenerPathListenerIdMax)
+    .regex(deleteLoadBalancerListenerPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+/**
+ * Updates data-plane settings of the listener (`allowed_cidrs`, `health_check`, and/or `admin_state_up`). Omit a field to keep its current value; set `health_check` to `null` to disable health checking, or set `allowed_cidrs` to `[]` to allow all sources.
+ * @summary Reconfigure a load balancer listener
+ */
+export const configureLoadBalancerListenerPathLoadBalancerIdMin = 29;
+export const configureLoadBalancerListenerPathLoadBalancerIdMax = 29;
+
+export const configureLoadBalancerListenerPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const configureLoadBalancerListenerPathListenerIdMin = 37;
+export const configureLoadBalancerListenerPathListenerIdMax = 37;
+
+export const configureLoadBalancerListenerPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ConfigureLoadBalancerListenerParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(configureLoadBalancerListenerPathLoadBalancerIdMin)
+    .max(configureLoadBalancerListenerPathLoadBalancerIdMax)
+    .regex(configureLoadBalancerListenerPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(configureLoadBalancerListenerPathListenerIdMin)
+    .max(configureLoadBalancerListenerPathListenerIdMax)
+    .regex(configureLoadBalancerListenerPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+export const ConfigureLoadBalancerListenerBody = ConfigureLoadBalancerListenerRequestBody;
+
+/**
+ * @summary List targets of a load balancer listener
+ */
+export const listLoadBalancerTargetsPathLoadBalancerIdMin = 29;
+export const listLoadBalancerTargetsPathLoadBalancerIdMax = 29;
+
+export const listLoadBalancerTargetsPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listLoadBalancerTargetsPathListenerIdMin = 37;
+export const listLoadBalancerTargetsPathListenerIdMax = 37;
+
+export const listLoadBalancerTargetsPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ListLoadBalancerTargetsParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(listLoadBalancerTargetsPathLoadBalancerIdMin)
+    .max(listLoadBalancerTargetsPathLoadBalancerIdMax)
+    .regex(listLoadBalancerTargetsPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(listLoadBalancerTargetsPathListenerIdMin)
+    .max(listLoadBalancerTargetsPathListenerIdMax)
+    .regex(listLoadBalancerTargetsPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+export const listLoadBalancerTargetsQueryPageDefault = 1;
+export const listLoadBalancerTargetsQueryPageMax = 2147483647;
+
+export const listLoadBalancerTargetsQueryPageSizeDefault = 50;
+export const listLoadBalancerTargetsQueryPageSizeMax = 200;
+
+export const ListLoadBalancerTargetsQueryParams = zod.strictObject({
+  page: zod
+    .int()
+    .min(1)
+    .max(listLoadBalancerTargetsQueryPageMax)
+    .default(listLoadBalancerTargetsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listLoadBalancerTargetsQueryPageSizeMax)
+    .default(listLoadBalancerTargetsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Registers a backend IPv4 target in the same virtual private cloud to receive traffic from this listener on `protocol_port`. Specify either a managed `network_interface_address_id` or an explicit `(subnet_id, address)` pair. Duplicate `(address, protocol_port)` targets on the same listener are refused with 409 `LOAD_BALANCER_TARGET_CONFLICT`.
+ * @summary Add a backend target to a listener
+ */
+export const createLoadBalancerTargetPathLoadBalancerIdMin = 29;
+export const createLoadBalancerTargetPathLoadBalancerIdMax = 29;
+
+export const createLoadBalancerTargetPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const createLoadBalancerTargetPathListenerIdMin = 37;
+export const createLoadBalancerTargetPathListenerIdMax = 37;
+
+export const createLoadBalancerTargetPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateLoadBalancerTargetParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(createLoadBalancerTargetPathLoadBalancerIdMin)
+    .max(createLoadBalancerTargetPathLoadBalancerIdMax)
+    .regex(createLoadBalancerTargetPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(createLoadBalancerTargetPathListenerIdMin)
+    .max(createLoadBalancerTargetPathListenerIdMax)
+    .regex(createLoadBalancerTargetPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+export const CreateLoadBalancerTargetBody = CreateLoadBalancerTargetRequestBody;
+
+/**
+ * Declaratively replaces the full set of backend targets on this listener. Targets omitted from `targets` are removed; new targets are added.
+ * @summary Replace all backend targets of a listener
+ */
+export const replaceLoadBalancerListenerTargetsPathLoadBalancerIdMin = 29;
+export const replaceLoadBalancerListenerTargetsPathLoadBalancerIdMax = 29;
+
+export const replaceLoadBalancerListenerTargetsPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const replaceLoadBalancerListenerTargetsPathListenerIdMin = 37;
+export const replaceLoadBalancerListenerTargetsPathListenerIdMax = 37;
+
+export const replaceLoadBalancerListenerTargetsPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ReplaceLoadBalancerListenerTargetsParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(replaceLoadBalancerListenerTargetsPathLoadBalancerIdMin)
+    .max(replaceLoadBalancerListenerTargetsPathLoadBalancerIdMax)
+    .regex(replaceLoadBalancerListenerTargetsPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(replaceLoadBalancerListenerTargetsPathListenerIdMin)
+    .max(replaceLoadBalancerListenerTargetsPathListenerIdMax)
+    .regex(replaceLoadBalancerListenerTargetsPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+});
+
+export const ReplaceLoadBalancerListenerTargetsBody = ReplaceLoadBalancerListenerTargetsRequestBody;
+
+/**
+ * @summary Remove a backend target from a listener
+ */
+export const deleteLoadBalancerTargetPathLoadBalancerIdMin = 29;
+export const deleteLoadBalancerTargetPathLoadBalancerIdMax = 29;
+
+export const deleteLoadBalancerTargetPathLoadBalancerIdRegExp = new RegExp(
+  "^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const deleteLoadBalancerTargetPathListenerIdMin = 37;
+export const deleteLoadBalancerTargetPathListenerIdMax = 37;
+
+export const deleteLoadBalancerTargetPathListenerIdRegExp = new RegExp(
+  "^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const deleteLoadBalancerTargetPathTargetIdMin = 35;
+export const deleteLoadBalancerTargetPathTargetIdMax = 35;
+
+export const deleteLoadBalancerTargetPathTargetIdRegExp = new RegExp(
+  "^lbtarget_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeleteLoadBalancerTargetParams = zod.strictObject({
+  loadBalancerId: zod
+    .string()
+    .min(deleteLoadBalancerTargetPathLoadBalancerIdMin)
+    .max(deleteLoadBalancerTargetPathLoadBalancerIdMax)
+    .regex(deleteLoadBalancerTargetPathLoadBalancerIdRegExp)
+    .describe(
+      "The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+  listenerId: zod
+    .string()
+    .min(deleteLoadBalancerTargetPathListenerIdMin)
+    .max(deleteLoadBalancerTargetPathListenerIdMax)
+    .regex(deleteLoadBalancerTargetPathListenerIdRegExp)
+    .describe("Compute LoadBalancerListener TypeID. UUID text is not accepted."),
+  targetId: zod
+    .string()
+    .min(deleteLoadBalancerTargetPathTargetIdMin)
+    .max(deleteLoadBalancerTargetPathTargetIdMax)
+    .regex(deleteLoadBalancerTargetPathTargetIdRegExp)
+    .describe("Compute LoadBalancerTarget TypeID. UUID text is not accepted."),
+});
+
+/**
+ * Lists NAT gateways in this project. Filter by region or virtual private cloud when needed.
+ * @summary List NAT gateways
+ */
+export const listNatGatewaysQueryRegionIdMin = 33;
+export const listNatGatewaysQueryRegionIdMax = 33;
+
+export const listNatGatewaysQueryRegionIdRegExp = new RegExp(
+  "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listNatGatewaysQueryVirtualPrivateCloudIdMin = 30;
+export const listNatGatewaysQueryVirtualPrivateCloudIdMax = 30;
+
+export const listNatGatewaysQueryVirtualPrivateCloudIdRegExp = new RegExp(
+  "^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listNatGatewaysQuerySubscriptionIdsMax = 200;
+
+export const listNatGatewaysQueryPageDefault = 1;
+export const listNatGatewaysQueryPageMax = 2147483647;
+
+export const listNatGatewaysQueryPageSizeDefault = 50;
+export const listNatGatewaysQueryPageSizeMax = 200;
+
+export const ListNatGatewaysQueryParams = zod.strictObject({
+  region_id: zod
+    .string()
+    .min(listNatGatewaysQueryRegionIdMin)
+    .max(listNatGatewaysQueryRegionIdMax)
+    .regex(listNatGatewaysQueryRegionIdRegExp)
+    .optional()
+    .describe("Only NAT gateways in this region."),
+  virtual_private_cloud_id: zod
+    .string()
+    .min(listNatGatewaysQueryVirtualPrivateCloudIdMin)
+    .max(listNatGatewaysQueryVirtualPrivateCloudIdMax)
+    .regex(listNatGatewaysQueryVirtualPrivateCloudIdRegExp)
+    .optional()
+    .describe("Only the NAT gateway attached to this virtual private cloud."),
+  subscription_ids: zod
+    .array(zod.uuid())
+    .min(1)
+    .max(listNatGatewaysQuerySubscriptionIdsMax)
+    .optional()
+    .describe("Only resources belonging to these Billing subscriptions. Comma-separated."),
+  page: zod
+    .int()
+    .min(1)
+    .max(listNatGatewaysQueryPageMax)
+    .default(listNatGatewaysQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listNatGatewaysQueryPageSizeMax)
+    .default(listNatGatewaysQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Enables outbound IPv4 internet access (SNAT) for private instances inside a virtual private cloud without assigning public IPv4 addresses to each instance. A virtual private cloud has at most one active NAT gateway; creating a second is refused with 409 `NAT_GATEWAY_ALREADY_EXISTS`.
+ *
+ * Two egress modes are available via `egress_type`:
+ *
+ * - **`shared` (default)**: Uses shared regional outbound egress without consuming a dedicated public IPv4 address. Provisioning starts immediately without a Billing Checkout Session (`checkout_session_id` and `order_id` are null). `line_id` is optional and selects the internet line when multiple lines exist in the region; `bandwidth_mbps` optionally caps outbound throughput.
+ * - **`dedicated`**: Allocates a dedicated public IPv4 egress address from `line_id` and creates a Billing Checkout Session with two items: the address item (always pay-as-you-go) and the network item (`bandwidth` or `traffic`). Omit `billing` to automatically use the line's active pay-as-you-go recurring price, or pass `billing.price_id` to select a specific Billing price such as a prepaid period. A line whose pool is exhausted is refused with 409 `INTERNET_LINE_EXHAUSTED`, and a line incompatible with internet resources already active in the virtual private cloud is refused with 409 `INTERNET_LINE_MISMATCH`.
+ *
+ * Returns the NAT gateway as `pending` until provisioning finishes.
+ * @summary Create a NAT gateway
+ */
+export const CreateNatGatewayBody = CreateNatGatewayRequestBody;
+
+/**
+ * @summary Retrieve a NAT gateway
+ */
+export const getNatGatewayPathNatGatewayIdMin = 32;
+export const getNatGatewayPathNatGatewayIdMax = 32;
+
+export const getNatGatewayPathNatGatewayIdRegExp = new RegExp(
+  "^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetNatGatewayParams = zod.strictObject({
+  natGatewayId: zod
+    .string()
+    .min(getNatGatewayPathNatGatewayIdMin)
+    .max(getNatGatewayPathNatGatewayIdMax)
+    .regex(getNatGatewayPathNatGatewayIdRegExp)
+    .describe(
+      "The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Changes descriptive fields (`name` and `description`) only. Refused while managed by another platform service (`NAT_GATEWAY_LEASED`).
+ * @summary Update a NAT gateway
+ */
+export const updateNatGatewayPathNatGatewayIdMin = 32;
+export const updateNatGatewayPathNatGatewayIdMax = 32;
+
+export const updateNatGatewayPathNatGatewayIdRegExp = new RegExp(
+  "^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UpdateNatGatewayParams = zod.strictObject({
+  natGatewayId: zod
+    .string()
+    .min(updateNatGatewayPathNatGatewayIdMin)
+    .max(updateNatGatewayPathNatGatewayIdMax)
+    .regex(updateNatGatewayPathNatGatewayIdRegExp)
+    .describe(
+      "The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const UpdateNatGatewayBody = UpdateNatGatewayRequestBody;
+
+/**
+ * Disables outbound SNAT on the virtual private cloud and releases any dedicated public IPv4 address held by this NAT gateway. Existing elastic IP associations and IPv6 connectivity on the virtual private cloud are preserved.
+ *
+ * Refused while managed by another platform service (`NAT_GATEWAY_LEASED`) or while a purchase awaits checkout or payment (`COMPUTE_PURCHASE_PENDING`). When subscription items in `release_set` pay for a dedicated NAT gateway, deleting it immediately starts a Billing cancellation and returns `cancellation_id`.
+ * @summary Delete a NAT gateway
+ */
+export const deleteNatGatewayPathNatGatewayIdMin = 32;
+export const deleteNatGatewayPathNatGatewayIdMax = 32;
+
+export const deleteNatGatewayPathNatGatewayIdRegExp = new RegExp(
+  "^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeleteNatGatewayParams = zod.strictObject({
+  natGatewayId: zod
+    .string()
+    .min(deleteNatGatewayPathNatGatewayIdMin)
+    .max(deleteNatGatewayPathNatGatewayIdMax)
+    .regex(deleteNatGatewayPathNatGatewayIdRegExp)
+    .describe(
+      "The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Changes the outbound bandwidth ceiling of this NAT gateway, in Mbps. Refused while managed by another platform service (`NAT_GATEWAY_LEASED`) or while another operation runs (`COMPUTE_RESOURCE_BUSY`).
+ *
+ * - **Prepaid dedicated gateway**: creates a Billing Checkout Session to adjust the network subscription item.
+ * - **Pay-as-you-go dedicated gateway or shared gateway**: applies immediately without checkout (`checkout_session_id` and `order_id` are null).
+ * @summary Change the bandwidth of a NAT gateway
+ */
+export const changeNatGatewayBandwidthPathNatGatewayIdMin = 32;
+export const changeNatGatewayBandwidthPathNatGatewayIdMax = 32;
+
+export const changeNatGatewayBandwidthPathNatGatewayIdRegExp = new RegExp(
+  "^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ChangeNatGatewayBandwidthParams = zod.strictObject({
+  natGatewayId: zod
+    .string()
+    .min(changeNatGatewayBandwidthPathNatGatewayIdMin)
+    .max(changeNatGatewayBandwidthPathNatGatewayIdMax)
+    .regex(changeNatGatewayBandwidthPathNatGatewayIdRegExp)
+    .describe(
+      "The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const ChangeNatGatewayBandwidthBody = ChangeNatGatewayBandwidthRequestBody;
+
+/**
+ * Moves a pay-as-you-go dedicated NAT gateway between charging for its bandwidth ceiling (`bandwidth`) and charging for the outbound traffic it sends (`traffic`), without checkout.
+ *
+ * Refused for shared NAT gateways (`NAT_GATEWAY_NOT_DEDICATED`), prepaid gateways (`NAT_GATEWAY_CHARGE_TYPE_PREPAID`), managed leases (`NAT_GATEWAY_LEASED`), or lines where traffic billing is not on sale (`INTERNET_LINE_TRAFFIC_UNAVAILABLE`).
+ * @summary Change what a dedicated NAT gateway is charged for
+ */
+export const changeNatGatewayChargeTypePathNatGatewayIdMin = 32;
+export const changeNatGatewayChargeTypePathNatGatewayIdMax = 32;
+
+export const changeNatGatewayChargeTypePathNatGatewayIdRegExp = new RegExp(
+  "^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ChangeNatGatewayChargeTypeParams = zod.strictObject({
+  natGatewayId: zod
+    .string()
+    .min(changeNatGatewayChargeTypePathNatGatewayIdMin)
+    .max(changeNatGatewayChargeTypePathNatGatewayIdMax)
+    .regex(changeNatGatewayChargeTypePathNatGatewayIdRegExp)
+    .describe(
+      "The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const ChangeNatGatewayChargeTypeBody = ChangeNatGatewayChargeTypeRequestBody;
+
+/**
+ * The bytes and packets a dedicated NAT gateway's public IPv4 address sent to the internet while held, summed by hour or by day in UTC over `[start_time, end_time)`. Only intervals with traffic are listed. Inbound traffic is not measured.
+ *
+ * Refused for shared NAT gateways (`NAT_GATEWAY_NOT_DEDICATED`). A span longer than 31 days by hour, or 366 days by day, is refused with `TRAFFIC_USAGE_QUERY_INVALID`.
+ * @summary List the traffic a dedicated NAT gateway sent
+ */
+export const listNatGatewayTrafficUsagePathNatGatewayIdMin = 32;
+export const listNatGatewayTrafficUsagePathNatGatewayIdMax = 32;
+
+export const listNatGatewayTrafficUsagePathNatGatewayIdRegExp = new RegExp(
+  "^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const ListNatGatewayTrafficUsageParams = zod.strictObject({
+  natGatewayId: zod
+    .string()
+    .min(listNatGatewayTrafficUsagePathNatGatewayIdMin)
+    .max(listNatGatewayTrafficUsagePathNatGatewayIdMax)
+    .regex(listNatGatewayTrafficUsagePathNatGatewayIdRegExp)
+    .describe(
+      "The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const listNatGatewayTrafficUsageQueryIntervalDefault = `hour`;
+export const listNatGatewayTrafficUsageQueryPageDefault = 1;
+export const listNatGatewayTrafficUsageQueryPageMax = 2147483647;
+
+export const listNatGatewayTrafficUsageQueryPageSizeDefault = 50;
+export const listNatGatewayTrafficUsageQueryPageSizeMax = 200;
+
+export const ListNatGatewayTrafficUsageQueryParams = zod.strictObject({
+  interval: zod.enum(["hour", "day"]).default(listNatGatewayTrafficUsageQueryIntervalDefault),
+  start_time: zod.iso.datetime({ offset: true }),
+  end_time: zod.iso.datetime({ offset: true }),
+  page: zod
+    .int()
+    .min(1)
+    .max(listNatGatewayTrafficUsageQueryPageMax)
+    .default(listNatGatewayTrafficUsageQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listNatGatewayTrafficUsageQueryPageSizeMax)
+    .default(listNatGatewayTrafficUsageQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
  * @summary List network interfaces
  */
 export const listNetworkInterfacesQueryPageDefault = 1;
@@ -2330,6 +3114,8 @@ export const GetQuotaParams = zod.strictObject({
       "virtual_private_cloud_subnets",
       "network_interfaces",
       "elastic_ips",
+      "nat_gateways",
+      "load_balancers",
       "security_groups",
       "security_group_rules",
       "volume_snapshots",
@@ -2337,7 +3123,7 @@ export const GetQuotaParams = zod.strictObject({
       "private_images",
     ])
     .describe(
-      "The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.",
+      "The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; nat_gateways=3; load_balancers=5; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.",
     ),
 });
 

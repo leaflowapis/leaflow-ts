@@ -312,6 +312,31 @@ export interface ElasticIpReleaseResource {
   name: string;
 }
 
+export type NatGatewayReleaseResourceType =
+  (typeof NatGatewayReleaseResourceType)[keyof typeof NatGatewayReleaseResourceType];
+
+export const NatGatewayReleaseResourceType = {
+  nat_gateway: "nat_gateway",
+} as const;
+
+/**
+ * The public natgw resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
+ * @minLength 32
+ * @maxLength 32
+ * @pattern ^natgw_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type NatGatewayId = string;
+
+/**
+ * A resource a release set releases.
+ */
+export interface NatGatewayReleaseResource {
+  type: NatGatewayReleaseResourceType;
+  id: NatGatewayId;
+  /** The current display name of the selected resource. */
+  name: string;
+}
+
 export type VolumeSnapshotReleaseResourceType =
   (typeof VolumeSnapshotReleaseResourceType)[keyof typeof VolumeSnapshotReleaseResourceType];
 
@@ -394,6 +419,7 @@ export type ReleaseResource =
   | InstanceReleaseResource
   | VolumeReleaseResource
   | ElasticIpReleaseResource
+  | NatGatewayReleaseResource
   | VolumeSnapshotReleaseResource
   | VolumeBackupReleaseResource
   | PrivateImageReleaseResource;
@@ -454,6 +480,14 @@ export type ElasticIpAssociationId = string;
  */
 export type NetworkInterfaceAddressId = string;
 
+/**
+ * The public lb resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
+ * @minLength 29
+ * @maxLength 29
+ * @pattern ^lb_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type LoadBalancerId = string;
+
 export type ElasticIpAssociationState =
   (typeof ElasticIpAssociationState)[keyof typeof ElasticIpAssociationState];
 
@@ -467,7 +501,9 @@ export const ElasticIpAssociationState = {
 export interface ElasticIpAssociation {
   id: ElasticIpAssociationId;
   elastic_ip_id: ElasticIpId;
-  network_interface_address_id: NetworkInterfaceAddressId;
+  network_interface_address_id: NetworkInterfaceAddressId | null;
+  /** Load balancer holding this elastic IP; null when associated with a network interface address. */
+  load_balancer_id?: LoadBalancerId | null;
   public_address: Ipv4HostAddress;
   private_address: Ipv4HostAddress;
   state: ElasticIpAssociationState;
@@ -664,11 +700,19 @@ export interface NetworkInterfaceAddressAssociationTarget {
 }
 
 /**
- * The target an elastic IP points at. Exactly one of the two forms.
+ * A load balancer; the elastic IP points at its virtual IP address.
+ */
+export interface LoadBalancerAssociationTarget {
+  load_balancer_id: LoadBalancerId;
+}
+
+/**
+ * The target an elastic IP points at. Exactly one of the three forms.
  */
 export type AssociateElasticIpRequestBody =
   | InstanceAssociationTarget
-  | NetworkInterfaceAddressAssociationTarget;
+  | NetworkInterfaceAddressAssociationTarget
+  | LoadBalancerAssociationTarget;
 
 /**
  * The new elastic IP, `pending` until its order is accepted, and its Checkout Session. `address` is null until
@@ -862,6 +906,22 @@ export type VirtualPrivateCloudRouteId = string;
  * @pattern ^sgrule_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
  */
 export type SecurityGroupRuleId = string;
+
+/**
+ * Compute LoadBalancerListener TypeID. UUID text is not accepted.
+ * @minLength 37
+ * @maxLength 37
+ * @pattern ^lblistener_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type LoadBalancerListenerId = string;
+
+/**
+ * Compute LoadBalancerTarget TypeID. UUID text is not accepted.
+ * @minLength 35
+ * @maxLength 35
+ * @pattern ^lbtarget_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type LoadBalancerTargetId = string;
 
 export type AttackDirection = (typeof AttackDirection)[keyof typeof AttackDirection];
 
@@ -2439,7 +2499,7 @@ export interface PublicImageListResponseBody {
 }
 
 /**
- * The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.
+ * The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; nat_gateways=3; load_balancers=5; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.
  */
 export type QuotaResourceType = (typeof QuotaResourceType)[keyof typeof QuotaResourceType];
 
@@ -2453,6 +2513,8 @@ export const QuotaResourceType = {
   virtual_private_cloud_subnets: "virtual_private_cloud_subnets",
   network_interfaces: "network_interfaces",
   elastic_ips: "elastic_ips",
+  nat_gateways: "nat_gateways",
+  load_balancers: "load_balancers",
   security_groups: "security_groups",
   security_group_rules: "security_group_rules",
   volume_snapshots: "volume_snapshots",
@@ -3598,6 +3660,524 @@ export interface VolumeAttachmentList {
 }
 
 /**
+ * How outbound IPv4 traffic leaves the virtual private cloud:
+ * - `shared`: shared regional outbound egress consuming no dedicated public IPv4 address.
+ * - `dedicated`: dedicated public IPv4 address allocated from an internet line with per-gateway traffic usage and billing.
+ */
+export type NatGatewayEgressType = (typeof NatGatewayEgressType)[keyof typeof NatGatewayEgressType];
+
+export const NatGatewayEgressType = {
+  shared: "shared",
+  dedicated: "dedicated",
+} as const;
+
+/**
+ * `pending` until enabled, then `available`. `failed` means creation did not succeed; `failure_reason` states why. Operation states (`updating_bandwidth`, `updating_internet_charge_type`, `suspending`, `resuming`, `deleting`) are shown while an operation runs.
+ */
+export type NatGatewayStatus = (typeof NatGatewayStatus)[keyof typeof NatGatewayStatus];
+
+export const NatGatewayStatus = {
+  pending: "pending",
+  available: "available",
+  deleted: "deleted",
+  failed: "failed",
+  error: "error",
+  updating_bandwidth: "updating_bandwidth",
+  updating_internet_charge_type: "updating_internet_charge_type",
+  suspending: "suspending",
+  resuming: "resuming",
+  deleting: "deleting",
+} as const;
+
+/**
+ * @nullable
+ */
+export type NatGatewayAccessState =
+  | (typeof NatGatewayAccessState)[keyof typeof NatGatewayAccessState]
+  | null;
+
+export const NatGatewayAccessState = {
+  pending: "pending",
+  enabled: "enabled",
+  suspended: "suspended",
+  reclaimed: "reclaimed",
+} as const;
+
+/**
+ * @nullable
+ */
+export type NatGatewayFailureReason =
+  | (typeof NatGatewayFailureReason)[keyof typeof NatGatewayFailureReason]
+  | null;
+
+export const NatGatewayFailureReason = {
+  order_declined: "order_declined",
+  order_canceled: "order_canceled",
+  order_expired: "order_expired",
+  checkout_expired: "checkout_expired",
+  provisioning_failed: "provisioning_failed",
+} as const;
+
+/**
+ * Outbound IPv4 NAT gateway attached to a virtual private cloud.
+ */
+export interface NatGateway {
+  id: NatGatewayId;
+  region_id: RegionId;
+  virtual_private_cloud_id: VirtualPrivateCloudId;
+  /** Internet line supplying the egress network; null when no specific line was selected for shared egress. */
+  line_id: InternetLineId | null;
+  name: string;
+  description: string;
+  egress_type: NatGatewayEgressType;
+  /** Dedicated public IPv4 egress address; null for shared egress or until dedicated allocation completes. */
+  address: Ipv4HostAddress | null;
+  /**
+   * When the dedicated address was allocated; null for shared egress or before allocation.
+   * @nullable
+   */
+  allocated_at: string | null;
+  /**
+   * When the dedicated address was released; null while held or for shared egress.
+   * @nullable
+   */
+  released_at: string | null;
+  /**
+   * Outbound bandwidth ceiling in Mbit/s; 0 means unlimited.
+   * @minimum 0
+   */
+  bandwidth_mbps: number;
+  /** Billing mode for dedicated egress; null for unbilled shared or leased gateways. */
+  internet_charge_type: InternetChargeType | null;
+  /** `pending` until enabled, then `available`. `failed` means creation did not succeed; `failure_reason` states why. Operation states (`updating_bandwidth`, `updating_internet_charge_type`, `suspending`, `resuming`, `deleting`) are shown while an operation runs. */
+  status: NatGatewayStatus;
+  /**
+   * Billing Checkout Session that bought this gateway; null for unbilled shared or leased gateways.
+   * @nullable
+   */
+  readonly checkout_session_id: string | null;
+  /** @nullable */
+  order_id: string | null;
+  /** @nullable */
+  address_order_item_id: string | null;
+  /** @nullable */
+  subscription_id: string | null;
+  /** @nullable */
+  address_subscription_item_id: string | null;
+  /** @nullable */
+  internet_order_item_id: string | null;
+  /** @nullable */
+  internet_subscription_item_id: string | null;
+  /** Subscription items canceled in Billing when deleting this NAT gateway; empty when unbilled. */
+  release_set: ReleaseSetItem[];
+  /** @nullable */
+  access_state: NatGatewayAccessState;
+  /** @nullable */
+  failure_reason: NatGatewayFailureReason;
+  /** Platform service currently managing this NAT gateway; null when user-managed. */
+  lease: ResourceLease | null;
+  /** Most recent operation started on this NAT gateway; null when none has been recorded. */
+  latest_operation: LatestOperation | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NatGatewayListResponseBody {
+  items: NatGateway[];
+  pagination: OffsetPagination;
+}
+
+export interface CreateNatGatewayRequestBody {
+  virtual_private_cloud_id: VirtualPrivateCloudId;
+  /** @maxLength 128 */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+  egress_type?: NatGatewayEgressType;
+  line_id?: InternetLineId;
+  /**
+   * Outbound bandwidth ceiling in Mbit/s. Required for `dedicated` (within the line's range); optional for `shared`.
+   * @minimum 1
+   * @maximum 1000
+   */
+  bandwidth_mbps?: number;
+  internet_charge_type?: InternetChargeType;
+  address?: Ipv4HostAddress;
+  billing?: BillingChoice;
+}
+
+export interface CreateNatGatewayResponseBody {
+  nat_gateway: NatGateway;
+  /**
+   * Billing Checkout Session for dedicated purchases; null for unbilled shared gateways.
+   * @nullable
+   */
+  checkout_session_id: string | null;
+  /**
+   * Order created when checkout completes; null until then or when unbilled.
+   * @nullable
+   */
+  order_id: string | null;
+}
+
+/**
+ * Descriptive fields of a NAT gateway; at least one must be provided.
+ */
+export interface UpdateNatGatewayRequestBody {
+  /** @maxLength 128 */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+}
+
+export interface ChangeNatGatewayBandwidthRequestBody {
+  /**
+   * New outbound bandwidth ceiling in Mbit/s.
+   * @minimum 1
+   * @maximum 1000
+   */
+  bandwidth_mbps: number;
+}
+
+export interface NatGatewayChangeResponseBody {
+  nat_gateway: NatGateway;
+  /**
+   * Billing Checkout Session for prepaid bandwidth changes; null for pay-as-you-go or shared gateways.
+   * @nullable
+   */
+  checkout_session_id: string | null;
+  /**
+   * Order created when checkout completes; null until then or without checkout.
+   * @nullable
+   */
+  order_id: string | null;
+}
+
+export interface ChangeNatGatewayChargeTypeRequestBody {
+  internet_charge_type: InternetChargeType;
+}
+
+export interface DeleteNatGatewayResponseBody {
+  nat_gateway: NatGateway;
+  /**
+   * Billing cancellation ID started for the gateway's subscription items; null when unbilled.
+   * @nullable
+   */
+  cancellation_id: string | null;
+}
+
+/**
+ * Layer-4 network load balancer supporting TCP, UDP, and SCTP listeners.
+ */
+export type LoadBalancerType = (typeof LoadBalancerType)[keyof typeof LoadBalancerType];
+
+export const LoadBalancerType = {
+  network: "network",
+} as const;
+
+/**
+ * `pending` until created, then `available`. `updating` or `deleting` is shown while an operation runs. `error` means provisioning failed.
+ */
+export type LoadBalancerStatus = (typeof LoadBalancerStatus)[keyof typeof LoadBalancerStatus];
+
+export const LoadBalancerStatus = {
+  pending: "pending",
+  available: "available",
+  updating: "updating",
+  deleting: "deleting",
+  error: "error",
+  deleted: "deleted",
+} as const;
+
+/**
+ * Observed data-plane health state.
+ */
+export type LoadBalancerOperatingStatus =
+  (typeof LoadBalancerOperatingStatus)[keyof typeof LoadBalancerOperatingStatus];
+
+export const LoadBalancerOperatingStatus = {
+  online: "online",
+  degraded: "degraded",
+  offline: "offline",
+  no_monitor: "no_monitor",
+  unknown: "unknown",
+} as const;
+
+export type LoadBalancerProtocol = (typeof LoadBalancerProtocol)[keyof typeof LoadBalancerProtocol];
+
+export const LoadBalancerProtocol = {
+  tcp: "tcp",
+  udp: "udp",
+  sctp: "sctp",
+} as const;
+
+/**
+ * Load distribution algorithm across healthy targets (`source_ip_port` uses 5-tuple hash affinity).
+ */
+export type LoadBalancerAlgorithm =
+  (typeof LoadBalancerAlgorithm)[keyof typeof LoadBalancerAlgorithm];
+
+export const LoadBalancerAlgorithm = {
+  source_ip_port: "source_ip_port",
+} as const;
+
+export type LoadBalancerHealthCheckType =
+  (typeof LoadBalancerHealthCheckType)[keyof typeof LoadBalancerHealthCheckType];
+
+export const LoadBalancerHealthCheckType = {
+  tcp: "tcp",
+  udp_connect: "udp_connect",
+} as const;
+
+/**
+ * Active probe settings for monitoring backend targets on a listener.
+ */
+export interface LoadBalancerHealthCheck {
+  type: LoadBalancerHealthCheckType;
+  /**
+   * Probe interval in seconds.
+   * @minimum 1
+   * @maximum 3600
+   */
+  delay_seconds?: number;
+  /**
+   * Probe timeout in seconds; must not exceed `delay_seconds`.
+   * @minimum 1
+   * @maximum 3600
+   */
+  timeout_seconds?: number;
+  /**
+   * Consecutive successful probes required before marking a target online.
+   * @minimum 1
+   * @maximum 10
+   */
+  max_retries?: number;
+  /**
+   * Consecutive failed probes required before marking a target offline.
+   * @minimum 1
+   * @maximum 10
+   */
+  max_retries_down?: number;
+}
+
+export interface LoadBalancer {
+  id: LoadBalancerId;
+  region_id: RegionId;
+  virtual_private_cloud_id: VirtualPrivateCloudId;
+  subnet_id: SubnetId;
+  name: string;
+  description: string;
+  type: LoadBalancerType;
+  /** Private IPv4 virtual IP allocated in `subnet_id`; null until provisioned. */
+  vip_address: Ipv4HostAddress | null;
+  /** Associated elastic IP providing public access; null when internal-only. */
+  elastic_ip_id: ElasticIpId | null;
+  /** Public IPv4 address of the associated elastic IP; null when internal-only. */
+  public_address: Ipv4HostAddress | null;
+  admin_state_up: boolean;
+  status: LoadBalancerStatus;
+  operating_status: LoadBalancerOperatingStatus;
+  /** Platform service currently managing this load balancer; null when user-managed. */
+  lease: ResourceLease | null;
+  /** Most recent operation started on this load balancer; null when none has been recorded. */
+  latest_operation: LatestOperation | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoadBalancerListResponseBody {
+  items: LoadBalancer[];
+  pagination: OffsetPagination;
+}
+
+export interface CreateLoadBalancerRequestBody {
+  subnet_id: SubnetId;
+  /** @maxLength 128 */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+  type?: LoadBalancerType;
+  vip_address?: Ipv4HostAddress;
+}
+
+/**
+ * Descriptive fields of a load balancer; at least one must be provided.
+ */
+export interface UpdateLoadBalancerRequestBody {
+  /** @maxLength 128 */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+}
+
+export interface LoadBalancerListener {
+  id: LoadBalancerListenerId;
+  load_balancer_id: LoadBalancerId;
+  name: string;
+  protocol: LoadBalancerProtocol;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  protocol_port: number;
+  algorithm: LoadBalancerAlgorithm;
+  /**
+   * Source CIDR allowlist; empty permits all sources.
+   * @items.maxLength 43
+   */
+  allowed_cidrs: string[];
+  health_check: LoadBalancerHealthCheck | null;
+  admin_state_up: boolean;
+  status: LoadBalancerStatus;
+  operating_status: LoadBalancerOperatingStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoadBalancerListenerListResponseBody {
+  items: LoadBalancerListener[];
+  pagination: OffsetPagination;
+}
+
+export interface CreateLoadBalancerListenerRequestBody {
+  /** @maxLength 128 */
+  name?: string;
+  protocol: LoadBalancerProtocol;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  protocol_port: number;
+  algorithm?: LoadBalancerAlgorithm;
+  /**
+   * Optional source CIDR allowlist (for example `["203.0.113.0/24"]`); omit or pass empty to allow all sources.
+   * @maxItems 64
+   * @items.maxLength 43
+   */
+  allowed_cidrs?: string[];
+  health_check?: LoadBalancerHealthCheck | null;
+  admin_state_up?: boolean;
+}
+
+/**
+ * Descriptive fields of a listener; at least one must be provided.
+ */
+export interface UpdateLoadBalancerListenerRequestBody {
+  /** @maxLength 128 */
+  name?: string;
+}
+
+/**
+ * Data-plane settings to update on a listener; at least one field must be provided.
+ */
+export interface ConfigureLoadBalancerListenerRequestBody {
+  /**
+   * Replaces the source CIDR allowlist; pass an empty array to allow all sources.
+   * @maxItems 64
+   * @items.maxLength 43
+   */
+  allowed_cidrs?: string[];
+  /** Replaces the health check; pass null to disable health checking. */
+  health_check?: LoadBalancerHealthCheck | null;
+  admin_state_up?: boolean;
+}
+
+export type LoadBalancerTargetType =
+  (typeof LoadBalancerTargetType)[keyof typeof LoadBalancerTargetType];
+
+export const LoadBalancerTargetType = {
+  network_interface_address: "network_interface_address",
+  ip_address: "ip_address",
+} as const;
+
+export interface LoadBalancerTarget {
+  id: LoadBalancerTargetId;
+  load_balancer_id: LoadBalancerId;
+  listener_id: LoadBalancerListenerId;
+  name: string;
+  target_type: LoadBalancerTargetType;
+  network_interface_address_id: NetworkInterfaceAddressId | null;
+  subnet_id: SubnetId;
+  address: Ipv4HostAddress;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  protocol_port: number;
+  /**
+   * @minimum 0
+   * @maximum 256
+   */
+  weight: number;
+  admin_state_up: boolean;
+  status: LoadBalancerStatus;
+  operating_status: LoadBalancerOperatingStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoadBalancerTargetListResponseBody {
+  items: LoadBalancerTarget[];
+  pagination: OffsetPagination;
+}
+
+/**
+ * A backend target referenced by its managed Compute network interface IPv4 address.
+ */
+export interface NetworkInterfaceAddressLoadBalancerTargetInput {
+  /** @maxLength 128 */
+  name?: string;
+  network_interface_address_id: NetworkInterfaceAddressId;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  protocol_port: number;
+  /**
+   * @minimum 0
+   * @maximum 256
+   */
+  weight?: number;
+  admin_state_up?: boolean;
+}
+
+/**
+ * A backend target referenced by an explicit private IPv4 address in a subnet of the same virtual private cloud.
+ */
+export interface IpAddressLoadBalancerTargetInput {
+  /** @maxLength 128 */
+  name?: string;
+  subnet_id: SubnetId;
+  address: Ipv4HostAddress;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  protocol_port: number;
+  /**
+   * @minimum 0
+   * @maximum 256
+   */
+  weight?: number;
+  admin_state_up?: boolean;
+}
+
+/**
+ * Backend target specification; either a managed network interface address or an explicit subnet and private IPv4 address.
+ */
+export type CreateLoadBalancerTargetRequestBody =
+  | NetworkInterfaceAddressLoadBalancerTargetInput
+  | IpAddressLoadBalancerTargetInput;
+
+export interface ReplaceLoadBalancerListenerTargetsRequestBody {
+  /**
+   * Complete new set of backend targets for this listener.
+   * @maxItems 256
+   */
+  targets: CreateLoadBalancerTargetRequestBody[];
+}
+
+/**
  * Pagination metadata for keyset traversal. Pass next_cursor as cursor to read the following page; null means there is no following page.
  */
 export interface CursorPagination {
@@ -3951,6 +4531,118 @@ export type ListLaunchTemplateVersionsParams = {
    */
   page_size?: number;
 };
+
+export type ListLoadBalancersParams = {
+  /**
+   * Only load balancers in this region.
+   */
+  region_id?: RegionId;
+  /**
+   * Only load balancers in this virtual private cloud.
+   */
+  virtual_private_cloud_id?: VirtualPrivateCloudId;
+  /**
+   * Only load balancers in this subnet.
+   */
+  subnet_id?: SubnetId;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListLoadBalancerListenersParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListLoadBalancerTargetsParams = {
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListNatGatewaysParams = {
+  /**
+   * Only NAT gateways in this region.
+   */
+  region_id?: RegionId;
+  /**
+   * Only the NAT gateway attached to this virtual private cloud.
+   */
+  virtual_private_cloud_id?: VirtualPrivateCloudId;
+  /**
+   * Only resources belonging to these Billing subscriptions. Comma-separated.
+   * @minItems 1
+   * @maxItems 200
+   */
+  subscription_ids?: SubscriptionIdsParameter;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListNatGatewayTrafficUsageParams = {
+  interval?: ListNatGatewayTrafficUsageInterval;
+  start_time: string;
+  end_time: string;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListNatGatewayTrafficUsageInterval =
+  (typeof ListNatGatewayTrafficUsageInterval)[keyof typeof ListNatGatewayTrafficUsageInterval];
+
+export const ListNatGatewayTrafficUsageInterval = {
+  hour: "hour",
+  day: "day",
+} as const;
 
 export type ListNetworkInterfacesParams = {
   /**

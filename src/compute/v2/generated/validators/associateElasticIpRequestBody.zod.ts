@@ -22,11 +22,16 @@
  */
 import * as zod from "zod";
 import { InstanceAssociationTarget } from "./instanceAssociationTarget.zod.js";
+import { LoadBalancerAssociationTarget } from "./loadBalancerAssociationTarget.zod.js";
 import { NetworkInterfaceAddressAssociationTarget } from "./networkInterfaceAddressAssociationTarget.zod.js";
 
 export const AssociateElasticIpRequestBody = zod
-  .union([InstanceAssociationTarget, NetworkInterfaceAddressAssociationTarget])
-  .describe("The target an elastic IP points at. Exactly one of the two forms.");
+  .union([
+    InstanceAssociationTarget,
+    NetworkInterfaceAddressAssociationTarget,
+    LoadBalancerAssociationTarget,
+  ])
+  .describe("The target an elastic IP points at. Exactly one of the three forms.");
 
 export type AssociateElasticIpRequestBody = zod.input<typeof AssociateElasticIpRequestBody>;
 export type AssociateElasticIpRequestBodyOutput = zod.output<typeof AssociateElasticIpRequestBody>;
