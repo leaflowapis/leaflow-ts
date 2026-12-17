@@ -27,14 +27,15 @@ export const CreateNatGatewayResponseBody = zod.strictObject({
   nat_gateway: NatGateway,
   checkout_session_id: zod
     .uuid()
-    .nullable()
     .describe(
-      "Billing Checkout Session for dedicated purchases; null for unbilled shared gateways.",
+      "The Billing Checkout Session of this purchase. With deferred checkout, the customer completes it in Billing.",
     ),
   order_id: zod
     .uuid()
     .nullable()
-    .describe("Order created when checkout completes; null until then or when unbilled."),
+    .describe(
+      "Order created when checkout completes, at once for automatic checkout; null until then.",
+    ),
 });
 
 export type CreateNatGatewayResponseBody = zod.input<typeof CreateNatGatewayResponseBody>;

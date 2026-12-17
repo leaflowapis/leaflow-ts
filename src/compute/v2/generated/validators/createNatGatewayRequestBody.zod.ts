@@ -25,7 +25,6 @@ import { BillingChoice } from "./billingChoice.zod.js";
 import { InternetChargeType } from "./internetChargeType.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
-import { NatGatewayEgressType } from "./natGatewayEgressType.zod.js";
 import { VirtualPrivateCloudId } from "./virtualPrivateCloudId.zod.js";
 
 export const createNatGatewayRequestBodyNameMax = 128;
@@ -38,19 +37,17 @@ export const CreateNatGatewayRequestBody = zod.strictObject({
   virtual_private_cloud_id: VirtualPrivateCloudId,
   name: zod.string().max(createNatGatewayRequestBodyNameMax).optional(),
   description: zod.string().max(createNatGatewayRequestBodyDescriptionMax).optional(),
-  egress_type: NatGatewayEgressType.optional(),
-  line_id: InternetLineId.optional(),
+  line_id: InternetLineId,
   bandwidth_mbps: zod
     .int()
     .min(1)
     .max(createNatGatewayRequestBodyBandwidthMbpsMax)
-    .optional()
     .describe(
-      "Outbound bandwidth ceiling in Mbit/s. Required for `dedicated` (within the line's range); optional for `shared`.",
+      "Outbound bandwidth ceiling in Mbit/s within the line's `min_bandwidth_mbps` and `max_bandwidth_mbps`.",
     ),
   internet_charge_type: InternetChargeType.optional(),
   address: Ipv4HostAddress.optional(),
-  billing: BillingChoice.optional(),
+  billing: BillingChoice,
 });
 
 export type CreateNatGatewayRequestBody = zod.input<typeof CreateNatGatewayRequestBody>;

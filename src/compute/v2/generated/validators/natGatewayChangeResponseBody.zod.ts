@@ -29,7 +29,7 @@ export const NatGatewayChangeResponseBody = zod.strictObject({
     .uuid()
     .nullable()
     .describe(
-      "Billing Checkout Session for prepaid bandwidth changes; null for pay-as-you-go or shared gateways.",
+      "Billing Checkout Session for prepaid bandwidth changes; null for pay-as-you-go gateways, which change without checkout.",
     ),
   order_id: zod
     .uuid()

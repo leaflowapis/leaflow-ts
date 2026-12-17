@@ -29,7 +29,7 @@ export const DeleteNatGatewayResponseBody = zod.strictObject({
     .uuid()
     .nullable()
     .describe(
-      "Billing cancellation ID started for the gateway's subscription items; null when unbilled.",
+      "Billing cancellation ID started for the gateway's subscription items; null when no subscription item pays for it.",
     ),
 });
 

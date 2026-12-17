@@ -3660,18 +3660,6 @@ export interface VolumeAttachmentList {
 }
 
 /**
- * How outbound IPv4 traffic leaves the virtual private cloud:
- * - `shared`: shared regional outbound egress consuming no dedicated public IPv4 address.
- * - `dedicated`: dedicated public IPv4 address allocated from an internet line with per-gateway traffic usage and billing.
- */
-export type NatGatewayEgressType = (typeof NatGatewayEgressType)[keyof typeof NatGatewayEgressType];
-
-export const NatGatewayEgressType = {
-  shared: "shared",
-  dedicated: "dedicated",
-} as const;
-
-/**
  * `pending` until enabled, then `available`. `failed` means creation did not succeed; `failure_reason` states why. Operation states (`updating_bandwidth`, `updating_internet_charge_type`, `suspending`, `resuming`, `deleting`) are shown while an operation runs.
  */
 export type NatGatewayStatus = (typeof NatGatewayStatus)[keyof typeof NatGatewayStatus];
@@ -3719,26 +3707,24 @@ export const NatGatewayFailureReason = {
 } as const;
 
 /**
- * Outbound IPv4 NAT gateway attached to a virtual private cloud.
+ * Outbound IPv4 NAT gateway attached to a virtual private cloud with a dedicated public IPv4 address.
  */
 export interface NatGateway {
   id: NatGatewayId;
   region_id: RegionId;
   virtual_private_cloud_id: VirtualPrivateCloudId;
-  /** Internet line supplying the egress network; null when no specific line was selected for shared egress. */
-  line_id: InternetLineId | null;
+  line_id: InternetLineId;
   name: string;
   description: string;
-  egress_type: NatGatewayEgressType;
-  /** Dedicated public IPv4 egress address; null for shared egress or until dedicated allocation completes. */
+  /** Public IPv4 egress address; null until allocation completes. */
   address: Ipv4HostAddress | null;
   /**
-   * When the dedicated address was allocated; null for shared egress or before allocation.
+   * When the public IPv4 address was allocated; null until then.
    * @nullable
    */
   allocated_at: string | null;
   /**
-   * When the dedicated address was released; null while held or for shared egress.
+   * When the public IPv4 address was released; null while held.
    * @nullable
    */
   released_at: string | null;
@@ -3747,12 +3733,11 @@ export interface NatGateway {
    * @minimum 0
    */
   bandwidth_mbps: number;
-  /** Billing mode for dedicated egress; null for unbilled shared or leased gateways. */
-  internet_charge_type: InternetChargeType | null;
+  internet_charge_type: InternetChargeType;
   /** `pending` until enabled, then `available`. `failed` means creation did not succeed; `failure_reason` states why. Operation states (`updating_bandwidth`, `updating_internet_charge_type`, `suspending`, `resuming`, `deleting`) are shown while an operation runs. */
   status: NatGatewayStatus;
   /**
-   * Billing Checkout Session that bought this gateway; null for unbilled shared or leased gateways.
+   * Billing Checkout Session that bought this gateway; null when not bought through one.
    * @nullable
    */
   readonly checkout_session_id: string | null;
@@ -3793,28 +3778,24 @@ export interface CreateNatGatewayRequestBody {
   name?: string;
   /** @maxLength 255 */
   description?: string;
-  egress_type?: NatGatewayEgressType;
-  line_id?: InternetLineId;
+  line_id: InternetLineId;
   /**
-   * Outbound bandwidth ceiling in Mbit/s. Required for `dedicated` (within the line's range); optional for `shared`.
+   * Outbound bandwidth ceiling in Mbit/s within the line's `min_bandwidth_mbps` and `max_bandwidth_mbps`.
    * @minimum 1
    * @maximum 1000
    */
-  bandwidth_mbps?: number;
+  bandwidth_mbps: number;
   internet_charge_type?: InternetChargeType;
   address?: Ipv4HostAddress;
-  billing?: BillingChoice;
+  billing: BillingChoice;
 }
 
 export interface CreateNatGatewayResponseBody {
   nat_gateway: NatGateway;
+  /** The Billing Checkout Session of this purchase. With deferred checkout, the customer completes it in Billing. */
+  checkout_session_id: string;
   /**
-   * Billing Checkout Session for dedicated purchases; null for unbilled shared gateways.
-   * @nullable
-   */
-  checkout_session_id: string | null;
-  /**
-   * Order created when checkout completes; null until then or when unbilled.
+   * Order created when checkout completes, at once for automatic checkout; null until then.
    * @nullable
    */
   order_id: string | null;
@@ -3842,7 +3823,7 @@ export interface ChangeNatGatewayBandwidthRequestBody {
 export interface NatGatewayChangeResponseBody {
   nat_gateway: NatGateway;
   /**
-   * Billing Checkout Session for prepaid bandwidth changes; null for pay-as-you-go or shared gateways.
+   * Billing Checkout Session for prepaid bandwidth changes; null for pay-as-you-go gateways, which change without checkout.
    * @nullable
    */
   checkout_session_id: string | null;
@@ -3860,7 +3841,7 @@ export interface ChangeNatGatewayChargeTypeRequestBody {
 export interface DeleteNatGatewayResponseBody {
   nat_gateway: NatGateway;
   /**
-   * Billing cancellation ID started for the gateway's subscription items; null when unbilled.
+   * Billing cancellation ID started for the gateway's subscription items; null when no subscription item pays for it.
    * @nullable
    */
   cancellation_id: string | null;

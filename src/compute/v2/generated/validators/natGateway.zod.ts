@@ -25,7 +25,6 @@ import { InternetChargeType } from "./internetChargeType.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
-import { NatGatewayEgressType } from "./natGatewayEgressType.zod.js";
 import { NatGatewayId } from "./natGatewayId.zod.js";
 import { RegionId } from "./regionId.zod.js";
 import { ReleaseSetItem } from "./releaseSetItem.zod.js";
@@ -39,36 +38,25 @@ export const NatGateway = zod
     id: NatGatewayId,
     region_id: RegionId,
     virtual_private_cloud_id: VirtualPrivateCloudId,
-    line_id: zod
-      .union([InternetLineId, zod.null()])
-      .describe(
-        "Internet line supplying the egress network; null when no specific line was selected for shared egress.",
-      ),
+    line_id: InternetLineId,
     name: zod.string(),
     description: zod.string(),
-    egress_type: NatGatewayEgressType,
     address: zod
       .union([Ipv4HostAddress, zod.null()])
-      .describe(
-        "Dedicated public IPv4 egress address; null for shared egress or until dedicated allocation completes.",
-      ),
+      .describe("Public IPv4 egress address; null until allocation completes."),
     allocated_at: zod.iso
       .datetime({ offset: true })
       .nullable()
-      .describe(
-        "When the dedicated address was allocated; null for shared egress or before allocation.",
-      ),
+      .describe("When the public IPv4 address was allocated; null until then."),
     released_at: zod.iso
       .datetime({ offset: true })
       .nullable()
-      .describe("When the dedicated address was released; null while held or for shared egress."),
+      .describe("When the public IPv4 address was released; null while held."),
     bandwidth_mbps: zod
       .int()
       .min(natGatewayBandwidthMbpsMin)
       .describe("Outbound bandwidth ceiling in Mbit/s; 0 means unlimited."),
-    internet_charge_type: zod
-      .union([InternetChargeType, zod.null()])
-      .describe("Billing mode for dedicated egress; null for unbilled shared or leased gateways."),
+    internet_charge_type: InternetChargeType,
     status: zod
       .enum([
         "pending",
@@ -89,7 +77,7 @@ export const NatGateway = zod
       .uuid()
       .nullable()
       .describe(
-        "Billing Checkout Session that bought this gateway; null for unbilled shared or leased gateways.",
+        "Billing Checkout Session that bought this gateway; null when not bought through one.",
       ),
     order_id: zod.uuid().nullable(),
     address_order_item_id: zod.uuid().nullable(),
@@ -132,7 +120,9 @@ export const NatGateway = zod
     created_at: zod.iso.datetime({ offset: true }),
     updated_at: zod.iso.datetime({ offset: true }),
   })
-  .describe("Outbound IPv4 NAT gateway attached to a virtual private cloud.");
+  .describe(
+    "Outbound IPv4 NAT gateway attached to a virtual private cloud with a dedicated public IPv4 address.",
+  );
 
 export type NatGateway = zod.input<typeof NatGateway>;
 export type NatGatewayOutput = zod.output<typeof NatGateway>;
