@@ -35,7 +35,7 @@
  * Emitted event types:
  * - Tickets: `ticket.searching`, `ticket.requeued`, `ticket.timed_out`, `ticket.cancelled`, `ticket.failed`
  * - Matches: `match.potential_created`, `match.accept_updated`, `match.accept_completed`, `match.allocating`, `match.completed`, `match.aborted`
- * - Backfills: `backfill.applied`, `backfill.fulfilled`, `backfill.expired`
+ * - Backfills: `backfill.applied`, `backfill.reopened`, `backfill.fulfilled`, `backfill.expired`
  * - Queue pressure: `queue.threshold_crossed`
  *
  * ## Outbound Webhooks
@@ -52,16 +52,16 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 
 export const BackfillState = zod
-  .enum(["pending_activation", "open", "locked", "fulfilled", "closed", "expired"])
+  .enum(["pending_activation", "open", "locked", "standby", "fulfilled", "closed", "expired"])
   .describe(
-    "Backfill session lifecycle state:\n- `pending_activation` — Created automatically for a partial match and waiting for game-server assignment before opening.\n- `open` — Actively accepting matching tickets into open slots.\n- `locked` — Temporarily reserved while a backfill patch is being finalized.\n- `fulfilled` — All open slots have been filled.\n- `closed` — Explicitly stopped by the game server (`DELETE /api/v1/backfills/{backfillId}`).\n- `expired` — Closed automatically after exceeding `expires_at` or `heartbeat_timeout_seconds`.",
+    "Backfill session lifecycle state:\n- `pending_activation` — Created automatically for a match and waiting for game-server assignment before opening.\n- `open` — Actively accepting matching tickets into open slots.\n- `locked` — Temporarily reserved while a backfill patch is being finalized.\n- `standby` — Non-terminal full state when `on_full` is `standby`; keeps liveness via heartbeats and reopens via `PATCH` or `:adjust` when slots open.\n- `fulfilled` — Terminal state when `on_full` is `fulfill` after all open slots have been filled.\n- `closed` — Explicitly stopped by the game server (`DELETE /api/v1/backfills/{backfillId}`).\n- `expired` — Closed automatically after exceeding `expires_at` or `heartbeat_timeout_seconds`.",
   );
 
 export type BackfillState = zod.input<typeof BackfillState>;

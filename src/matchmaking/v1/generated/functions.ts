@@ -35,7 +35,7 @@
  * Emitted event types:
  * - Tickets: `ticket.searching`, `ticket.requeued`, `ticket.timed_out`, `ticket.cancelled`, `ticket.failed`
  * - Matches: `match.potential_created`, `match.accept_updated`, `match.accept_completed`, `match.allocating`, `match.completed`, `match.aborted`
- * - Backfills: `backfill.applied`, `backfill.fulfilled`, `backfill.expired`
+ * - Backfills: `backfill.applied`, `backfill.reopened`, `backfill.fulfilled`, `backfill.expired`
  * - Queue pressure: `queue.threshold_crossed`
  *
  * ## Outbound Webhooks
@@ -52,7 +52,7 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
@@ -62,6 +62,7 @@ import type {
   AbortMatchRequest,
   AcceptTicketRequest,
   AckEventsRequest,
+  AdjustBackfillRequest,
   AssignMatchRequest,
   Backfill,
   BackfillList,
@@ -84,6 +85,7 @@ import type {
   GetMetricsSummaryParams,
   GetMetricsTimeseriesParams,
   GetRealtimeMetricsParams,
+  HeartbeatBackfillRequest,
   ListBackfillsParams,
   ListEventSinksParams,
   ListMatchHistoryParams,
@@ -1793,8 +1795,8 @@ export const getListBackfillsUrl = (params: ListBackfillsParams) => {
 };
 
 /**
- * Lists currently open backfill requests for a queue, optionally filtered by partition key, game session ID, or mode.
- * @summary List open backfills
+ * Lists currently open backfill requests for a queue (and optionally backfills in standby), filtered by partition key, game session ID, or mode.
+ * @summary List active backfills
  */
 export const listBackfills = async (
   params: ListBackfillsParams,
@@ -2058,17 +2060,39 @@ export const getHeartbeatBackfillUrl = (backfillId: string) => {
 };
 
 /**
- * Refreshes the liveness timestamp of an open backfill request.
+ * Refreshes the liveness timestamp of an active backfill request and optionally slides its expiration deadline forward.
  * @summary Heartbeat a backfill request
  */
 export const heartbeatBackfill = async (
   backfillId: string,
+  heartbeatBackfillRequest?: HeartbeatBackfillRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<heartbeatBackfillResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
   const res = await (fetchFn ?? fetch)(getHeartbeatBackfillUrl(backfillId), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(heartbeatBackfillRequest),
   });
   const data: heartbeatBackfillResponse["data"] = (await decodeResponse(
     res,
@@ -2076,6 +2100,72 @@ export const heartbeatBackfill = async (
     {},
   )) as heartbeatBackfillResponse["data"];
   return { data, status: res.status, headers: res.headers } as heartbeatBackfillResponse;
+};
+
+export type adjustBackfillResponse200 = {
+  data: Backfill;
+  status: 200;
+};
+
+export type adjustBackfillResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type adjustBackfillResponseSuccess = adjustBackfillResponse200 & {
+  headers: Headers;
+};
+export type adjustBackfillResponseError = adjustBackfillResponseDefault & {
+  headers: Headers;
+};
+
+export type adjustBackfillResponse = adjustBackfillResponseSuccess | adjustBackfillResponseError;
+
+export const getAdjustBackfillUrl = (backfillId: string) => {
+  return `https://matchmaking.leaflow.cloud/api/v1/backfills/${encodeURIComponent(String(backfillId))}:adjust`;
+};
+
+/**
+ * Applies signed per-team open-slot deltas (such as +1 when a player leaves a live match) without requiring full snapshot replacement or optimistic version retries. Transitions `on_full=standby` backfills seamlessly between `standby` and `open`.
+ * @summary Incrementally adjust backfill open slots
+ */
+export const adjustBackfill = async (
+  backfillId: string,
+  adjustBackfillRequest: AdjustBackfillRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<adjustBackfillResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getAdjustBackfillUrl(backfillId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(adjustBackfillRequest),
+  });
+  const data: adjustBackfillResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as adjustBackfillResponse["data"];
+  return { data, status: res.status, headers: res.headers } as adjustBackfillResponse;
 };
 
 export type ackEventsResponse204 = {

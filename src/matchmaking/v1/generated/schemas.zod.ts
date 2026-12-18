@@ -35,7 +35,7 @@
  * Emitted event types:
  * - Tickets: `ticket.searching`, `ticket.requeued`, `ticket.timed_out`, `ticket.cancelled`, `ticket.failed`
  * - Matches: `match.potential_created`, `match.accept_updated`, `match.accept_completed`, `match.allocating`, `match.completed`, `match.aborted`
- * - Backfills: `backfill.applied`, `backfill.fulfilled`, `backfill.expired`
+ * - Backfills: `backfill.applied`, `backfill.reopened`, `backfill.fulfilled`, `backfill.expired`
  * - Queue pressure: `queue.threshold_crossed`
  *
  * ## Outbound Webhooks
@@ -52,7 +52,7 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
@@ -63,6 +63,8 @@ import { AbortMatchRequest } from "./validators/abortMatchRequest.zod.js";
 import { AcceptTicketRequest } from "./validators/acceptTicketRequest.zod.js";
 
 import { AckEventsRequest } from "./validators/ackEventsRequest.zod.js";
+
+import { AdjustBackfillRequest } from "./validators/adjustBackfillRequest.zod.js";
 
 import { AssignMatchRequest } from "./validators/assignMatchRequest.zod.js";
 
@@ -79,6 +81,8 @@ import { CreateMatchProfileRequest } from "./validators/createMatchProfileReques
 import { CreateQueueRequest } from "./validators/createQueueRequest.zod.js";
 
 import { CreateTicketRequest } from "./validators/createTicketRequest.zod.js";
+
+import { HeartbeatBackfillRequest } from "./validators/heartbeatBackfillRequest.zod.js";
 
 import { QueueStatus } from "./validators/queueStatus.zod.js";
 
@@ -370,13 +374,14 @@ export const AbortMatchParams = zod.strictObject({
 export const AbortMatchBody = AbortMatchRequest;
 
 /**
- * Lists currently open backfill requests for a queue, optionally filtered by partition key, game session ID, or mode.
- * @summary List open backfills
+ * Lists currently open backfill requests for a queue (and optionally backfills in standby), filtered by partition key, game session ID, or mode.
+ * @summary List active backfills
  */
 export const listBackfillsQueryPartitionKeyMax = 128;
 
 export const listBackfillsQuerySessionIdMax = 128;
 
+export const listBackfillsQueryIncludeStandbyDefault = false;
 export const listBackfillsQueryLimitDefault = 50;
 export const listBackfillsQueryLimitMax = 200;
 
@@ -389,6 +394,12 @@ export const ListBackfillsQueryParams = zod.strictObject({
     .optional()
     .describe(
       "How open match slots are backfilled:\n- `manual` — Game servers open, update, heartbeat, and close backfill sessions explicitly via `/api/v1/backfills`.\n- `automatic` — Partial matches with at least `min_open_slots` automatically open a backfill session once assigned.",
+    ),
+  include_standby: zod
+    .boolean()
+    .default(listBackfillsQueryIncludeStandbyDefault)
+    .describe(
+      "When true, also include backfills currently in standby (0 open slots, on_full=standby) for session recovery.",
     ),
   limit: zod
     .int()
@@ -443,7 +454,7 @@ export const DeleteBackfillParams = zod.strictObject({
 });
 
 /**
- * Refreshes the liveness timestamp of an open backfill request.
+ * Refreshes the liveness timestamp of an active backfill request and optionally slides its expiration deadline forward.
  * @summary Heartbeat a backfill request
  */
 export const heartbeatBackfillPathBackfillIdRegExp = new RegExp("^[A-Za-z0-9._-]{1,128}$");
@@ -454,6 +465,23 @@ export const HeartbeatBackfillParams = zod.strictObject({
     .regex(heartbeatBackfillPathBackfillIdRegExp)
     .describe("Backfill identifier."),
 });
+
+export const HeartbeatBackfillBody = HeartbeatBackfillRequest;
+
+/**
+ * Applies signed per-team open-slot deltas (such as +1 when a player leaves a live match) without requiring full snapshot replacement or optimistic version retries. Transitions `on_full=standby` backfills seamlessly between `standby` and `open`.
+ * @summary Incrementally adjust backfill open slots
+ */
+export const adjustBackfillPathBackfillIdRegExp = new RegExp("^[A-Za-z0-9._-]{1,128}$");
+
+export const AdjustBackfillParams = zod.strictObject({
+  backfillId: zod
+    .string()
+    .regex(adjustBackfillPathBackfillIdRegExp)
+    .describe("Backfill identifier."),
+});
+
+export const AdjustBackfillBody = AdjustBackfillRequest;
 
 /**
  * Acknowledges processed event IDs for a consumer group.

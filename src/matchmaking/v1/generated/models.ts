@@ -35,7 +35,7 @@
  * Emitted event types:
  * - Tickets: `ticket.searching`, `ticket.requeued`, `ticket.timed_out`, `ticket.cancelled`, `ticket.failed`
  * - Matches: `match.potential_created`, `match.accept_updated`, `match.accept_completed`, `match.allocating`, `match.completed`, `match.aborted`
- * - Backfills: `backfill.applied`, `backfill.fulfilled`, `backfill.expired`
+ * - Backfills: `backfill.applied`, `backfill.reopened`, `backfill.fulfilled`, `backfill.expired`
  * - Queue pressure: `queue.threshold_crossed`
  *
  * ## Outbound Webhooks
@@ -52,7 +52,7 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
@@ -420,6 +420,18 @@ export const BackfillMode = {
 } as const;
 
 /**
+ * Behavior when all open slots reach 0:
+ * - `fulfill` — Enters terminal `fulfilled` state once all open slots are filled (default).
+ * - `standby` — Enters non-terminal `standby` state so drop-in/drop-out game sessions stay alive via heartbeats and reopen via `PATCH` or `:adjust` whenever players leave.
+ */
+export type BackfillOnFull = (typeof BackfillOnFull)[keyof typeof BackfillOnFull];
+
+export const BackfillOnFull = {
+  fulfill: "fulfill",
+  standby: "standby",
+} as const;
+
+/**
  * Priority of filling existing backfill sessions relative to forming brand-new matches (`high`, `normal`, or `low`).
  */
 export type BackfillPriority = (typeof BackfillPriority)[keyof typeof BackfillPriority];
@@ -435,15 +447,22 @@ export const BackfillPriority = {
  */
 export interface BackfillPolicy {
   mode: BackfillMode;
+  on_full?: BackfillOnFull;
   /**
    * Lifetime in seconds for automatically created backfill sessions.
    * @minimum 5
-   * @maximum 3600
+   * @maximum 7200
    */
   auto_ttl_seconds?: number;
   /**
-   * Minimum open slots required in a partial match to trigger automatic backfill.
-   * @minimum 1
+   * Optional heartbeat liveness timeout in seconds inherited by automatically created backfill sessions.
+   * @minimum 5
+   * @maximum 600
+   */
+  auto_heartbeat_timeout_seconds?: number;
+  /**
+   * Minimum open slots required in a new match to trigger automatic backfill (defaults to 1 when on_full is fulfill, 0 when standby).
+   * @minimum 0
    */
   min_open_slots?: number;
   priority?: BackfillPriority;
@@ -897,6 +916,12 @@ export interface SimulationTicket {
   regions?: SimulationTicketRegions;
   /** @minimum 0 */
   wait_seconds?: number;
+  /**
+   * @maxItems 32
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  exclude_session_ids?: string[];
 }
 
 export interface NumericStats {
@@ -932,6 +957,8 @@ export interface SimulationBackfill {
   teams: BackfillTeam[];
   attributes?: AttributeMap;
   region?: string;
+  /** @minimum 0 */
+  wait_seconds?: number;
 }
 
 export interface SimulateProfileRequest {
@@ -1039,6 +1066,8 @@ export interface Match {
   backfill_id?: string;
   backfill_version?: number;
   auto_backfill_id?: string;
+  /** Target game session ID for backfill patches or assigned matches. */
+  session_id?: string;
   selected_region?: string;
   failed_region?: string;
   resolved_attributes?: AttributeMap;
@@ -1180,6 +1209,8 @@ export interface Ticket {
   members?: Member[];
   attributes?: AttributeMap;
   regions?: TicketRegions;
+  /** Game session IDs excluded from backfill matching for this ticket. */
+  exclude_session_ids?: string[];
   payload?: JsonObject;
   state: TicketState;
   version: number;
@@ -1216,6 +1247,13 @@ export interface CreateTicketRequest {
   members?: Member[];
   attributes?: AttributeMap;
   regions?: CreateTicketRequestRegions;
+  /**
+   * Optional list of game session IDs that this ticket must not be backfilled into (for example, a room the player just left).
+   * @maxItems 32
+   * @items.minLength 1
+   * @items.maxLength 128
+   */
+  exclude_session_ids?: string[];
   payload?: JsonObject;
   /**
    * @minimum 1
@@ -1276,14 +1314,20 @@ export interface AbortMatchRequest {
   reason?: string;
   /** @maxLength 64 */
   failed_region?: string;
+  /**
+   * Optional game session ID to add to requeued tickets' exclude_session_ids so they are not immediately matched back into the same session.
+   * @maxLength 128
+   */
+  failed_session_id?: string;
 }
 
 /**
  * Backfill session lifecycle state:
- * - `pending_activation` — Created automatically for a partial match and waiting for game-server assignment before opening.
+ * - `pending_activation` — Created automatically for a match and waiting for game-server assignment before opening.
  * - `open` — Actively accepting matching tickets into open slots.
  * - `locked` — Temporarily reserved while a backfill patch is being finalized.
- * - `fulfilled` — All open slots have been filled.
+ * - `standby` — Non-terminal full state when `on_full` is `standby`; keeps liveness via heartbeats and reopens via `PATCH` or `:adjust` when slots open.
+ * - `fulfilled` — Terminal state when `on_full` is `fulfill` after all open slots have been filled.
  * - `closed` — Explicitly stopped by the game server (`DELETE /api/v1/backfills/{backfillId}`).
  * - `expired` — Closed automatically after exceeding `expires_at` or `heartbeat_timeout_seconds`.
  */
@@ -1293,6 +1337,7 @@ export const BackfillState = {
   pending_activation: "pending_activation",
   open: "open",
   locked: "locked",
+  standby: "standby",
   fulfilled: "fulfilled",
   closed: "closed",
   expired: "expired",
@@ -1305,6 +1350,7 @@ export interface Backfill {
   partition_key: string;
   session_id: string;
   mode: BackfillMode;
+  on_full?: BackfillOnFull;
   teams: BackfillTeam[];
   initial_open_slots: number;
   filled_entities: number;
@@ -1313,8 +1359,13 @@ export interface Backfill {
   metadata?: JsonObject;
   state: BackfillState;
   version: number;
+  last_applied_match_id?: string;
   heartbeat_timeout_seconds?: number;
   last_heartbeat_at: string;
+  /** @nullable */
+  opened_at?: string | null;
+  /** @nullable */
+  last_filled_at?: string | null;
   created_at: string;
   expires_at: string;
 }
@@ -1334,6 +1385,7 @@ export interface CreateBackfillRequest {
    * @maxLength 128
    */
   session_id: string;
+  on_full?: BackfillOnFull;
   /** @minItems 1 */
   teams: BackfillTeam[];
   attributes?: AttributeMap;
@@ -1359,6 +1411,32 @@ export interface UpdateBackfillRequest {
   teams?: BackfillTeam[];
   attributes?: AttributeMap;
   metadata?: JsonObject;
+}
+
+export interface HeartbeatBackfillRequest {
+  /**
+   * Optional sliding TTL window in seconds; when set, monotonically extends `expires_at` to at least `now + extend_ttl_seconds`.
+   * @minimum 5
+   * @maximum 7200
+   */
+  extend_ttl_seconds?: number;
+}
+
+export interface BackfillTeamDelta {
+  /** @minLength 1 */
+  name: string;
+  /** Signed delta applied to `open_slots` (for example, +1 when a player leaves or -1 on out-of-band join); `occupied` adjusts inversely within `[0, capacity]`. */
+  open_slots_delta: number;
+}
+
+export interface AdjustBackfillRequest {
+  /**
+   * Optional idempotency token preventing duplicate application on retries.
+   * @pattern ^[A-Za-z0-9._-]{1,128}$
+   */
+  request_id?: string;
+  /** @minItems 1 */
+  teams: BackfillTeamDelta[];
 }
 
 export interface AckEventsRequest {
@@ -1782,6 +1860,10 @@ export type ListBackfillsParams = {
    */
   session_id?: string;
   mode?: BackfillMode;
+  /**
+   * When true, also include backfills currently in standby (0 open slots, on_full=standby) for session recovery.
+   */
+  include_standby?: boolean;
   /**
    * Items returned in this page. Defaults to 50; at most 200.
    * @minimum 1
