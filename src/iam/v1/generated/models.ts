@@ -761,6 +761,153 @@ export interface CreateServiceAccountSSHKeyRequestBody {
   public_key: string;
 }
 
+/**
+ * Map of external JWT claim name to allowed values. Conditions across keys are evaluated with logical AND; values within a key are evaluated with logical OR (exact match or single trailing `*` prefix).
+ */
+export interface ClaimConditionsMap {
+  [key: string]: string[];
+}
+
+export type OIDCProviderResourceStatus =
+  (typeof OIDCProviderResourceStatus)[keyof typeof OIDCProviderResourceStatus];
+
+export const OIDCProviderResourceStatus = {
+  ACTIVE: "ACTIVE",
+  DISABLED: "DISABLED",
+} as const;
+
+export interface OIDCProviderResource {
+  id: string;
+  project_id: string;
+  name: string;
+  description: string;
+  issuer_url: string;
+  allowed_audiences: string[];
+  /** @nullable */
+  jwks_uri: string | null;
+  /** @nullable */
+  jwks_json: string | null;
+  claim_conditions: ClaimConditionsMap;
+  status: OIDCProviderResourceStatus;
+  /** @nullable */
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OIDCProviderListResponseBody {
+  items: OIDCProviderResource[];
+}
+
+export interface CreateOIDCProviderRequestBody {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  issuer_url: string;
+  /**
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  allowed_audiences?: string[];
+  /**
+   * Optional explicit HTTPS JWKS URL overriding OIDC discovery. Mutually exclusive with `jwks_json`.
+   * @minLength 1
+   * @maxLength 512
+   */
+  jwks_uri?: string;
+  /**
+   * Optional inline RFC 7517 JWKS JSON for private issuers without a public discovery endpoint. Mutually exclusive with `jwks_uri`.
+   * @minLength 1
+   * @maxLength 65536
+   */
+  jwks_json?: string;
+  claim_conditions?: ClaimConditionsMap;
+}
+
+export type UpdateOIDCProviderRequestBodyStatus =
+  (typeof UpdateOIDCProviderRequestBodyStatus)[keyof typeof UpdateOIDCProviderRequestBodyStatus];
+
+export const UpdateOIDCProviderRequestBodyStatus = {
+  ACTIVE: "ACTIVE",
+  DISABLED: "DISABLED",
+} as const;
+
+export interface UpdateOIDCProviderRequestBody {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+   * @items.minLength 1
+   * @items.maxLength 256
+   */
+  allowed_audiences?: string[];
+  /**
+   * Set an explicit JWKS URL or `null` to clear it. Mutually exclusive with `jwks_json`.
+   * @maxLength 512
+   * @nullable
+   */
+  jwks_uri?: string | null;
+  /**
+   * Set inline RFC 7517 JWKS JSON or `null` to clear it. Mutually exclusive with `jwks_uri`.
+   * @maxLength 65536
+   * @nullable
+   */
+  jwks_json?: string | null;
+  claim_conditions?: ClaimConditionsMap;
+  status?: UpdateOIDCProviderRequestBodyStatus;
+}
+
+export interface ServiceAccountFederationResource {
+  id: string;
+  project_id: string;
+  service_account_id: string;
+  provider_id: string;
+  name: string;
+  description: string;
+  subject: string;
+  claim_conditions: ClaimConditionsMap;
+  /** @nullable */
+  last_used_at: string | null;
+  /** @nullable */
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ServiceAccountFederationListResponseBody {
+  items: ServiceAccountFederationResource[];
+}
+
+export interface CreateServiceAccountFederationRequestBody {
+  provider_id: string;
+  /**
+   * @minLength 1
+   * @maxLength 64
+   */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+   * Exact external JWT `sub` or a restricted trailing `*` prefix pattern.
+   * @minLength 1
+   * @maxLength 512
+   */
+  subject: string;
+  claim_conditions?: ClaimConditionsMap;
+}
+
 export interface FieldViolation {
   /** The path to the rejected field in the request body, such as `items[2].price_id`. */
   field: string;
@@ -1008,3 +1155,10 @@ export const ListServiceAccountSshKeysStatus = {
   ACTIVE: "ACTIVE",
   REVOKED: "REVOKED",
 } as const;
+
+export type ListServiceAccountFederationsParams = {
+  /**
+   * Optional OIDC provider UUID filter
+   */
+  provider_id?: string;
+};

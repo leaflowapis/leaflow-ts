@@ -51,6 +51,10 @@ import * as zod from "zod";
 
 export const OAuthTokenResponseBody = zod.strictObject({
   access_token: zod.string().describe("The scoped token, to be sent as `Authorization: Bearer`"),
+  issued_token_type: zod
+    .string()
+    .optional()
+    .describe("RFC 8693 issued token type identifier (present for `token-exchange` responses)"),
   token_type: zod.string().describe("Always `Bearer`"),
   expires_in: zod.int().describe("Seconds remaining before expiry"),
   expires_at: zod.iso.datetime({ offset: true }).describe("When the token expires"),

@@ -29,13 +29,13 @@ import * as zod from "zod";
 
 export const WorkloadIdentityBindingResource = zod.strictObject({
   id: zod.uuid(),
-  provider_id: zod.uuid(),
+  namespace: zod.string(),
+  service_account_name: zod.string(),
   iam_service_account_id: zod.uuid(),
-  subject: zod.string(),
-  namespace: zod.string().optional(),
-  service_account_name: zod.string().optional(),
+  iam_service_account_name: zod.string(),
   description: zod.string(),
   created_at: zod.iso.datetime({ offset: true }),
+  updated_at: zod.iso.datetime({ offset: true }),
 });
 
 export type WorkloadIdentityBindingResource = zod.input<typeof WorkloadIdentityBindingResource>;

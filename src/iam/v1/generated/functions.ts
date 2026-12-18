@@ -21,8 +21,10 @@ import type {
   CreateApplicationRequestBody,
   CreateApplicationResponseBody,
   CreateMemberPermissionRequestBody,
+  CreateOIDCProviderRequestBody,
   CreateRoleRequestBody,
   CreateSSHKeyRequestBody,
+  CreateServiceAccountFederationRequestBody,
   CreateServiceAccountKeyRequestBody,
   CreateServiceAccountKeyResponseBody,
   CreateServiceAccountRequestBody,
@@ -40,6 +42,7 @@ import type {
   ListApplicationsParams,
   ListInvitationsParams,
   ListMembersParams,
+  ListServiceAccountFederationsParams,
   ListServiceAccountKeysParams,
   ListServiceAccountSshKeysParams,
   ListServiceAccountsParams,
@@ -48,6 +51,8 @@ import type {
   MemberPermissionResource,
   MemberResource,
   MembershipResource,
+  OIDCProviderListResponseBody,
+  OIDCProviderResource,
   OwnershipTransferResponseBody,
   PermissionListResponseBody,
   ProjectAccessResource,
@@ -57,6 +62,8 @@ import type {
   RoleResource,
   RotateApplicationSecretResponseBody,
   SSHKeyResource,
+  ServiceAccountFederationListResponseBody,
+  ServiceAccountFederationResource,
   ServiceAccountKeyResource,
   ServiceAccountResource,
   ServiceAccountSSHKeyResource,
@@ -64,6 +71,7 @@ import type {
   SetProjectSlugRequestBody,
   TransferOwnershipRequestBody,
   UpdateApplicationRequestBody,
+  UpdateOIDCProviderRequestBody,
   UpdateProjectRequestBody,
   UpdateRoleRequestBody,
   UpdateServiceAccountRequestBody,
@@ -2723,4 +2731,482 @@ export const revokeServiceAccountSshKey = async (
     {},
   )) as revokeServiceAccountSshKeyResponse["data"];
   return { data, status: res.status, headers: res.headers } as revokeServiceAccountSshKeyResponse;
+};
+
+export type listOidcProvidersResponse200 = {
+  data: OIDCProviderListResponseBody;
+  status: 200;
+};
+
+export type listOidcProvidersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listOidcProvidersResponseSuccess = listOidcProvidersResponse200 & {
+  headers: Headers;
+};
+export type listOidcProvidersResponseError = listOidcProvidersResponseDefault & {
+  headers: Headers;
+};
+
+export type listOidcProvidersResponse =
+  | listOidcProvidersResponseSuccess
+  | listOidcProvidersResponseError;
+
+export const getListOidcProvidersUrl = () => {
+  return `https://iam.leaflow.cloud/api/v1/oidc-providers`;
+};
+
+/**
+ * Lists active external OIDC identity providers registered for federated service account authentication. Visible to any project member.
+ * @summary List external OIDC providers in the current project
+ */
+export const listOidcProviders = async (
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listOidcProvidersResponse> => {
+  const res = await (fetchFn ?? fetch)(getListOidcProvidersUrl(), {
+    ...options,
+    method: "GET",
+  });
+  const data: listOidcProvidersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listOidcProvidersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listOidcProvidersResponse;
+};
+
+export type createOidcProviderResponse201 = {
+  data: OIDCProviderResource;
+  status: 201;
+};
+
+export type createOidcProviderResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createOidcProviderResponseSuccess = createOidcProviderResponse201 & {
+  headers: Headers;
+};
+export type createOidcProviderResponseError = createOidcProviderResponseDefault & {
+  headers: Headers;
+};
+
+export type createOidcProviderResponse =
+  | createOidcProviderResponseSuccess
+  | createOidcProviderResponseError;
+
+export const getCreateOidcProviderUrl = () => {
+  return `https://iam.leaflow.cloud/api/v1/oidc-providers`;
+};
+
+/**
+ * Registers a trusted external OIDC issuer (such as GitHub Actions, GitLab CI, or an external Kubernetes cluster) for RFC 8693 service account token exchange.
+ *
+ * By default, signing keys are discovered via `/.well-known/openid-configuration`. Supply either `jwks_uri` (explicit remote JWKS URL) or `jwks_json` (inline RFC 7517 JWKS for private issuers), never both.
+ *
+ * Requires `iam:service_accounts.manage`.
+ * @summary Register an external OIDC provider
+ */
+export const createOidcProvider = async (
+  createOIDCProviderRequestBody: CreateOIDCProviderRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createOidcProviderResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateOidcProviderUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createOIDCProviderRequestBody),
+  });
+  const data: createOidcProviderResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createOidcProviderResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createOidcProviderResponse;
+};
+
+export type getOidcProviderResponse200 = {
+  data: OIDCProviderResource;
+  status: 200;
+};
+
+export type getOidcProviderResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getOidcProviderResponseSuccess = getOidcProviderResponse200 & {
+  headers: Headers;
+};
+export type getOidcProviderResponseError = getOidcProviderResponseDefault & {
+  headers: Headers;
+};
+
+export type getOidcProviderResponse = getOidcProviderResponseSuccess | getOidcProviderResponseError;
+
+export const getGetOidcProviderUrl = (providerId: string) => {
+  return `https://iam.leaflow.cloud/api/v1/oidc-providers/${encodeURIComponent(String(providerId))}`;
+};
+
+/**
+ * Visible to any project member.
+ * @summary Get an external OIDC provider
+ */
+export const getOidcProvider = async (
+  providerId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getOidcProviderResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetOidcProviderUrl(providerId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getOidcProviderResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getOidcProviderResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getOidcProviderResponse;
+};
+
+export type updateOidcProviderResponse200 = {
+  data: OIDCProviderResource;
+  status: 200;
+};
+
+export type updateOidcProviderResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateOidcProviderResponseSuccess = updateOidcProviderResponse200 & {
+  headers: Headers;
+};
+export type updateOidcProviderResponseError = updateOidcProviderResponseDefault & {
+  headers: Headers;
+};
+
+export type updateOidcProviderResponse =
+  | updateOidcProviderResponseSuccess
+  | updateOidcProviderResponseError;
+
+export const getUpdateOidcProviderUrl = (providerId: string) => {
+  return `https://iam.leaflow.cloud/api/v1/oidc-providers/${encodeURIComponent(String(providerId))}`;
+};
+
+/**
+ * Updates provider metadata, allowed audiences, JWKS configuration, claim conditions, or active status. The `issuer_url` cannot be changed after creation. Requires `iam:service_accounts.manage`.
+ * @summary Update an external OIDC provider
+ */
+export const updateOidcProvider = async (
+  providerId: string,
+  updateOIDCProviderRequestBody: UpdateOIDCProviderRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateOidcProviderResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateOidcProviderUrl(providerId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateOIDCProviderRequestBody),
+  });
+  const data: updateOidcProviderResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateOidcProviderResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateOidcProviderResponse;
+};
+
+export type deleteOidcProviderResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteOidcProviderResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteOidcProviderResponseSuccess = deleteOidcProviderResponse204 & {
+  headers: Headers;
+};
+export type deleteOidcProviderResponseError = deleteOidcProviderResponseDefault & {
+  headers: Headers;
+};
+
+export type deleteOidcProviderResponse =
+  | deleteOidcProviderResponseSuccess
+  | deleteOidcProviderResponseError;
+
+export const getDeleteOidcProviderUrl = (providerId: string) => {
+  return `https://iam.leaflow.cloud/api/v1/oidc-providers/${encodeURIComponent(String(providerId))}`;
+};
+
+/**
+ * Disables and soft-deletes the provider together with all federated trust policies referencing it. Requires `iam:service_accounts.manage`.
+ * @summary Delete an external OIDC provider
+ */
+export const deleteOidcProvider = async (
+  providerId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteOidcProviderResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeleteOidcProviderUrl(providerId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deleteOidcProviderResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteOidcProviderResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deleteOidcProviderResponse;
+};
+
+export type listServiceAccountFederationsResponse200 = {
+  data: ServiceAccountFederationListResponseBody;
+  status: 200;
+};
+
+export type listServiceAccountFederationsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listServiceAccountFederationsResponseSuccess =
+  listServiceAccountFederationsResponse200 & {
+    headers: Headers;
+  };
+export type listServiceAccountFederationsResponseError =
+  listServiceAccountFederationsResponseDefault & {
+    headers: Headers;
+  };
+
+export type listServiceAccountFederationsResponse =
+  | listServiceAccountFederationsResponseSuccess
+  | listServiceAccountFederationsResponseError;
+
+export const getListServiceAccountFederationsUrl = (
+  serviceAccountId: string,
+  params?: ListServiceAccountFederationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://iam.leaflow.cloud/api/v1/service-accounts/${encodeURIComponent(String(serviceAccountId))}/federations?${stringifiedParams}`
+    : `https://iam.leaflow.cloud/api/v1/service-accounts/${encodeURIComponent(String(serviceAccountId))}/federations`;
+};
+
+/**
+ * Lists active external OIDC trust policies bound to this service account. Visible to any project member.
+ * @summary List federated trust policies of a service account
+ */
+export const listServiceAccountFederations = async (
+  serviceAccountId: string,
+  params?: ListServiceAccountFederationsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listServiceAccountFederationsResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getListServiceAccountFederationsUrl(serviceAccountId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+  const data: listServiceAccountFederationsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listServiceAccountFederationsResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listServiceAccountFederationsResponse;
+};
+
+export type createServiceAccountFederationResponse201 = {
+  data: ServiceAccountFederationResource;
+  status: 201;
+};
+
+export type createServiceAccountFederationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 201>;
+};
+
+export type createServiceAccountFederationResponseSuccess =
+  createServiceAccountFederationResponse201 & {
+    headers: Headers;
+  };
+export type createServiceAccountFederationResponseError =
+  createServiceAccountFederationResponseDefault & {
+    headers: Headers;
+  };
+
+export type createServiceAccountFederationResponse =
+  | createServiceAccountFederationResponseSuccess
+  | createServiceAccountFederationResponseError;
+
+export const getCreateServiceAccountFederationUrl = (serviceAccountId: string) => {
+  return `https://iam.leaflow.cloud/api/v1/service-accounts/${encodeURIComponent(String(serviceAccountId))}/federations`;
+};
+
+/**
+ * Authorizes an external OIDC subject (and optional claim conditions) issued by a registered OIDC provider to exchange JWTs for this service account. Requires `iam:service_accounts.manage`; binding an `ADMIN` service account additionally requires `OWNER` or `ADMIN`.
+ * @summary Create a federated trust policy on a service account
+ */
+export const createServiceAccountFederation = async (
+  serviceAccountId: string,
+  createServiceAccountFederationRequestBody: CreateServiceAccountFederationRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createServiceAccountFederationResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateServiceAccountFederationUrl(serviceAccountId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createServiceAccountFederationRequestBody),
+  });
+  const data: createServiceAccountFederationResponse["data"] = (await decodeResponse(
+    res,
+    { "201": "json", default: "json" },
+    {},
+  )) as createServiceAccountFederationResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createServiceAccountFederationResponse;
+};
+
+export type deleteServiceAccountFederationResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteServiceAccountFederationResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 204>;
+};
+
+export type deleteServiceAccountFederationResponseSuccess =
+  deleteServiceAccountFederationResponse204 & {
+    headers: Headers;
+  };
+export type deleteServiceAccountFederationResponseError =
+  deleteServiceAccountFederationResponseDefault & {
+    headers: Headers;
+  };
+
+export type deleteServiceAccountFederationResponse =
+  | deleteServiceAccountFederationResponseSuccess
+  | deleteServiceAccountFederationResponseError;
+
+export const getDeleteServiceAccountFederationUrl = (
+  serviceAccountId: string,
+  federationId: string,
+) => {
+  return `https://iam.leaflow.cloud/api/v1/service-accounts/${encodeURIComponent(String(serviceAccountId))}/federations/${encodeURIComponent(String(federationId))}`;
+};
+
+/**
+ * Revokes and soft-deletes the federated trust policy immediately. Requires `iam:service_accounts.manage`.
+ * @summary Delete a federated trust policy of a service account
+ */
+export const deleteServiceAccountFederation = async (
+  serviceAccountId: string,
+  federationId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deleteServiceAccountFederationResponse> => {
+  const res = await (fetchFn ?? fetch)(
+    getDeleteServiceAccountFederationUrl(serviceAccountId, federationId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+  const data: deleteServiceAccountFederationResponse["data"] = (await decodeResponse(
+    res,
+    { "204": "json", default: "json" },
+    undefined,
+  )) as deleteServiceAccountFederationResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteServiceAccountFederationResponse;
 };

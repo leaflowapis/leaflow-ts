@@ -47,6 +47,8 @@ import { UpdateClusterRequestBody } from "./validators/updateClusterRequestBody.
 
 import { UpdateNodePoolRequestBody } from "./validators/updateNodePoolRequestBody.zod.js";
 
+import { UpdateWorkloadIdentityRequestBody } from "./validators/updateWorkloadIdentityRequestBody.zod.js";
+
 import { UpgradeClusterRequestBody } from "./validators/upgradeClusterRequestBody.zod.js";
 
 import { UpgradeNodePoolRequestBody } from "./validators/upgradeNodePoolRequestBody.zod.js";
@@ -908,8 +910,8 @@ export const DeleteClusterAccessEntryParams = zod.strictObject({
 });
 
 /**
- * Lists Kubernetes ServiceAccount to Leaflow IAM ServiceAccount trust policies bound to this cluster's OIDC issuer.
- * @summary List cluster OIDC workload identity bindings (IRSA)
+ * Lists Kubernetes ServiceAccount to Leaflow IAM ServiceAccount bindings configured on this cluster.
+ * @summary List cluster workload identity bindings
  */
 export const listClusterWorkloadIdentitiesPathClusterIdRegExp = new RegExp(
   "^gcls_[0-7][0-9a-hjkmnp-tv-z]{25}$",
@@ -923,8 +925,8 @@ export const ListClusterWorkloadIdentitiesParams = zod.strictObject({
 });
 
 /**
- * Authorizes a Kubernetes ServiceAccount (or namespace wildcard) in this cluster to exchange projected OIDC tokens for a Leaflow IAM ServiceAccount scoped token.
- * @summary Create a cluster OIDC workload identity binding (IRSA)
+ * Associates a Kubernetes ServiceAccount (or namespace wildcard `*`) in this cluster with a Leaflow IAM ServiceAccount in the same project (1:1 per Kubernetes ServiceAccount).
+ * @summary Create a cluster workload identity binding
  */
 export const createClusterWorkloadIdentityPathClusterIdRegExp = new RegExp(
   "^gcls_[0-7][0-9a-hjkmnp-tv-z]{25}$",
@@ -940,8 +942,26 @@ export const CreateClusterWorkloadIdentityParams = zod.strictObject({
 export const CreateClusterWorkloadIdentityBody = CreateWorkloadIdentityRequestBody;
 
 /**
- * Revokes a Kubernetes ServiceAccount to Leaflow IAM ServiceAccount trust binding on this cluster's OIDC provider.
- * @summary Delete a cluster OIDC workload identity binding (IRSA)
+ * Rebinds the Kubernetes ServiceAccount to another IAM ServiceAccount in the same project or updates its description without restarting Pods.
+ * @summary Update a cluster workload identity binding
+ */
+export const updateClusterWorkloadIdentityPathClusterIdRegExp = new RegExp(
+  "^gcls_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+);
+
+export const UpdateClusterWorkloadIdentityParams = zod.strictObject({
+  clusterId: zod
+    .string()
+    .regex(updateClusterWorkloadIdentityPathClusterIdRegExp)
+    .describe("Cluster TypeID (`gcls_...`)."),
+  bindingId: zod.uuid(),
+});
+
+export const UpdateClusterWorkloadIdentityBody = UpdateWorkloadIdentityRequestBody;
+
+/**
+ * Revokes a Kubernetes ServiceAccount to Leaflow IAM ServiceAccount binding on this cluster immediately.
+ * @summary Delete a cluster workload identity binding
  */
 export const deleteClusterWorkloadIdentityPathClusterIdRegExp = new RegExp(
   "^gcls_[0-7][0-9a-hjkmnp-tv-z]{25}$",

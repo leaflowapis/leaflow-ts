@@ -30,7 +30,6 @@ import { WorkloadIdentityBindingResource } from "./workloadIdentityBindingResour
 
 export const WorkloadIdentityListResponseBody = zod.strictObject({
   oidc_issuer_url: zod.string().nullable(),
-  provider_id: zod.string().nullish(),
   items: zod.array(WorkloadIdentityBindingResource),
 });
 

@@ -20,9 +20,13 @@ import { CreateApplicationRequestBody } from "./validators/createApplicationRequ
 
 import { CreateMemberPermissionRequestBody } from "./validators/createMemberPermissionRequestBody.zod.js";
 
+import { CreateOIDCProviderRequestBody } from "./validators/createOIDCProviderRequestBody.zod.js";
+
 import { CreateRoleRequestBody } from "./validators/createRoleRequestBody.zod.js";
 
 import { CreateSSHKeyRequestBody } from "./validators/createSSHKeyRequestBody.zod.js";
+
+import { CreateServiceAccountFederationRequestBody } from "./validators/createServiceAccountFederationRequestBody.zod.js";
 
 import { CreateServiceAccountKeyRequestBody } from "./validators/createServiceAccountKeyRequestBody.zod.js";
 
@@ -41,6 +45,8 @@ import { SetProjectSlugRequestBody } from "./validators/setProjectSlugRequestBod
 import { TransferOwnershipRequestBody } from "./validators/transferOwnershipRequestBody.zod.js";
 
 import { UpdateApplicationRequestBody } from "./validators/updateApplicationRequestBody.zod.js";
+
+import { UpdateOIDCProviderRequestBody } from "./validators/updateOIDCProviderRequestBody.zod.js";
 
 import { UpdateProjectRequestBody } from "./validators/updateProjectRequestBody.zod.js";
 
@@ -625,4 +631,71 @@ export const CreateServiceAccountSshKeyBody = CreateServiceAccountSSHKeyRequestB
 export const RevokeServiceAccountSshKeyParams = zod.strictObject({
   serviceAccountId: zod.uuid(),
   keyId: zod.uuid(),
+});
+
+/**
+ * Registers a trusted external OIDC issuer (such as GitHub Actions, GitLab CI, or an external Kubernetes cluster) for RFC 8693 service account token exchange.
+ *
+ * By default, signing keys are discovered via `/.well-known/openid-configuration`. Supply either `jwks_uri` (explicit remote JWKS URL) or `jwks_json` (inline RFC 7517 JWKS for private issuers), never both.
+ *
+ * Requires `iam:service_accounts.manage`.
+ * @summary Register an external OIDC provider
+ */
+export const CreateOidcProviderBody = CreateOIDCProviderRequestBody;
+
+/**
+ * Visible to any project member.
+ * @summary Get an external OIDC provider
+ */
+export const GetOidcProviderParams = zod.strictObject({
+  providerId: zod.uuid(),
+});
+
+/**
+ * Updates provider metadata, allowed audiences, JWKS configuration, claim conditions, or active status. The `issuer_url` cannot be changed after creation. Requires `iam:service_accounts.manage`.
+ * @summary Update an external OIDC provider
+ */
+export const UpdateOidcProviderParams = zod.strictObject({
+  providerId: zod.uuid(),
+});
+
+export const UpdateOidcProviderBody = UpdateOIDCProviderRequestBody;
+
+/**
+ * Disables and soft-deletes the provider together with all federated trust policies referencing it. Requires `iam:service_accounts.manage`.
+ * @summary Delete an external OIDC provider
+ */
+export const DeleteOidcProviderParams = zod.strictObject({
+  providerId: zod.uuid(),
+});
+
+/**
+ * Lists active external OIDC trust policies bound to this service account. Visible to any project member.
+ * @summary List federated trust policies of a service account
+ */
+export const ListServiceAccountFederationsParams = zod.strictObject({
+  serviceAccountId: zod.uuid(),
+});
+
+export const ListServiceAccountFederationsQueryParams = zod.strictObject({
+  provider_id: zod.uuid().optional().describe("Optional OIDC provider UUID filter"),
+});
+
+/**
+ * Authorizes an external OIDC subject (and optional claim conditions) issued by a registered OIDC provider to exchange JWTs for this service account. Requires `iam:service_accounts.manage`; binding an `ADMIN` service account additionally requires `OWNER` or `ADMIN`.
+ * @summary Create a federated trust policy on a service account
+ */
+export const CreateServiceAccountFederationParams = zod.strictObject({
+  serviceAccountId: zod.uuid(),
+});
+
+export const CreateServiceAccountFederationBody = CreateServiceAccountFederationRequestBody;
+
+/**
+ * Revokes and soft-deletes the federated trust policy immediately. Requires `iam:service_accounts.manage`.
+ * @summary Delete a federated trust policy of a service account
+ */
+export const DeleteServiceAccountFederationParams = zod.strictObject({
+  serviceAccountId: zod.uuid(),
+  federationId: zod.uuid(),
 });

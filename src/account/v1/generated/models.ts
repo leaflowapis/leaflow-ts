@@ -685,7 +685,7 @@ export interface ScopedTokenResponseBody {
 
 export interface ExchangeServiceAccountTokenRequestBody {
   /**
-   * Either `urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523 key assertion) or `urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 OIDC workload identity).
+   * Either `urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523 key assertion) or `urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 external OIDC federation).
    * @minLength 1
    * @maxLength 128
    */
@@ -697,7 +697,7 @@ export interface ExchangeServiceAccountTokenRequestBody {
    */
   assertion?: string;
   /**
-   * Compact OIDC JWT issued by a trusted Workload Identity Provider (required for `token-exchange`)
+   * Compact OIDC JWT issued by a registered external OIDC provider (required for `token-exchange`)
    * @minLength 1
    * @maxLength 8192
    */
@@ -717,6 +717,8 @@ export interface ExchangeServiceAccountTokenRequestBody {
 export interface OAuthTokenResponseBody {
   /** The scoped token, to be sent as `Authorization: Bearer` */
   access_token: string;
+  /** RFC 8693 issued token type identifier (present for `token-exchange` responses) */
+  issued_token_type?: string;
   /** Always `Bearer` */
   token_type: string;
   /** Seconds remaining before expiry */

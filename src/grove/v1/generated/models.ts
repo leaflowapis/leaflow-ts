@@ -832,22 +832,26 @@ export interface CreateWorkloadIdentityRequestBody {
   description?: string;
 }
 
+export interface UpdateWorkloadIdentityRequestBody {
+  iam_service_account_id?: string;
+  /** @maxLength 500 */
+  description?: string;
+}
+
 export interface WorkloadIdentityBindingResource {
   id: string;
-  provider_id: string;
+  namespace: string;
+  service_account_name: string;
   iam_service_account_id: string;
-  subject: string;
-  namespace?: string;
-  service_account_name?: string;
+  iam_service_account_name: string;
   description: string;
   created_at: string;
+  updated_at: string;
 }
 
 export interface WorkloadIdentityListResponseBody {
   /** @nullable */
   oidc_issuer_url: string | null;
-  /** @nullable */
-  provider_id?: string | null;
   items: WorkloadIdentityBindingResource[];
 }
 

@@ -74,6 +74,7 @@ import type {
   UpdateAddonRequestBody,
   UpdateClusterRequestBody,
   UpdateNodePoolRequestBody,
+  UpdateWorkloadIdentityRequestBody,
   UpgradeClusterRequestBody,
   UpgradeNodePoolRequestBody,
   WorkloadIdentityBindingResource,
@@ -2282,8 +2283,8 @@ export const getListClusterWorkloadIdentitiesUrl = (clusterId: string) => {
 };
 
 /**
- * Lists Kubernetes ServiceAccount to Leaflow IAM ServiceAccount trust policies bound to this cluster's OIDC issuer.
- * @summary List cluster OIDC workload identity bindings (IRSA)
+ * Lists Kubernetes ServiceAccount to Leaflow IAM ServiceAccount bindings configured on this cluster.
+ * @summary List cluster workload identity bindings
  */
 export const listClusterWorkloadIdentities = async (
   clusterId: string,
@@ -2334,8 +2335,8 @@ export const getCreateClusterWorkloadIdentityUrl = (clusterId: string) => {
 };
 
 /**
- * Authorizes a Kubernetes ServiceAccount (or namespace wildcard) in this cluster to exchange projected OIDC tokens for a Leaflow IAM ServiceAccount scoped token.
- * @summary Create a cluster OIDC workload identity binding (IRSA)
+ * Associates a Kubernetes ServiceAccount (or namespace wildcard `*`) in this cluster with a Leaflow IAM ServiceAccount in the same project (1:1 per Kubernetes ServiceAccount).
+ * @summary Create a cluster workload identity binding
  */
 export const createClusterWorkloadIdentity = async (
   clusterId: string,
@@ -2380,6 +2381,81 @@ export const createClusterWorkloadIdentity = async (
   } as createClusterWorkloadIdentityResponse;
 };
 
+export type updateClusterWorkloadIdentityResponse200 = {
+  data: WorkloadIdentityBindingResource;
+  status: 200;
+};
+
+export type updateClusterWorkloadIdentityResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateClusterWorkloadIdentityResponseSuccess =
+  updateClusterWorkloadIdentityResponse200 & {
+    headers: Headers;
+  };
+export type updateClusterWorkloadIdentityResponseError =
+  updateClusterWorkloadIdentityResponseDefault & {
+    headers: Headers;
+  };
+
+export type updateClusterWorkloadIdentityResponse =
+  | updateClusterWorkloadIdentityResponseSuccess
+  | updateClusterWorkloadIdentityResponseError;
+
+export const getUpdateClusterWorkloadIdentityUrl = (clusterId: string, bindingId: string) => {
+  return `https://grove.leaflow.cloud/api/v1/clusters/${encodeURIComponent(String(clusterId))}/workload-identities/${encodeURIComponent(String(bindingId))}`;
+};
+
+/**
+ * Rebinds the Kubernetes ServiceAccount to another IAM ServiceAccount in the same project or updates its description without restarting Pods.
+ * @summary Update a cluster workload identity binding
+ */
+export const updateClusterWorkloadIdentity = async (
+  clusterId: string,
+  bindingId: string,
+  updateWorkloadIdentityRequestBody: UpdateWorkloadIdentityRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateClusterWorkloadIdentityResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateClusterWorkloadIdentityUrl(clusterId, bindingId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateWorkloadIdentityRequestBody),
+  });
+  const data: updateClusterWorkloadIdentityResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateClusterWorkloadIdentityResponse["data"];
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as updateClusterWorkloadIdentityResponse;
+};
+
 export type deleteClusterWorkloadIdentityResponse204 = {
   data: void;
   status: 204;
@@ -2408,8 +2484,8 @@ export const getDeleteClusterWorkloadIdentityUrl = (clusterId: string, bindingId
 };
 
 /**
- * Revokes a Kubernetes ServiceAccount to Leaflow IAM ServiceAccount trust binding on this cluster's OIDC provider.
- * @summary Delete a cluster OIDC workload identity binding (IRSA)
+ * Revokes a Kubernetes ServiceAccount to Leaflow IAM ServiceAccount binding on this cluster immediately.
+ * @summary Delete a cluster workload identity binding
  */
 export const deleteClusterWorkloadIdentity = async (
   clusterId: string,

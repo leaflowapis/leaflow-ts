@@ -63,7 +63,7 @@ export const ExchangeServiceAccountTokenRequestBody = zod.strictObject({
     .min(1)
     .max(exchangeServiceAccountTokenRequestBodyGrantTypeMax)
     .describe(
-      "Either `urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523 key assertion) or `urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 OIDC workload identity).",
+      "Either `urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523 key assertion) or `urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 external OIDC federation).",
     ),
   assertion: zod
     .string()
@@ -79,7 +79,7 @@ export const ExchangeServiceAccountTokenRequestBody = zod.strictObject({
     .max(exchangeServiceAccountTokenRequestBodySubjectTokenMax)
     .optional()
     .describe(
-      "Compact OIDC JWT issued by a trusted Workload Identity Provider (required for `token-exchange`)",
+      "Compact OIDC JWT issued by a registered external OIDC provider (required for `token-exchange`)",
     ),
   subject_token_type: zod
     .string()
