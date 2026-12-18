@@ -685,17 +685,33 @@ export interface ScopedTokenResponseBody {
 
 export interface ExchangeServiceAccountTokenRequestBody {
   /**
-   * Must be `urn:ietf:params:oauth:grant-type:jwt-bearer`
+   * Either `urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523 key assertion) or `urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 OIDC workload identity).
    * @minLength 1
    * @maxLength 128
    */
   grant_type: string;
   /**
-   * Compact EdDSA JWS signed with an active key of the service account
+   * Compact EdDSA JWS signed with an active key of the service account (required for `jwt-bearer`)
    * @minLength 1
    * @maxLength 8192
    */
-  assertion: string;
+  assertion?: string;
+  /**
+   * Compact OIDC JWT issued by a trusted Workload Identity Provider (required for `token-exchange`)
+   * @minLength 1
+   * @maxLength 8192
+   */
+  subject_token?: string;
+  /**
+   * Must be `urn:ietf:params:oauth:token-type:jwt` (required for `token-exchange`)
+   * @minLength 1
+   * @maxLength 128
+   */
+  subject_token_type?: string;
+  /** Target Leaflow project UUID (required for `token-exchange`) */
+  project_id?: string;
+  /** Target IAM ServiceAccount UUID bound by a federated trust policy (required for `token-exchange`) */
+  service_account_id?: string;
 }
 
 export interface OAuthTokenResponseBody {

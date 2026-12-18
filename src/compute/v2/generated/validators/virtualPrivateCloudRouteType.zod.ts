@@ -23,9 +23,9 @@
 import * as zod from "zod";
 
 export const VirtualPrivateCloudRouteType = zod
-  .enum(["tenant", "peering"])
+  .enum(["tenant", "peering", "platform_lease"])
   .describe(
-    "Who put the route there. A `tenant` route is created and deleted by the project; a `peering` route is installed by an active peering and removed with it.",
+    "Who put the route there. A `tenant` route is created and deleted by the project; a `peering` route is installed by an active peering and removed with it; a `platform_lease` route is installed by a platform network interface prefix lease (such as a VPC-native Kubernetes Pod CIDR) and removed with it.",
   );
 
 export type VirtualPrivateCloudRouteType = zod.input<typeof VirtualPrivateCloudRouteType>;

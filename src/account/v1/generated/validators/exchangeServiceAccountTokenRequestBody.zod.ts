@@ -53,17 +53,50 @@ export const exchangeServiceAccountTokenRequestBodyGrantTypeMax = 128;
 
 export const exchangeServiceAccountTokenRequestBodyAssertionMax = 8192;
 
+export const exchangeServiceAccountTokenRequestBodySubjectTokenMax = 8192;
+
+export const exchangeServiceAccountTokenRequestBodySubjectTokenTypeMax = 128;
+
 export const ExchangeServiceAccountTokenRequestBody = zod.strictObject({
   grant_type: zod
     .string()
     .min(1)
     .max(exchangeServiceAccountTokenRequestBodyGrantTypeMax)
-    .describe("Must be `urn:ietf:params:oauth:grant-type:jwt-bearer`"),
+    .describe(
+      "Either `urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523 key assertion) or `urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 OIDC workload identity).",
+    ),
   assertion: zod
     .string()
     .min(1)
     .max(exchangeServiceAccountTokenRequestBodyAssertionMax)
-    .describe("Compact EdDSA JWS signed with an active key of the service account"),
+    .optional()
+    .describe(
+      "Compact EdDSA JWS signed with an active key of the service account (required for `jwt-bearer`)",
+    ),
+  subject_token: zod
+    .string()
+    .min(1)
+    .max(exchangeServiceAccountTokenRequestBodySubjectTokenMax)
+    .optional()
+    .describe(
+      "Compact OIDC JWT issued by a trusted Workload Identity Provider (required for `token-exchange`)",
+    ),
+  subject_token_type: zod
+    .string()
+    .min(1)
+    .max(exchangeServiceAccountTokenRequestBodySubjectTokenTypeMax)
+    .optional()
+    .describe("Must be `urn:ietf:params:oauth:token-type:jwt` (required for `token-exchange`)"),
+  project_id: zod
+    .uuid()
+    .optional()
+    .describe("Target Leaflow project UUID (required for `token-exchange`)"),
+  service_account_id: zod
+    .uuid()
+    .optional()
+    .describe(
+      "Target IAM ServiceAccount UUID bound by a federated trust policy (required for `token-exchange`)",
+    ),
 });
 
 export type ExchangeServiceAccountTokenRequestBody = zod.input<

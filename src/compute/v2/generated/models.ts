@@ -2773,7 +2773,7 @@ export interface CreateVirtualPrivateCloudPeeringRequestBody {
 }
 
 /**
- * Who put the route there. A `tenant` route is created and deleted by the project; a `peering` route is installed by an active peering and removed with it.
+ * Who put the route there. A `tenant` route is created and deleted by the project; a `peering` route is installed by an active peering and removed with it; a `platform_lease` route is installed by a platform network interface prefix lease (such as a VPC-native Kubernetes Pod CIDR) and removed with it.
  */
 export type VirtualPrivateCloudRouteType =
   (typeof VirtualPrivateCloudRouteType)[keyof typeof VirtualPrivateCloudRouteType];
@@ -2781,6 +2781,7 @@ export type VirtualPrivateCloudRouteType =
 export const VirtualPrivateCloudRouteType = {
   tenant: "tenant",
   peering: "peering",
+  platform_lease: "platform_lease",
 } as const;
 
 export interface VirtualPrivateCloudRouteResource {
