@@ -28,11 +28,22 @@ export const execSandboxRequestCommandMax = 8192;
 
 export const execSandboxRequestCwdMax = 512;
 
+export const execSandboxRequestUserMax = 32;
+
+export const execSandboxRequestUserRegExp = new RegExp("^[a-z_][a-z0-9_-]{0,31}$");
 export const execSandboxRequestTimeoutSecondsMax = 60;
 
 export const ExecSandboxRequest = zod.strictObject({
   command: zod.string().min(1).max(execSandboxRequestCommandMax),
   cwd: zod.string().max(execSandboxRequestCwdMax).optional(),
+  user: zod
+    .string()
+    .max(execSandboxRequestUserMax)
+    .regex(execSandboxRequestUserRegExp)
+    .optional()
+    .describe(
+      "Optional POSIX username to execute the command as (e.g., user or root). Defaults to user when omitted.",
+    ),
   timeout_seconds: zod.int().min(1).max(execSandboxRequestTimeoutSecondsMax).optional(),
 });
 

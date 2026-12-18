@@ -31,6 +31,8 @@ export const sandboxIdRegExp = new RegExp("^sbx-[0-9a-hjkmnp-tv-z]{26}$");
 
 export const sandboxMemoryMibMin = 128;
 
+export const sandboxExposedPortsItemMax = 65535;
+
 export const sandboxTimeoutSecondsMin = 10;
 
 export const sandboxIdleTimeoutSecondsMin = 60;
@@ -47,6 +49,12 @@ export const Sandbox = zod.strictObject({
   vcpu: zod.int().min(1),
   memory_mib: zod.int().min(sandboxMemoryMibMin),
   disk_gib: zod.int().min(1),
+  exposed_ports: zod
+    .array(zod.int().min(1).max(sandboxExposedPortsItemMax))
+    .optional()
+    .describe(
+      "TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<sandbox_domain>), snapshotted from the template at creation time.",
+    ),
   egress_policy: EgressPolicy,
   sandbox_domain: zod.string(),
   e2b_api_url: zod.url(),

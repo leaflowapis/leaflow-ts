@@ -179,6 +179,12 @@ export interface Sandbox {
   memory_mib: number;
   /** @minimum 1 */
   disk_gib: number;
+  /**
+   * TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<sandbox_domain>), snapshotted from the template at creation time.
+   * @items.minimum 1
+   * @items.maximum 65535
+   */
+  exposed_ports?: number[];
   egress_policy: EgressPolicy;
   sandbox_domain: string;
   e2b_api_url: string;
@@ -310,6 +316,12 @@ export interface ExecSandboxRequest {
   command: string;
   /** @maxLength 512 */
   cwd?: string;
+  /**
+   * Optional POSIX username to execute the command as (e.g., user or root). Defaults to user when omitted.
+   * @maxLength 32
+   * @pattern ^[a-z_][a-z0-9_-]{0,31}$
+   */
+  user?: string;
   /**
    * @minimum 1
    * @maximum 60
