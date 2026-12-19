@@ -27,10 +27,6 @@ export const networkInterfaceAddressLoadBalancerTargetInputNameMax = 128;
 
 export const networkInterfaceAddressLoadBalancerTargetInputProtocolPortMax = 65535;
 
-export const networkInterfaceAddressLoadBalancerTargetInputWeightDefault = 1;
-export const networkInterfaceAddressLoadBalancerTargetInputWeightMin = 0;
-export const networkInterfaceAddressLoadBalancerTargetInputWeightMax = 256;
-
 export const networkInterfaceAddressLoadBalancerTargetInputAdminStateUpDefault = true;
 
 export const NetworkInterfaceAddressLoadBalancerTargetInput = zod
@@ -41,11 +37,6 @@ export const NetworkInterfaceAddressLoadBalancerTargetInput = zod
       .int()
       .min(1)
       .max(networkInterfaceAddressLoadBalancerTargetInputProtocolPortMax),
-    weight: zod
-      .int()
-      .min(networkInterfaceAddressLoadBalancerTargetInputWeightMin)
-      .max(networkInterfaceAddressLoadBalancerTargetInputWeightMax)
-      .default(networkInterfaceAddressLoadBalancerTargetInputWeightDefault),
     admin_state_up: zod
       .boolean()
       .default(networkInterfaceAddressLoadBalancerTargetInputAdminStateUpDefault),

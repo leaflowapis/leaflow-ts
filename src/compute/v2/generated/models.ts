@@ -3856,7 +3856,7 @@ export interface DeleteNatGatewayResponseBody {
 }
 
 /**
- * Layer-4 network load balancer supporting TCP, UDP, and SCTP listeners.
+ * Layer-4 Network Load Balancer (NLB) supporting TCP, UDP, and SCTP listeners.
  */
 export type LoadBalancerType = (typeof LoadBalancerType)[keyof typeof LoadBalancerType];
 
@@ -3901,7 +3901,7 @@ export const LoadBalancerProtocol = {
 } as const;
 
 /**
- * Load distribution algorithm across healthy targets (`source_ip_port` uses 5-tuple hash affinity).
+ * Load distribution algorithm across healthy targets (`source_ip_port` uses equal-cost 5-tuple hash affinity).
  */
 export type LoadBalancerAlgorithm =
   (typeof LoadBalancerAlgorithm)[keyof typeof LoadBalancerAlgorithm];
@@ -3949,6 +3949,9 @@ export interface LoadBalancerHealthCheck {
   max_retries_down?: number;
 }
 
+/**
+ * Layer-4 Network Load Balancer (NLB) in a virtual private cloud subnet.
+ */
 export interface LoadBalancer {
   id: LoadBalancerId;
   region_id: RegionId;
@@ -4093,11 +4096,6 @@ export interface LoadBalancerTarget {
    * @maximum 65535
    */
   protocol_port: number;
-  /**
-   * @minimum 0
-   * @maximum 256
-   */
-  weight: number;
   admin_state_up: boolean;
   status: LoadBalancerStatus;
   operating_status: LoadBalancerOperatingStatus;
@@ -4122,11 +4120,6 @@ export interface NetworkInterfaceAddressLoadBalancerTargetInput {
    * @maximum 65535
    */
   protocol_port: number;
-  /**
-   * @minimum 0
-   * @maximum 256
-   */
-  weight?: number;
   admin_state_up?: boolean;
 }
 
@@ -4143,11 +4136,6 @@ export interface IpAddressLoadBalancerTargetInput {
    * @maximum 65535
    */
   protocol_port: number;
-  /**
-   * @minimum 0
-   * @maximum 256
-   */
-  weight?: number;
   admin_state_up?: boolean;
 }
 

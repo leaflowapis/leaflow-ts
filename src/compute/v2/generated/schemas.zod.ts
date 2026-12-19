@@ -1931,7 +1931,7 @@ export const DeleteLaunchTemplateVersionParams = zod.strictObject({
 });
 
 /**
- * Lists load balancers in this project.
+ * Lists Layer-4 Network Load Balancers (NLB) in this project.
  * @summary List load balancers
  */
 export const listLoadBalancersQueryRegionIdMin = 33;
@@ -1995,7 +1995,7 @@ export const ListLoadBalancersQueryParams = zod.strictObject({
 });
 
 /**
- * Creates a Layer-4 network load balancer in a virtual private cloud subnet. It receives a private IPv4 virtual IP (`vip_address`) inside `subnet_id`.
+ * Creates a Layer-4 Network Load Balancer (NLB) in a virtual private cloud subnet. It receives a private IPv4 virtual IP (`vip_address`) inside `subnet_id` and forwards TCP, UDP, and SCTP traffic across healthy backend targets.
  *
  * To expose the load balancer to the public internet, associate an elastic IP with it through `associate-elastic-ip`. Multiple listeners on different protocol/port combinations can forward traffic from a single public elastic IP to multiple private backend instances and ports.
  * @summary Create a load balancer

@@ -24,7 +24,7 @@ import * as zod from "zod";
 
 export const LoadBalancerType = zod
   .enum(["network"])
-  .describe("Layer-4 network load balancer supporting TCP, UDP, and SCTP listeners.");
+  .describe("Layer-4 Network Load Balancer (NLB) supporting TCP, UDP, and SCTP listeners.");
 
 export type LoadBalancerType = zod.input<typeof LoadBalancerType>;
 export type LoadBalancerTypeOutput = zod.output<typeof LoadBalancerType>;

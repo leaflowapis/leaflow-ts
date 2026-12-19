@@ -33,9 +33,6 @@ import { SubnetId } from "./subnetId.zod.js";
 
 export const loadBalancerTargetProtocolPortMax = 65535;
 
-export const loadBalancerTargetWeightMin = 0;
-export const loadBalancerTargetWeightMax = 256;
-
 export const LoadBalancerTarget = zod.strictObject({
   id: LoadBalancerTargetId,
   load_balancer_id: LoadBalancerId,
@@ -46,7 +43,6 @@ export const LoadBalancerTarget = zod.strictObject({
   subnet_id: SubnetId,
   address: Ipv4HostAddress,
   protocol_port: zod.int().min(1).max(loadBalancerTargetProtocolPortMax),
-  weight: zod.int().min(loadBalancerTargetWeightMin).max(loadBalancerTargetWeightMax),
   admin_state_up: zod.boolean(),
   status: LoadBalancerStatus,
   operating_status: LoadBalancerOperatingStatus,

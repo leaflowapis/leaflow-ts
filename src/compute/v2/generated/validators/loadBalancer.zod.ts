@@ -33,37 +33,39 @@ import { ResourceLease } from "./resourceLease.zod.js";
 import { SubnetId } from "./subnetId.zod.js";
 import { VirtualPrivateCloudId } from "./virtualPrivateCloudId.zod.js";
 
-export const LoadBalancer = zod.strictObject({
-  id: LoadBalancerId,
-  region_id: RegionId,
-  virtual_private_cloud_id: VirtualPrivateCloudId,
-  subnet_id: SubnetId,
-  name: zod.string(),
-  description: zod.string(),
-  type: LoadBalancerType,
-  vip_address: zod
-    .union([Ipv4HostAddress, zod.null()])
-    .describe("Private IPv4 virtual IP allocated in `subnet_id`; null until provisioned."),
-  elastic_ip_id: zod
-    .union([ElasticIpId, zod.null()])
-    .describe("Associated elastic IP providing public access; null when internal-only."),
-  public_address: zod
-    .union([Ipv4HostAddress, zod.null()])
-    .describe("Public IPv4 address of the associated elastic IP; null when internal-only."),
-  admin_state_up: zod.boolean(),
-  status: LoadBalancerStatus,
-  operating_status: LoadBalancerOperatingStatus,
-  lease: zod
-    .union([ResourceLease, zod.null()])
-    .describe("Platform service currently managing this load balancer; null when user-managed."),
-  latest_operation: zod
-    .union([LatestOperation, zod.null()])
-    .describe(
-      "Most recent operation started on this load balancer; null when none has been recorded.",
-    ),
-  created_at: zod.iso.datetime({ offset: true }),
-  updated_at: zod.iso.datetime({ offset: true }),
-});
+export const LoadBalancer = zod
+  .strictObject({
+    id: LoadBalancerId,
+    region_id: RegionId,
+    virtual_private_cloud_id: VirtualPrivateCloudId,
+    subnet_id: SubnetId,
+    name: zod.string(),
+    description: zod.string(),
+    type: LoadBalancerType,
+    vip_address: zod
+      .union([Ipv4HostAddress, zod.null()])
+      .describe("Private IPv4 virtual IP allocated in `subnet_id`; null until provisioned."),
+    elastic_ip_id: zod
+      .union([ElasticIpId, zod.null()])
+      .describe("Associated elastic IP providing public access; null when internal-only."),
+    public_address: zod
+      .union([Ipv4HostAddress, zod.null()])
+      .describe("Public IPv4 address of the associated elastic IP; null when internal-only."),
+    admin_state_up: zod.boolean(),
+    status: LoadBalancerStatus,
+    operating_status: LoadBalancerOperatingStatus,
+    lease: zod
+      .union([ResourceLease, zod.null()])
+      .describe("Platform service currently managing this load balancer; null when user-managed."),
+    latest_operation: zod
+      .union([LatestOperation, zod.null()])
+      .describe(
+        "Most recent operation started on this load balancer; null when none has been recorded.",
+      ),
+    created_at: zod.iso.datetime({ offset: true }),
+    updated_at: zod.iso.datetime({ offset: true }),
+  })
+  .describe("Layer-4 Network Load Balancer (NLB) in a virtual private cloud subnet.");
 
 export type LoadBalancer = zod.input<typeof LoadBalancer>;
 export type LoadBalancerOutput = zod.output<typeof LoadBalancer>;

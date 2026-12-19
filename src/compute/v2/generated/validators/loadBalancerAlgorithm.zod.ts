@@ -25,7 +25,7 @@ import * as zod from "zod";
 export const LoadBalancerAlgorithm = zod
   .enum(["source_ip_port"])
   .describe(
-    "Load distribution algorithm across healthy targets (`source_ip_port` uses 5-tuple hash affinity).",
+    "Load distribution algorithm across healthy targets (`source_ip_port` uses equal-cost 5-tuple hash affinity).",
   );
 
 export type LoadBalancerAlgorithm = zod.input<typeof LoadBalancerAlgorithm>;

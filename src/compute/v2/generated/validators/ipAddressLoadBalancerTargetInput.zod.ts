@@ -28,10 +28,6 @@ export const ipAddressLoadBalancerTargetInputNameMax = 128;
 
 export const ipAddressLoadBalancerTargetInputProtocolPortMax = 65535;
 
-export const ipAddressLoadBalancerTargetInputWeightDefault = 1;
-export const ipAddressLoadBalancerTargetInputWeightMin = 0;
-export const ipAddressLoadBalancerTargetInputWeightMax = 256;
-
 export const ipAddressLoadBalancerTargetInputAdminStateUpDefault = true;
 
 export const IpAddressLoadBalancerTargetInput = zod
@@ -40,11 +36,6 @@ export const IpAddressLoadBalancerTargetInput = zod
     subnet_id: SubnetId,
     address: Ipv4HostAddress,
     protocol_port: zod.int().min(1).max(ipAddressLoadBalancerTargetInputProtocolPortMax),
-    weight: zod
-      .int()
-      .min(ipAddressLoadBalancerTargetInputWeightMin)
-      .max(ipAddressLoadBalancerTargetInputWeightMax)
-      .default(ipAddressLoadBalancerTargetInputWeightDefault),
     admin_state_up: zod.boolean().default(ipAddressLoadBalancerTargetInputAdminStateUpDefault),
   })
   .describe(
