@@ -1574,6 +1574,7 @@ export interface CreditGrant {
   name: string;
   amount: Money;
   remaining_amount: Money;
+  estimated_reserved_amount?: Money;
   currency: string;
   /** What this credit may pay for. No restrictions means anything on the account. */
   applies_to: Applicability;

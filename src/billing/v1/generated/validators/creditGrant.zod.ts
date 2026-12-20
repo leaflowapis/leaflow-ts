@@ -17,6 +17,7 @@ export const CreditGrant = zod.strictObject({
   name: zod.string(),
   amount: Money,
   remaining_amount: Money,
+  estimated_reserved_amount: Money.optional(),
   currency: zod.string(),
   applies_to: Applicability.describe(
     "What this credit may pay for. No restrictions means anything on the account.",
