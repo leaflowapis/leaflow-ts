@@ -37,6 +37,9 @@ import * as zod from "zod";
 export const servingPolicyFreshEveryMin = 0;
 export const servingPolicyFreshEveryMax = 50;
 
+export const servingPolicyColdStartTargetReadersMin = 0;
+export const servingPolicyColdStartTargetReadersMax = 5000;
+
 export const ServingPolicy = zod.strictObject({
   fresh_every: zod
     .int()
@@ -50,6 +53,14 @@ export const ServingPolicy = zod.strictObject({
     .boolean()
     .optional()
     .describe("Dampen repeated items from the same author within a single page."),
+  cold_start_target_readers: zod
+    .int()
+    .min(servingPolicyColdStartTargetReadersMin)
+    .max(servingPolicyColdStartTargetReadersMax)
+    .optional()
+    .describe(
+      "Minimum 24-hour reader target for recently published items (<24h) to receive relevance-gated home exploration guarantee (0 disables cold-start guarantee; requires `fresh_every > 0`).",
+    ),
 });
 
 export type ServingPolicy = zod.input<typeof ServingPolicy>;

@@ -52,6 +52,8 @@ import { FollowingSet } from "./validators/followingSet.zod.js";
 
 import { ItemQuery } from "./validators/itemQuery.zod.js";
 
+import { MatchItemUsersRequest } from "./validators/matchItemUsersRequest.zod.js";
+
 import { MergeUsersRequest } from "./validators/mergeUsersRequest.zod.js";
 
 import { PatchUserFollowingRequest } from "./validators/patchUserFollowingRequest.zod.js";
@@ -399,6 +401,38 @@ export const ListSimilarItemsQueryParams = zod.strictObject({
       "When `true` and `languages` is provided, excludes items with undetermined or empty languages. Defaults to `false`.",
     ),
 });
+
+/**
+ * Returns a ranked list of users most likely to be interested in a specific item, combining
+ * content semantics, follower graphs, explicit topic/tag preferences, and collaborative signals
+ * without mutating session state or recording impressions. Pass `{}` to use defaults.
+ *
+ * Eligibility and fail-closed safety:
+ * - Returns `404 RECOMMENDATION_ITEM_NOT_FOUND` if the item does not exist, is `withdrawn`,
+ *   is expired, or is scheduled in the future (`published_at > now`).
+ * - For `unlisted` items, matching is strictly restricted to direct author followers
+ *   (`followed_author`); topic/tag followers, explicit preferences, and semantic discovery are
+ *   excluded.
+ * - If the response contains non-empty `restrictions` or `audiences`, callers MUST supply a
+ *   pre-authorized `candidate_user_ids` list or enforce entitlement checks on the returned
+ *   users before delivering notifications.
+ * - If semantic indexing for a newly published item has not completed yet, the call still
+ *   succeeds with social and preference matches and includes `"semantic_pending"` in
+ *   `degraded`.
+ * @summary Match candidate users for an item
+ */
+export const matchItemUsersPathItemIdMax = 200;
+
+export const MatchItemUsersParams = zod.strictObject({
+  datasetId: zod.uuid().describe("Dataset UUID."),
+  itemId: zod
+    .string()
+    .min(1)
+    .max(matchItemUsersPathItemIdMax)
+    .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
+});
+
+export const MatchItemUsersBody = MatchItemUsersRequest;
 
 /**
  * Returns engagement metrics for a single item over the requested window together with its

@@ -68,6 +68,8 @@ import type {
   ListSimilarUsersParams,
   ListUserInteractionsParams,
   ListUsersParams,
+  MatchItemUsersRequest,
+  MatchItemUsersResponse,
   MergeUsersRequest,
   MergeUsersResponse,
   PatchUserFollowingRequest,
@@ -1081,6 +1083,88 @@ export const listSimilarItems = async (
     {},
   )) as listSimilarItemsResponse["data"];
   return { data, status: res.status, headers: res.headers } as listSimilarItemsResponse;
+};
+
+export type matchItemUsersResponse200 = {
+  data: MatchItemUsersResponse;
+  status: 200;
+};
+
+export type matchItemUsersResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type matchItemUsersResponseSuccess = matchItemUsersResponse200 & {
+  headers: Headers;
+};
+export type matchItemUsersResponseError = matchItemUsersResponseDefault & {
+  headers: Headers;
+};
+
+export type matchItemUsersResponse = matchItemUsersResponseSuccess | matchItemUsersResponseError;
+
+export const getMatchItemUsersUrl = (datasetId: string, itemId: string) => {
+  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/items/${encodeURIComponent(String(itemId))}:matchUsers`;
+};
+
+/**
+ * Returns a ranked list of users most likely to be interested in a specific item, combining
+ * content semantics, follower graphs, explicit topic/tag preferences, and collaborative signals
+ * without mutating session state or recording impressions. Pass `{}` to use defaults.
+ *
+ * Eligibility and fail-closed safety:
+ * - Returns `404 RECOMMENDATION_ITEM_NOT_FOUND` if the item does not exist, is `withdrawn`,
+ *   is expired, or is scheduled in the future (`published_at > now`).
+ * - For `unlisted` items, matching is strictly restricted to direct author followers
+ *   (`followed_author`); topic/tag followers, explicit preferences, and semantic discovery are
+ *   excluded.
+ * - If the response contains non-empty `restrictions` or `audiences`, callers MUST supply a
+ *   pre-authorized `candidate_user_ids` list or enforce entitlement checks on the returned
+ *   users before delivering notifications.
+ * - If semantic indexing for a newly published item has not completed yet, the call still
+ *   succeeds with social and preference matches and includes `"semantic_pending"` in
+ *   `degraded`.
+ * @summary Match candidate users for an item
+ */
+export const matchItemUsers = async (
+  datasetId: string,
+  itemId: string,
+  matchItemUsersRequest: MatchItemUsersRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<matchItemUsersResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getMatchItemUsersUrl(datasetId, itemId), {
+    ...options,
+    method: "QUERY",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(matchItemUsersRequest),
+  });
+  const data: matchItemUsersResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as matchItemUsersResponse["data"];
+  return { data, status: res.status, headers: res.headers } as matchItemUsersResponse;
 };
 
 export type getItemStatsResponse200 = {

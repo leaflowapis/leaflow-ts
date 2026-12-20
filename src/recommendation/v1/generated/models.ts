@@ -136,6 +136,12 @@ export interface ServingPolicy {
   fresh_every?: number;
   /** Dampen repeated items from the same author within a single page. */
   author_diversity?: boolean;
+  /**
+   * Minimum 24-hour reader target for recently published items (<24h) to receive relevance-gated home exploration guarantee (0 disables cold-start guarantee; requires `fresh_every > 0`).
+   * @minimum 0
+   * @maximum 5000
+   */
+  cold_start_target_readers?: number;
 }
 
 /**
@@ -1606,6 +1612,144 @@ export interface UserInteractionList {
   window: ProfileWindow;
   items: UserInteraction[];
   pagination: CursorPagination;
+}
+
+/**
+ * Candidate retrieval source for item-to-user matching.
+ */
+export type MatchUserSource = (typeof MatchUserSource)[keyof typeof MatchUserSource];
+
+export const MatchUserSource = {
+  semantic: "semantic",
+  following: "following",
+  preferences: "preferences",
+} as const;
+
+/**
+ * Signal contributing to a user match.
+ */
+export type MatchUserReason = (typeof MatchUserReason)[keyof typeof MatchUserReason];
+
+export const MatchUserReason = {
+  followed_author: "followed_author",
+  followed_topic: "followed_topic",
+  followed_tag: "followed_tag",
+  semantic: "semantic",
+  preferred_topic: "preferred_topic",
+  preferred_tag: "preferred_tag",
+  collaborative: "collaborative",
+} as const;
+
+/**
+ * Partial degradation indicator explaining which retrieval source was pending or unavailable.
+ */
+export type MatchDegradedReason = (typeof MatchDegradedReason)[keyof typeof MatchDegradedReason];
+
+export const MatchDegradedReason = {
+  semantic_pending: "semantic_pending",
+  semantic_unavailable: "semantic_unavailable",
+  following_unavailable: "following_unavailable",
+  preferences_unavailable: "preferences_unavailable",
+} as const;
+
+export interface MatchItemUsersRequest {
+  /**
+   * Maximum number of matched users to return (1-500). Defaults to 50.
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
+  /**
+   * Only include users active within the last N days (1-90). Defaults to 30.
+   * @minimum 1
+   * @maximum 90
+   */
+  active_within_days?: number;
+  /**
+   * Minimum calibrated relevance score in `[0, 1]`. Defaults to 0.
+   * @minimum 0
+   * @maximum 1
+   */
+  min_score?: number;
+  /**
+   * Optional subset of retrieval sources to query. Omitting enables all eligible sources.
+   * @minItems 1
+   * @maxItems 3
+   */
+  sources?: MatchUserSource[];
+  /**
+   * Optional caller-supplied pool of up to 500 unique user identifiers to score and filter instead of dataset-wide retrieval.
+   * @minItems 1
+   * @maxItems 500
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  candidate_user_ids?: string[];
+  /**
+   * Optional list of up to 1000 unique user identifiers to exclude from results.
+   * @minItems 1
+   * @maxItems 1000
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  exclude_user_ids?: string[];
+  /** When `true` (default), excludes users who have already viewed or interacted with the item. */
+  exclude_interacted?: boolean;
+}
+
+export interface MatchedUser {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  user_id: string;
+  /**
+   * 1-based rank position in the returned list.
+   * @minimum 1
+   */
+  rank: number;
+  /**
+   * Calibrated relevance score in `[0, 1]`.
+   * @minimum 0
+   * @maximum 1
+   */
+  score: number;
+  /** Match signals that qualified and boosted this user. */
+  reasons: MatchUserReason[];
+  /**
+   * Timestamp of the user's most recent recorded activity, or null if only explicit follows/preferences exist.
+   * @nullable
+   */
+  last_active_at: string | null;
+}
+
+export interface MatchItemUsersResponse {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  item_id: string;
+  status: ItemStatus;
+  /**
+   * Restriction labels on the item; when non-empty, callers must enforce user entitlements before delivery.
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  restrictions: string[];
+  /**
+   * Audience scopes on the item; when non-empty, callers must enforce audience membership before delivery.
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  audiences: string[];
+  /**
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages: string[];
+  generated_at: string;
+  degraded: MatchDegradedReason[];
+  users: MatchedUser[];
 }
 
 export interface FieldViolation {

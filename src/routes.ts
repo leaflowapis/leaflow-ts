@@ -15536,6 +15536,15 @@ export const routes = [
   {
     service: "recommendation",
     contract: "recommendation",
+    method: "QUERY",
+    path: "/api/v1/datasets/{datasetId}/items/{itemId}:matchUsers",
+    operationId: "match-item-users",
+    securityScheme: "ScopedToken",
+    upstreamUrl: "https://recommendation.leaflow.cloud",
+  },
+  {
+    service: "recommendation",
+    contract: "recommendation",
     method: "GET",
     path: "/api/v1/datasets/{datasetId}/items/{itemId}/stats",
     operationId: "get-item-stats",
