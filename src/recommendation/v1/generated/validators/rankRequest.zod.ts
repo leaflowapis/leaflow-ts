@@ -55,6 +55,21 @@ export const rankRequestBlockedAuthorIdsItemMax = 200;
 
 export const rankRequestBlockedAuthorIdsMax = 5000;
 
+export const rankRequestAllowedRestrictionsItemMax = 64;
+
+export const rankRequestAllowedRestrictionsMax = 16;
+
+export const rankRequestAllowedAudiencesItemMax = 64;
+
+export const rankRequestAllowedAudiencesMax = 64;
+
+export const rankRequestLanguagesItemMin = 2;
+export const rankRequestLanguagesItemMax = 32;
+
+export const rankRequestLanguagesMax = 16;
+
+export const rankRequestExcludeUndeterminedLanguageDefault = false;
+
 export const RankRequest = zod.strictObject({
   user_id: zod
     .string()
@@ -97,6 +112,33 @@ export const RankRequest = zod.strictObject({
     .array(zod.string().min(1).max(rankRequestBlockedAuthorIdsItemMax))
     .max(rankRequestBlockedAuthorIdsMax)
     .optional(),
+  allowed_restrictions: zod
+    .array(zod.string().min(1).max(rankRequestAllowedRestrictionsItemMax))
+    .max(rankRequestAllowedRestrictionsMax)
+    .optional()
+    .describe(
+      "Optional fail-closed restriction labels explicitly permitted for this request (omitted or empty omits all restricted items).",
+    ),
+  allowed_audiences: zod
+    .array(zod.string().min(1).max(rankRequestAllowedAudiencesItemMax))
+    .max(rankRequestAllowedAudiencesMax)
+    .optional()
+    .describe(
+      "Optional fail-closed audience scopes permitted for this request (omitted or empty omits all audience-scoped items).",
+    ),
+  languages: zod
+    .array(zod.string().min(rankRequestLanguagesItemMin).max(rankRequestLanguagesItemMax))
+    .max(rankRequestLanguagesMax)
+    .optional()
+    .describe(
+      "Optional explicit BCP-47 language filter for `rank-items` (omitted does not filter by language).",
+    ),
+  exclude_undetermined_language: zod
+    .boolean()
+    .default(rankRequestExcludeUndeterminedLanguageDefault)
+    .describe(
+      "When `true` and `languages` is non-empty, omits items with empty or undetermined (`und`) language codes. Defaults to `false`.",
+    ),
 });
 
 export type RankRequest = zod.input<typeof RankRequest>;

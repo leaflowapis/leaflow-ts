@@ -168,7 +168,7 @@ export const DeleteDatasetQueryParams = zod.strictObject({
 });
 
 /**
- * Lists items in the dataset, ordered by `published_at` descending then `item_id` descending, including non-public items.
+ * Lists items in the dataset, ordered by `published_at` descending then `item_id` descending, including unlisted and withdrawn items.
  * @summary List items
  */
 export const ListItemsParams = zod.strictObject({
@@ -229,7 +229,7 @@ export const QueryItemsQueryParams = zod.strictObject({
 export const QueryItemsBody = ItemQuery;
 
 /**
- * Returns the current state for a single item, including non-public items.
+ * Returns the current state for a single item, including unlisted and withdrawn items.
  * @summary Get an item
  */
 export const getItemPathItemIdMax = 200;
@@ -244,9 +244,11 @@ export const GetItemParams = zod.strictObject({
 });
 
 /**
- * Upserts an item. Replaying the same revision with identical fields is idempotent.
+ * Upserts an item projection. Replaying the same revision with identical fields is idempotent.
  * Sending a stale revision or differing content for the same revision fails with
- * `RECOMMENDATION_REVISION_CONFLICT`. Set `public` to `false` with a higher revision to withdraw.
+ * `RECOMMENDATION_REVISION_CONFLICT`. Use `status` (`listed`, `unlisted`, or `withdrawn`; defaults
+ * to `listed`) to control catalog distribution. Set `status: "withdrawn"` with a higher revision to
+ * withdraw while preserving revision history (omitting `published_at` is allowed when withdrawing).
  * @summary Synchronize an item
  */
 export const syncItemPathItemIdMax = 200;
@@ -263,9 +265,12 @@ export const SyncItemParams = zod.strictObject({
 export const SyncItemBody = SyncItemRequest;
 
 /**
- * Permanently deletes an item from the dataset catalog, similarity index, and serving pool.
- * Idempotent: deleting an absent item succeeds with `204 No Content`. Use `sync-item` with
- * `public: false` instead when you want to keep draft or withdrawn revision history.
+ * Permanently deletes an item from the dataset catalog, similarity index, and serving pool while
+ * retaining a monotonic revision tombstone to block stale out-of-order replays.
+ * Idempotent: deleting an absent item succeeds with `204 No Content`. Optional `revision` enforces
+ * a monotonic source high-watermark (`revision >= current_revision`, failing with `409
+ * RECOMMENDATION_REVISION_CONFLICT` if a higher revision already exists). Use `sync-item` with
+ * `status: "withdrawn"` instead when you want to keep item records or analytics queryable.
  * @summary Delete an item
  */
 export const deleteItemPathItemIdMax = 200;
@@ -279,11 +284,23 @@ export const DeleteItemParams = zod.strictObject({
     .describe("Application-scoped item identifier (URL-encoded; must not contain raw `/`)."),
 });
 
+export const DeleteItemQueryParams = zod.strictObject({
+  revision: zod
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      "Optional monotonic source revision high-watermark (`>=` current item revision). Rejects stale deletes with `409 RECOMMENDATION_REVISION_CONFLICT` and blocks older replays.",
+    ),
+});
+
 /**
- * Returns stateless, cacheable similar public items for a seed item without requiring a user
- * or session. Strictly excludes non-public and future-dated items. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND`
- * if the seed item does not exist or is not public. For user-personalized, session-deduplicated
- * next-item feeds, use `recommend` with `scene: "next"`.
+ * Returns stateless, cacheable similar listed items for a seed item without requiring a user
+ * or session. Excludes unlisted, withdrawn, future-dated, expired, and unauthorized restricted or
+ * audience-scoped candidates. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND` if the seed item does not
+ * exist, is withdrawn, is expired, or fails `allowed_restrictions`/`allowed_audiences` checks.
+ * Note: query parameters on GET requests may appear in HTTP access logs. For user-personalized,
+ * session-deduplicated next-item feeds, use `recommend` with `scene: "next"`.
  * @summary List similar items
  */
 export const listSimilarItemsPathItemIdMax = 200;
@@ -305,6 +322,21 @@ export const listSimilarItemsQueryTagMax = 64;
 
 export const listSimilarItemsQueryMinScoreMin = 0;
 export const listSimilarItemsQueryMinScoreMax = 1;
+
+export const listSimilarItemsQueryAllowedRestrictionsItemMax = 64;
+
+export const listSimilarItemsQueryAllowedRestrictionsMax = 16;
+
+export const listSimilarItemsQueryAllowedAudiencesItemMax = 64;
+
+export const listSimilarItemsQueryAllowedAudiencesMax = 16;
+
+export const listSimilarItemsQueryLanguagesItemMin = 2;
+export const listSimilarItemsQueryLanguagesItemMax = 32;
+
+export const listSimilarItemsQueryLanguagesMax = 16;
+
+export const listSimilarItemsQueryExcludeUndeterminedLanguageDefault = false;
 
 export const ListSimilarItemsQueryParams = zod.strictObject({
   limit: zod
@@ -331,11 +363,46 @@ export const ListSimilarItemsQueryParams = zod.strictObject({
     .max(listSimilarItemsQueryMinScoreMax)
     .optional()
     .describe("Optional minimum normalized similarity score in `[0, 1]`. Defaults to 0."),
+  allowed_restrictions: zod
+    .array(zod.string().min(1).max(listSimilarItemsQueryAllowedRestrictionsItemMax))
+    .min(1)
+    .max(listSimilarItemsQueryAllowedRestrictionsMax)
+    .optional()
+    .describe(
+      "Optional comma-separated restriction labels explicitly permitted for this request (fail-closed subset match; omitted allows only unrestricted items).",
+    ),
+  allowed_audiences: zod
+    .array(zod.string().min(1).max(listSimilarItemsQueryAllowedAudiencesItemMax))
+    .min(1)
+    .max(listSimilarItemsQueryAllowedAudiencesMax)
+    .optional()
+    .describe(
+      "Optional comma-separated audience scopes permitted for this request (fail-closed intersection match; omitted allows only global items without audience scopes).",
+    ),
+  languages: zod
+    .array(
+      zod
+        .string()
+        .min(listSimilarItemsQueryLanguagesItemMin)
+        .max(listSimilarItemsQueryLanguagesItemMax),
+    )
+    .min(1)
+    .max(listSimilarItemsQueryLanguagesMax)
+    .optional()
+    .describe(
+      "Optional comma-separated BCP-47 language codes to filter candidate items (omitted matches all languages).",
+    ),
+  exclude_undetermined_language: zod
+    .boolean()
+    .default(listSimilarItemsQueryExcludeUndeterminedLanguageDefault)
+    .describe(
+      "When `true` and `languages` is provided, excludes items with undetermined or empty languages. Defaults to `false`.",
+    ),
 });
 
 /**
  * Returns engagement metrics for a single item over the requested window together with its
- * rolling 24-hour reader counts and growth velocity. Succeeds for withdrawn (`public: false`) items
+ * rolling 24-hour reader counts and growth velocity. Succeeds for unlisted and withdrawn items
  * and returns `404 RECOMMENDATION_ITEM_NOT_FOUND` only when the item does not exist.
  * @summary Get item performance metrics
  */
@@ -369,10 +436,13 @@ export const BatchSyncItemsParams = zod.strictObject({
 export const BatchSyncItemsBody = BatchSyncItemsRequest;
 
 /**
- * Returns the public site-wide (or topic/tag-scoped) leaderboard for the dataset without requiring a
- * user session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
- * relative to the prior 24-hour window). Non-public and future-dated items are strictly excluded.
- * When `topic` or `tag` is supplied, results are filtered from the dataset's top 500 trending pool.
+ * Returns the listed site-wide (or topic/tag/language-scoped) leaderboard for the dataset without
+ * requiring a user session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth
+ * velocity relative to the prior 24-hour window). Unlisted, withdrawn, future-dated, expired, and
+ * unauthorized restricted or audience-scoped items are strictly excluded. Items with
+ * `ranking_weight < 1.0` are proportionally demoted in ordering while displaying true reader counts;
+ * weights above `1.0` are capped at `1.0` on trending leaderboards. Note: query parameters on GET
+ * requests may appear in HTTP access logs.
  * @summary Get site-wide trending items
  */
 export const GetTrendingParams = zod.strictObject({
@@ -384,6 +454,21 @@ export const getTrendingQueryTopicMax = 128;
 export const getTrendingQueryTagMax = 64;
 
 export const getTrendingQueryLimitMax = 50;
+
+export const getTrendingQueryAllowedRestrictionsItemMax = 64;
+
+export const getTrendingQueryAllowedRestrictionsMax = 16;
+
+export const getTrendingQueryAllowedAudiencesItemMax = 64;
+
+export const getTrendingQueryAllowedAudiencesMax = 16;
+
+export const getTrendingQueryLanguagesItemMin = 2;
+export const getTrendingQueryLanguagesItemMax = 32;
+
+export const getTrendingQueryLanguagesMax = 16;
+
+export const getTrendingQueryExcludeUndeterminedLanguageDefault = false;
 
 export const GetTrendingQueryParams = zod.strictObject({
   type: zod
@@ -408,6 +493,36 @@ export const GetTrendingQueryParams = zod.strictObject({
     .max(getTrendingQueryLimitMax)
     .optional()
     .describe("Maximum number of items to return (1-50). Defaults to 20."),
+  allowed_restrictions: zod
+    .array(zod.string().min(1).max(getTrendingQueryAllowedRestrictionsItemMax))
+    .min(1)
+    .max(getTrendingQueryAllowedRestrictionsMax)
+    .optional()
+    .describe(
+      "Optional comma-separated restriction labels explicitly permitted for this leaderboard (fail-closed subset match; omitted returns only unrestricted items).",
+    ),
+  allowed_audiences: zod
+    .array(zod.string().min(1).max(getTrendingQueryAllowedAudiencesItemMax))
+    .min(1)
+    .max(getTrendingQueryAllowedAudiencesMax)
+    .optional()
+    .describe(
+      "Optional comma-separated audience scopes permitted for this leaderboard (fail-closed intersection match; omitted returns only global items without audience scopes).",
+    ),
+  languages: zod
+    .array(zod.string().min(getTrendingQueryLanguagesItemMin).max(getTrendingQueryLanguagesItemMax))
+    .min(1)
+    .max(getTrendingQueryLanguagesMax)
+    .optional()
+    .describe(
+      "Optional comma-separated BCP-47 language codes to filter the leaderboard (omitted returns all languages).",
+    ),
+  exclude_undetermined_language: zod
+    .boolean()
+    .default(getTrendingQueryExcludeUndeterminedLanguageDefault)
+    .describe(
+      "When `true` and `languages` is provided, excludes items with undetermined or empty languages. Defaults to `false`.",
+    ),
 });
 
 /**
@@ -428,9 +543,10 @@ export const RecommendBody = FeedRequest;
 /**
  * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a user (for example,
  * personalizing search results, following timelines, or curated collections). Does not require a
- * session and does not mutate main-feed pagination deduplication. Non-public, future-dated, or
- * blocked-author items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the bottom
- * with `score: 0` and `revision: 0` rather than failing the request.
+ * session and does not mutate main-feed pagination deduplication. Both `listed` and `unlisted` items
+ * are eligible. Withdrawn, future-dated, expired, blocked-author, or unauthorized restricted /
+ * audience-scoped items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the
+ * bottom with `score: 0` and `revision: 0` rather than failing the request.
  * @summary Rerank candidate items for a user
  */
 export const RankItemsParams = zod.strictObject({

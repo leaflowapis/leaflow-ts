@@ -34,6 +34,7 @@
  */
 import * as zod from "zod";
 import { ItemSort } from "./itemSort.zod.js";
+import { ItemStatus } from "./itemStatus.zod.js";
 import { TimestampRange } from "./timestampRange.zod.js";
 
 export const itemQueryItemIdsItemMax = 200;
@@ -51,6 +52,21 @@ export const itemQueryTopicsMax = 100;
 export const itemQueryTagsItemMax = 64;
 
 export const itemQueryTagsMax = 32;
+
+export const itemQueryStatusesMax = 3;
+
+export const itemQueryRestrictionsItemMax = 64;
+
+export const itemQueryRestrictionsMax = 16;
+
+export const itemQueryAudiencesItemMax = 64;
+
+export const itemQueryAudiencesMax = 16;
+
+export const itemQueryLanguagesItemMin = 2;
+export const itemQueryLanguagesItemMax = 32;
+
+export const itemQueryLanguagesMax = 16;
 
 export const itemQueryTitleContainsMax = 200;
 
@@ -78,7 +94,30 @@ export const ItemQuery = zod.strictObject({
     .max(itemQueryTagsMax)
     .optional()
     .describe("Matches items carrying any of the listed tags."),
-  public: zod.boolean().optional(),
+  statuses: zod
+    .array(ItemStatus)
+    .min(1)
+    .max(itemQueryStatusesMax)
+    .optional()
+    .describe("Matches items in any of the specified distribution statuses."),
+  restrictions: zod
+    .array(zod.string().min(1).max(itemQueryRestrictionsItemMax))
+    .min(1)
+    .max(itemQueryRestrictionsMax)
+    .optional()
+    .describe("Matches items carrying any of the listed restriction labels."),
+  audiences: zod
+    .array(zod.string().min(1).max(itemQueryAudiencesItemMax))
+    .min(1)
+    .max(itemQueryAudiencesMax)
+    .optional()
+    .describe("Matches items carrying any of the listed audience scopes."),
+  languages: zod
+    .array(zod.string().min(itemQueryLanguagesItemMin).max(itemQueryLanguagesItemMax))
+    .min(1)
+    .max(itemQueryLanguagesMax)
+    .optional()
+    .describe("Matches items tagged with any of the listed BCP-47 language codes."),
   title_contains: zod
     .string()
     .min(1)
@@ -86,6 +125,7 @@ export const ItemQuery = zod.strictObject({
     .optional()
     .describe("Case-insensitive literal substring."),
   published_at: TimestampRange.optional(),
+  expires_at: TimestampRange.optional(),
   created_at: TimestampRange.optional(),
   updated_at: TimestampRange.optional(),
   order_by: zod.array(ItemSort).min(1).max(itemQueryOrderByMax).optional(),

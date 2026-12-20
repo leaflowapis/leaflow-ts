@@ -46,6 +46,7 @@ import type {
   DatasetQuery,
   DeleteDatasetParams,
   DeleteEnablementResponse,
+  DeleteItemParams,
   Enablement,
   Error,
   FeedPage,
@@ -733,7 +734,7 @@ export const getListItemsUrl = (datasetId: string, params?: ListItemsParams) => 
 };
 
 /**
- * Lists items in the dataset, ordered by `published_at` descending then `item_id` descending, including non-public items.
+ * Lists items in the dataset, ordered by `published_at` descending then `item_id` descending, including unlisted and withdrawn items.
  * @summary List items
  */
 export const listItems = async (
@@ -858,7 +859,7 @@ export const getGetItemUrl = (datasetId: string, itemId: string) => {
 };
 
 /**
- * Returns the current state for a single item, including non-public items.
+ * Returns the current state for a single item, including unlisted and withdrawn items.
  * @summary Get an item
  */
 export const getItem = async (
@@ -903,9 +904,11 @@ export const getSyncItemUrl = (datasetId: string, itemId: string) => {
 };
 
 /**
- * Upserts an item. Replaying the same revision with identical fields is idempotent.
+ * Upserts an item projection. Replaying the same revision with identical fields is idempotent.
  * Sending a stale revision or differing content for the same revision fails with
- * `RECOMMENDATION_REVISION_CONFLICT`. Set `public` to `false` with a higher revision to withdraw.
+ * `RECOMMENDATION_REVISION_CONFLICT`. Use `status` (`listed`, `unlisted`, or `withdrawn`; defaults
+ * to `listed`) to control catalog distribution. Set `status: "withdrawn"` with a higher revision to
+ * withdraw while preserving revision history (omitting `published_at` is allowed when withdrawing).
  * @summary Synchronize an item
  */
 export const syncItem = async (
@@ -967,23 +970,39 @@ export type deleteItemResponseError = deleteItemResponseDefault & {
 
 export type deleteItemResponse = deleteItemResponseSuccess | deleteItemResponseError;
 
-export const getDeleteItemUrl = (datasetId: string, itemId: string) => {
-  return `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/items/${encodeURIComponent(String(itemId))}`;
+export const getDeleteItemUrl = (datasetId: string, itemId: string, params?: DeleteItemParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/items/${encodeURIComponent(String(itemId))}?${stringifiedParams}`
+    : `https://recommendation.leaflow.cloud/api/v1/datasets/${encodeURIComponent(String(datasetId))}/items/${encodeURIComponent(String(itemId))}`;
 };
 
 /**
- * Permanently deletes an item from the dataset catalog, similarity index, and serving pool.
- * Idempotent: deleting an absent item succeeds with `204 No Content`. Use `sync-item` with
- * `public: false` instead when you want to keep draft or withdrawn revision history.
+ * Permanently deletes an item from the dataset catalog, similarity index, and serving pool while
+ * retaining a monotonic revision tombstone to block stale out-of-order replays.
+ * Idempotent: deleting an absent item succeeds with `204 No Content`. Optional `revision` enforces
+ * a monotonic source high-watermark (`revision >= current_revision`, failing with `409
+ * RECOMMENDATION_REVISION_CONFLICT` if a higher revision already exists). Use `sync-item` with
+ * `status: "withdrawn"` instead when you want to keep item records or analytics queryable.
  * @summary Delete an item
  */
 export const deleteItem = async (
   datasetId: string,
   itemId: string,
+  params?: DeleteItemParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<deleteItemResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteItemUrl(datasetId, itemId), {
+  const res = await (fetchFn ?? fetch)(getDeleteItemUrl(datasetId, itemId, params), {
     ...options,
     method: "DELETE",
   });
@@ -1037,10 +1056,12 @@ export const getListSimilarItemsUrl = (
 };
 
 /**
- * Returns stateless, cacheable similar public items for a seed item without requiring a user
- * or session. Strictly excludes non-public and future-dated items. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND`
- * if the seed item does not exist or is not public. For user-personalized, session-deduplicated
- * next-item feeds, use `recommend` with `scene: "next"`.
+ * Returns stateless, cacheable similar listed items for a seed item without requiring a user
+ * or session. Excludes unlisted, withdrawn, future-dated, expired, and unauthorized restricted or
+ * audience-scoped candidates. Returns `404 RECOMMENDATION_ITEM_NOT_FOUND` if the seed item does not
+ * exist, is withdrawn, is expired, or fails `allowed_restrictions`/`allowed_audiences` checks.
+ * Note: query parameters on GET requests may appear in HTTP access logs. For user-personalized,
+ * session-deduplicated next-item feeds, use `recommend` with `scene: "next"`.
  * @summary List similar items
  */
 export const listSimilarItems = async (
@@ -1103,7 +1124,7 @@ export const getGetItemStatsUrl = (
 
 /**
  * Returns engagement metrics for a single item over the requested window together with its
- * rolling 24-hour reader counts and growth velocity. Succeeds for withdrawn (`public: false`) items
+ * rolling 24-hour reader counts and growth velocity. Succeeds for unlisted and withdrawn items
  * and returns `404 RECOMMENDATION_ITEM_NOT_FOUND` only when the item does not exist.
  * @summary Get item performance metrics
  */
@@ -1229,10 +1250,13 @@ export const getGetTrendingUrl = (datasetId: string, params?: GetTrendingParams)
 };
 
 /**
- * Returns the public site-wide (or topic/tag-scoped) leaderboard for the dataset without requiring a
- * user session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth velocity
- * relative to the prior 24-hour window). Non-public and future-dated items are strictly excluded.
- * When `topic` or `tag` is supplied, results are filtered from the dataset's top 500 trending pool.
+ * Returns the listed site-wide (or topic/tag/language-scoped) leaderboard for the dataset without
+ * requiring a user session. Supports `hot` (rolling 24-hour unique readers) and `rising` (growth
+ * velocity relative to the prior 24-hour window). Unlisted, withdrawn, future-dated, expired, and
+ * unauthorized restricted or audience-scoped items are strictly excluded. Items with
+ * `ranking_weight < 1.0` are proportionally demoted in ordering while displaying true reader counts;
+ * weights above `1.0` are capped at `1.0` on trending leaderboards. Note: query parameters on GET
+ * requests may appear in HTTP access logs.
  * @summary Get site-wide trending items
  */
 export const getTrending = async (
@@ -1350,9 +1374,10 @@ export const getRankItemsUrl = (datasetId: string) => {
 /**
  * Scores and orders a caller-supplied list of up to 200 unique `item_ids` for a user (for example,
  * personalizing search results, following timelines, or curated collections). Does not require a
- * session and does not mutate main-feed pagination deduplication. Non-public, future-dated, or
- * blocked-author items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the bottom
- * with `score: 0` and `revision: 0` rather than failing the request.
+ * session and does not mutate main-feed pagination deduplication. Both `listed` and `unlisted` items
+ * are eligible. Withdrawn, future-dated, expired, blocked-author, or unauthorized restricted /
+ * audience-scoped items are omitted; unknown or not-yet-indexed `item_ids` are preserved at the
+ * bottom with `score: 0` and `revision: 0` rather than failing the request.
  * @summary Rerank candidate items for a user
  */
 export const rankItems = async (

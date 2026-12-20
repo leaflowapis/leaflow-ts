@@ -44,6 +44,9 @@ export const userPreferencesBlockedTagsItemMax = 64;
 
 export const userPreferencesBlockedAuthorsItemMax = 200;
 
+export const userPreferencesPreferredLanguagesItemMin = 2;
+export const userPreferencesPreferredLanguagesItemMax = 32;
+
 export const UserPreferences = zod.strictObject({
   preferred_topics: zod.array(zod.string().min(1).max(userPreferencesPreferredTopicsItemMax)),
   preferred_tags: zod.array(zod.string().min(1).max(userPreferencesPreferredTagsItemMax)),
@@ -51,6 +54,14 @@ export const UserPreferences = zod.strictObject({
   blocked_tags: zod.array(zod.string().min(1).max(userPreferencesBlockedTagsItemMax)),
   blocked_authors: zod
     .array(zod.string().min(1).max(userPreferencesBlockedAuthorsItemMax))
+    .optional(),
+  preferred_languages: zod
+    .array(
+      zod
+        .string()
+        .min(userPreferencesPreferredLanguagesItemMin)
+        .max(userPreferencesPreferredLanguagesItemMax),
+    )
     .optional(),
   updated_at: zod.iso.datetime({ offset: true }).nullable(),
 });

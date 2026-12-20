@@ -39,12 +39,18 @@ export const dashboardSummaryDatasetsMin = 0;
 
 export const dashboardSummaryItemsMin = 0;
 
-export const dashboardSummaryPublicItemsMin = 0;
+export const dashboardSummaryListedItemsMin = 0;
+
+export const dashboardSummaryUnlistedItemsMin = 0;
+
+export const dashboardSummaryWithdrawnItemsMin = 0;
 
 export const DashboardSummary = zod.strictObject({
   datasets: zod.int().min(dashboardSummaryDatasetsMin),
   items: zod.int().min(dashboardSummaryItemsMin),
-  public_items: zod.int().min(dashboardSummaryPublicItemsMin),
+  listed_items: zod.int().min(dashboardSummaryListedItemsMin),
+  unlisted_items: zod.int().min(dashboardSummaryUnlistedItemsMin),
+  withdrawn_items: zod.int().min(dashboardSummaryWithdrawnItemsMin),
   metrics: DashboardMetrics,
 });
 

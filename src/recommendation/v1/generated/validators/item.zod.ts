@@ -33,6 +33,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { ItemStatus } from "./itemStatus.zod.js";
 
 export const itemItemIdMax = 200;
 
@@ -48,6 +49,22 @@ export const itemTagsItemMax = 64;
 
 export const itemTagsMax = 32;
 
+export const itemRestrictionsItemMax = 64;
+
+export const itemRestrictionsMax = 16;
+
+export const itemAudiencesItemMax = 64;
+
+export const itemAudiencesMax = 16;
+
+export const itemLanguagesItemMin = 2;
+export const itemLanguagesItemMax = 32;
+
+export const itemLanguagesMax = 4;
+
+export const itemRankingWeightMin = 0.1;
+export const itemRankingWeightMax = 3;
+
 export const Item = zod.strictObject({
   item_id: zod.string().min(1).max(itemItemIdMax),
   author_id: zod
@@ -61,7 +78,38 @@ export const Item = zod.strictObject({
   topic: zod.string().max(itemTopicMax),
   tags: zod.array(zod.string().min(1).max(itemTagsItemMax)).max(itemTagsMax),
   published_at: zod.iso.datetime({ offset: true }),
-  public: zod.boolean(),
+  expires_at: zod.iso
+    .datetime({ offset: true })
+    .nullish()
+    .describe(
+      "Optional UTC expiration timestamp after which the item stops serving automatically.",
+    ),
+  status: ItemStatus,
+  restrictions: zod
+    .array(zod.string().min(1).max(itemRestrictionsItemMax))
+    .max(itemRestrictionsMax)
+    .describe(
+      "Fail-closed AND gate labels (all listed labels must be explicitly allowed by the caller to serve this item). Isolated from personalization interest profiles.",
+    ),
+  audiences: zod
+    .array(zod.string().min(1).max(itemAudiencesItemMax))
+    .max(itemAudiencesMax)
+    .describe(
+      "Fail-closed OR audience scopes (empty means globally visible; non-empty requires at least one matching scope in the request). Isolated from personalization interest profiles.",
+    ),
+  languages: zod
+    .array(zod.string().min(itemLanguagesItemMin).max(itemLanguagesItemMax))
+    .max(itemLanguagesMax)
+    .describe(
+      "Normalized lowercase BCP-47 language codes for this item (empty means language-agnostic). Supports multi-language items.",
+    ),
+  ranking_weight: zod
+    .number()
+    .min(itemRankingWeightMin)
+    .max(itemRankingWeightMax)
+    .describe(
+      "Post-scoring ranking multiplier in `[0.1, 3.0]` (`1.0` neutral; `< 1.0` downranks; `> 1.0` boosts personalized feeds only).",
+    ),
   revision: zod.int().min(1),
   created_at: zod.iso.datetime({ offset: true }),
   updated_at: zod.iso.datetime({ offset: true }),

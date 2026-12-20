@@ -39,14 +39,20 @@ import { TrendingItem } from "./trendingItem.zod.js";
 
 export const datasetStatusItemsMin = 0;
 
-export const datasetStatusPublicItemsMin = 0;
+export const datasetStatusListedItemsMin = 0;
+
+export const datasetStatusUnlistedItemsMin = 0;
+
+export const datasetStatusWithdrawnItemsMin = 0;
 
 export const DatasetStatus = zod.strictObject({
   id: zod.uuid(),
   name: zod.string(),
   revision: zod.int().min(1),
   items: zod.int().min(datasetStatusItemsMin),
-  public_items: zod.int().min(datasetStatusPublicItemsMin),
+  listed_items: zod.int().min(datasetStatusListedItemsMin),
+  unlisted_items: zod.int().min(datasetStatusUnlistedItemsMin),
+  withdrawn_items: zod.int().min(datasetStatusWithdrawnItemsMin),
   latest_item_at: zod.iso.datetime({ offset: true }).nullable(),
   personalization_status: PersonalizationStatus,
   last_trained_at: zod.iso.datetime({ offset: true }).nullable(),

@@ -43,6 +43,20 @@ export const listSimilarItemsParamsTagMax = 64;
 export const listSimilarItemsParamsMinScoreMin = 0;
 export const listSimilarItemsParamsMinScoreMax = 1;
 
+export const listSimilarItemsParamsAllowedRestrictionsItemMax = 64;
+
+export const listSimilarItemsParamsAllowedRestrictionsMax = 16;
+
+export const listSimilarItemsParamsAllowedAudiencesItemMax = 64;
+
+export const listSimilarItemsParamsAllowedAudiencesMax = 16;
+
+export const listSimilarItemsParamsLanguagesItemMin = 2;
+export const listSimilarItemsParamsLanguagesItemMax = 32;
+
+export const listSimilarItemsParamsLanguagesMax = 16;
+
+export const listSimilarItemsParamsExcludeUndeterminedLanguageDefault = false;
 export const ListSimilarItemsParams = zod.strictObject({
   limit: zod.int().min(1).max(listSimilarItemsParamsLimitMax).optional(),
   topic: zod.string().min(1).max(listSimilarItemsParamsTopicMax).optional(),
@@ -52,6 +66,29 @@ export const ListSimilarItemsParams = zod.strictObject({
     .min(listSimilarItemsParamsMinScoreMin)
     .max(listSimilarItemsParamsMinScoreMax)
     .optional(),
+  allowed_restrictions: zod
+    .array(zod.string().min(1).max(listSimilarItemsParamsAllowedRestrictionsItemMax))
+    .min(1)
+    .max(listSimilarItemsParamsAllowedRestrictionsMax)
+    .optional(),
+  allowed_audiences: zod
+    .array(zod.string().min(1).max(listSimilarItemsParamsAllowedAudiencesItemMax))
+    .min(1)
+    .max(listSimilarItemsParamsAllowedAudiencesMax)
+    .optional(),
+  languages: zod
+    .array(
+      zod
+        .string()
+        .min(listSimilarItemsParamsLanguagesItemMin)
+        .max(listSimilarItemsParamsLanguagesItemMax),
+    )
+    .min(1)
+    .max(listSimilarItemsParamsLanguagesMax)
+    .optional(),
+  exclude_undetermined_language: zod
+    .boolean()
+    .default(listSimilarItemsParamsExcludeUndeterminedLanguageDefault),
 });
 
 export type ListSimilarItemsParams = zod.input<typeof ListSimilarItemsParams>;

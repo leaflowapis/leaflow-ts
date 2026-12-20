@@ -54,6 +54,11 @@ export const setUserPreferencesRequestBlockedAuthorsItemMax = 200;
 
 export const setUserPreferencesRequestBlockedAuthorsMax = 500;
 
+export const setUserPreferencesRequestPreferredLanguagesItemMin = 2;
+export const setUserPreferencesRequestPreferredLanguagesItemMax = 32;
+
+export const setUserPreferencesRequestPreferredLanguagesMax = 16;
+
 export const SetUserPreferencesRequest = zod.strictObject({
   preferred_topics: zod
     .array(zod.string().min(1).max(setUserPreferencesRequestPreferredTopicsItemMax))
@@ -75,6 +80,18 @@ export const SetUserPreferencesRequest = zod.strictObject({
     .array(zod.string().min(1).max(setUserPreferencesRequestBlockedAuthorsItemMax))
     .max(setUserPreferencesRequestBlockedAuthorsMax)
     .optional(),
+  preferred_languages: zod
+    .array(
+      zod
+        .string()
+        .min(setUserPreferencesRequestPreferredLanguagesItemMin)
+        .max(setUserPreferencesRequestPreferredLanguagesItemMax),
+    )
+    .max(setUserPreferencesRequestPreferredLanguagesMax)
+    .optional()
+    .describe(
+      "Optional preferred BCP-47 language codes automatically applied to `home`, `next`, and `hot` feeds when the request omits `languages`.",
+    ),
 });
 
 export type SetUserPreferencesRequest = zod.input<typeof SetUserPreferencesRequest>;

@@ -41,11 +41,45 @@ export const getTrendingParamsTagMax = 64;
 
 export const getTrendingParamsLimitMax = 50;
 
+export const getTrendingParamsAllowedRestrictionsItemMax = 64;
+
+export const getTrendingParamsAllowedRestrictionsMax = 16;
+
+export const getTrendingParamsAllowedAudiencesItemMax = 64;
+
+export const getTrendingParamsAllowedAudiencesMax = 16;
+
+export const getTrendingParamsLanguagesItemMin = 2;
+export const getTrendingParamsLanguagesItemMax = 32;
+
+export const getTrendingParamsLanguagesMax = 16;
+
+export const getTrendingParamsExcludeUndeterminedLanguageDefault = false;
 export const GetTrendingParams = zod.strictObject({
   type: TrendingType.optional(),
   topic: zod.string().min(1).max(getTrendingParamsTopicMax).optional(),
   tag: zod.string().min(1).max(getTrendingParamsTagMax).optional(),
   limit: zod.int().min(1).max(getTrendingParamsLimitMax).optional(),
+  allowed_restrictions: zod
+    .array(zod.string().min(1).max(getTrendingParamsAllowedRestrictionsItemMax))
+    .min(1)
+    .max(getTrendingParamsAllowedRestrictionsMax)
+    .optional(),
+  allowed_audiences: zod
+    .array(zod.string().min(1).max(getTrendingParamsAllowedAudiencesItemMax))
+    .min(1)
+    .max(getTrendingParamsAllowedAudiencesMax)
+    .optional(),
+  languages: zod
+    .array(
+      zod.string().min(getTrendingParamsLanguagesItemMin).max(getTrendingParamsLanguagesItemMax),
+    )
+    .min(1)
+    .max(getTrendingParamsLanguagesMax)
+    .optional(),
+  exclude_undetermined_language: zod
+    .boolean()
+    .default(getTrendingParamsExcludeUndeterminedLanguageDefault),
 });
 
 export type GetTrendingParams = zod.input<typeof GetTrendingParams>;

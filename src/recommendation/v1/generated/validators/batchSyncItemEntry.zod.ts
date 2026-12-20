@@ -33,6 +33,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { ItemStatus } from "./itemStatus.zod.js";
 
 export const batchSyncItemEntryItemIdMax = 200;
 
@@ -49,6 +50,22 @@ export const batchSyncItemEntryTagsItemMax = 64;
 export const batchSyncItemEntryTagsMax = 32;
 
 export const batchSyncItemEntryTextMax = 4000;
+
+export const batchSyncItemEntryRestrictionsItemMax = 64;
+
+export const batchSyncItemEntryRestrictionsMax = 16;
+
+export const batchSyncItemEntryAudiencesItemMax = 64;
+
+export const batchSyncItemEntryAudiencesMax = 16;
+
+export const batchSyncItemEntryLanguagesItemMin = 2;
+export const batchSyncItemEntryLanguagesItemMax = 32;
+
+export const batchSyncItemEntryLanguagesMax = 4;
+
+export const batchSyncItemEntryRankingWeightMin = 0.1;
+export const batchSyncItemEntryRankingWeightMax = 3;
 
 export const BatchSyncItemEntry = zod.strictObject({
   item_id: zod.string().min(1).max(batchSyncItemEntryItemIdMax),
@@ -81,8 +98,42 @@ export const BatchSyncItemEntry = zod.strictObject({
     .describe(
       "Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.",
     ),
-  published_at: zod.iso.datetime({ offset: true }),
-  public: zod.boolean(),
+  published_at: zod.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "Required when `status` is `listed` or `unlisted`; optional when `status` is `withdrawn`.",
+    ),
+  expires_at: zod.iso
+    .datetime({ offset: true })
+    .nullish()
+    .describe(
+      "Optional UTC expiration timestamp strictly after `published_at`. Omit or pass null for no expiration.",
+    ),
+  status: ItemStatus.optional().describe("Distribution status. Defaults to `listed` when omitted."),
+  restrictions: zod
+    .array(zod.string().min(1).max(batchSyncItemEntryRestrictionsItemMax))
+    .max(batchSyncItemEntryRestrictionsMax)
+    .optional()
+    .describe("Optional fail-closed AND gate labels (`^[a-z0-9][a-z0-9._:/-]{0,63}$`)."),
+  audiences: zod
+    .array(zod.string().min(1).max(batchSyncItemEntryAudiencesItemMax))
+    .max(batchSyncItemEntryAudiencesMax)
+    .optional()
+    .describe("Optional fail-closed OR audience scopes (`^[a-z0-9][a-z0-9._:/-]{0,63}$`)."),
+  languages: zod
+    .array(
+      zod.string().min(batchSyncItemEntryLanguagesItemMin).max(batchSyncItemEntryLanguagesItemMax),
+    )
+    .max(batchSyncItemEntryLanguagesMax)
+    .optional()
+    .describe("Optional BCP-47 language codes. Empty means language-agnostic."),
+  ranking_weight: zod
+    .number()
+    .min(batchSyncItemEntryRankingWeightMin)
+    .max(batchSyncItemEntryRankingWeightMax)
+    .optional()
+    .describe("Optional post-scoring ranking multiplier in `[0.1, 3.0]`. Defaults to `1.0`."),
   revision: zod.int().min(1),
 });
 

@@ -33,6 +33,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
+import { ItemStatus } from "./itemStatus.zod.js";
 
 export const syncItemRequestAuthorIdMax = 200;
 
@@ -47,6 +48,22 @@ export const syncItemRequestTagsItemMax = 64;
 export const syncItemRequestTagsMax = 32;
 
 export const syncItemRequestTextMax = 4000;
+
+export const syncItemRequestRestrictionsItemMax = 64;
+
+export const syncItemRequestRestrictionsMax = 16;
+
+export const syncItemRequestAudiencesItemMax = 64;
+
+export const syncItemRequestAudiencesMax = 16;
+
+export const syncItemRequestLanguagesItemMin = 2;
+export const syncItemRequestLanguagesItemMax = 32;
+
+export const syncItemRequestLanguagesMax = 4;
+
+export const syncItemRequestRankingWeightMin = 0.1;
+export const syncItemRequestRankingWeightMax = 3;
 
 export const SyncItemRequest = zod.strictObject({
   author_id: zod
@@ -74,8 +91,48 @@ export const SyncItemRequest = zod.strictObject({
     .describe(
       "Optional bounded text summary retained solely for semantic indexing, model training, and recommendation quality improvements; never returned on read APIs and cleared when withdrawn.",
     ),
-  published_at: zod.iso.datetime({ offset: true }),
-  public: zod.boolean(),
+  published_at: zod.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "Required when `status` is `listed` or `unlisted`; optional when `status` is `withdrawn`.",
+    ),
+  expires_at: zod.iso
+    .datetime({ offset: true })
+    .nullish()
+    .describe(
+      "Optional UTC expiration timestamp strictly after `published_at`. Omit or pass null for no expiration.",
+    ),
+  status: ItemStatus.optional().describe("Distribution status. Defaults to `listed` when omitted."),
+  restrictions: zod
+    .array(zod.string().min(1).max(syncItemRequestRestrictionsItemMax))
+    .max(syncItemRequestRestrictionsMax)
+    .optional()
+    .describe(
+      "Optional fail-closed AND gate labels (`^[a-z0-9][a-z0-9._:/-]{0,63}$`). Every label must be allowed by the request (`allowed_restrictions`) to serve this item.",
+    ),
+  audiences: zod
+    .array(zod.string().min(1).max(syncItemRequestAudiencesItemMax))
+    .max(syncItemRequestAudiencesMax)
+    .optional()
+    .describe(
+      'Optional fail-closed OR audience scopes (`^[a-z0-9][a-z0-9._:/-]{0,63}$`). Empty means globally visible; non-empty requires at least one matching scope in `allowed_audiences`. Combine with `restrictions` for AND+OR rules (for example `restrictions: ["tier:vip"]` with `audiences: ["region:us", "region:jp"]`).',
+    ),
+  languages: zod
+    .array(zod.string().min(syncItemRequestLanguagesItemMin).max(syncItemRequestLanguagesItemMax))
+    .max(syncItemRequestLanguagesMax)
+    .optional()
+    .describe(
+      'Optional BCP-47 language codes (for example `["zh"]`, `["zh", "en"]`, `["zh-hant"]`, or `["und"]`). Empty means language-agnostic.',
+    ),
+  ranking_weight: zod
+    .number()
+    .min(syncItemRequestRankingWeightMin)
+    .max(syncItemRequestRankingWeightMax)
+    .optional()
+    .describe(
+      "Optional post-scoring ranking multiplier in `[0.1, 3.0]`. Defaults to `1.0`. Values below `1.0` demote across feeds and trending; values above `1.0` boost personalized feeds and `rank-items` only.",
+    ),
   revision: zod.int().min(1),
 });
 

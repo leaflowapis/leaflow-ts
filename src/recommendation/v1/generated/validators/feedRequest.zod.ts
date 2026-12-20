@@ -78,6 +78,21 @@ export const feedRequestBlockedAuthorIdsItemMax = 200;
 
 export const feedRequestBlockedAuthorIdsMax = 5000;
 
+export const feedRequestAllowedRestrictionsItemMax = 64;
+
+export const feedRequestAllowedRestrictionsMax = 16;
+
+export const feedRequestAllowedAudiencesItemMax = 64;
+
+export const feedRequestAllowedAudiencesMax = 64;
+
+export const feedRequestLanguagesItemMin = 2;
+export const feedRequestLanguagesItemMax = 32;
+
+export const feedRequestLanguagesMax = 16;
+
+export const feedRequestExcludeUndeterminedLanguageDefault = false;
+
 export const FeedRequest = zod.strictObject({
   user_id: zod
     .string()
@@ -165,6 +180,33 @@ export const FeedRequest = zod.strictObject({
     .array(zod.string().min(1).max(feedRequestBlockedAuthorIdsItemMax))
     .max(feedRequestBlockedAuthorIdsMax)
     .optional(),
+  allowed_restrictions: zod
+    .array(zod.string().min(1).max(feedRequestAllowedRestrictionsItemMax))
+    .max(feedRequestAllowedRestrictionsMax)
+    .optional()
+    .describe(
+      "Optional fail-closed restriction labels explicitly permitted for this request (omitted or empty permits only unrestricted items).",
+    ),
+  allowed_audiences: zod
+    .array(zod.string().min(1).max(feedRequestAllowedAudiencesItemMax))
+    .max(feedRequestAllowedAudiencesMax)
+    .optional()
+    .describe(
+      "Optional fail-closed audience scopes permitted for this request (omitted or empty permits only global items without audience scopes).",
+    ),
+  languages: zod
+    .array(zod.string().min(feedRequestLanguagesItemMin).max(feedRequestLanguagesItemMax))
+    .max(feedRequestLanguagesMax)
+    .optional()
+    .describe(
+      "Optional BCP-47 language codes to filter candidates. On `home`, `next`, and `hot`, omitting this field inherits `UserPreferences.preferred_languages`; passing an explicit empty array `[]` disables language filtering for this request. On `following`, language filtering applies only when explicitly supplied.",
+    ),
+  exclude_undetermined_language: zod
+    .boolean()
+    .default(feedRequestExcludeUndeterminedLanguageDefault)
+    .describe(
+      "When `true` and language filtering is active, excludes items with empty or undetermined (`und`) language codes. Defaults to `false`.",
+    ),
 });
 
 export type FeedRequest = zod.input<typeof FeedRequest>;

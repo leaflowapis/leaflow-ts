@@ -212,6 +212,20 @@ export interface Dataset {
   updated_at: string;
 }
 
+/**
+ * Distribution status of an item:
+ * - `listed`: eligible for all discovery surfaces (`home`, `next`, `hot`, `trending`, `similar`), `following`, and `rank-items`.
+ * - `unlisted`: excluded from out-of-network discovery and leaderboards, while remaining eligible for `following`, `rank-items`, and similarity seeds.
+ * - `withdrawn`: excluded from all serving surfaces while preserving the item record and revision history.
+ */
+export type ItemStatus = (typeof ItemStatus)[keyof typeof ItemStatus];
+
+export const ItemStatus = {
+  listed: "listed",
+  unlisted: "unlisted",
+  withdrawn: "withdrawn",
+} as const;
+
 export interface Item {
   /**
    * @minLength 1
@@ -236,7 +250,39 @@ export interface Item {
    */
   tags: string[];
   published_at: string;
-  public: boolean;
+  /**
+   * Optional UTC expiration timestamp after which the item stops serving automatically.
+   * @nullable
+   */
+  expires_at?: string | null;
+  status: ItemStatus;
+  /**
+   * Fail-closed AND gate labels (all listed labels must be explicitly allowed by the caller to serve this item). Isolated from personalization interest profiles.
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  restrictions: string[];
+  /**
+   * Fail-closed OR audience scopes (empty means globally visible; non-empty requires at least one matching scope in the request). Isolated from personalization interest profiles.
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  audiences: string[];
+  /**
+   * Normalized lowercase BCP-47 language codes for this item (empty means language-agnostic). Supports multi-language items.
+   * @maxItems 4
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages: string[];
+  /**
+   * Post-scoring ranking multiplier in `[0.1, 3.0]` (`1.0` neutral; `< 1.0` downranks; `> 1.0` boosts personalized feeds only).
+   * @minimum 0.1
+   * @maximum 3
+   */
+  ranking_weight: number;
   /** @minimum 1 */
   revision: number;
   created_at: string;
@@ -272,8 +318,42 @@ export interface SyncItemRequest {
    * @maxLength 4000
    */
   text?: string;
-  published_at: string;
-  public: boolean;
+  /** Required when `status` is `listed` or `unlisted`; optional when `status` is `withdrawn`. */
+  published_at?: string;
+  /**
+   * Optional UTC expiration timestamp strictly after `published_at`. Omit or pass null for no expiration.
+   * @nullable
+   */
+  expires_at?: string | null;
+  /** Distribution status. Defaults to `listed` when omitted. */
+  status?: ItemStatus;
+  /**
+   * Optional fail-closed AND gate labels (`^[a-z0-9][a-z0-9._:/-]{0,63}$`). Every label must be allowed by the request (`allowed_restrictions`) to serve this item.
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  restrictions?: string[];
+  /**
+   * Optional fail-closed OR audience scopes (`^[a-z0-9][a-z0-9._:/-]{0,63}$`). Empty means globally visible; non-empty requires at least one matching scope in `allowed_audiences`. Combine with `restrictions` for AND+OR rules (for example `restrictions: ["tier:vip"]` with `audiences: ["region:us", "region:jp"]`).
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  audiences?: string[];
+  /**
+   * Optional BCP-47 language codes (for example `["zh"]`, `["zh", "en"]`, `["zh-hant"]`, or `["und"]`). Empty means language-agnostic.
+   * @maxItems 4
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
+  /**
+   * Optional post-scoring ranking multiplier in `[0.1, 3.0]`. Defaults to `1.0`. Values below `1.0` demote across feeds and trending; values above `1.0` boost personalized feeds and `rank-items` only.
+   * @minimum 0.1
+   * @maximum 3
+   */
+  ranking_weight?: number;
   /** @minimum 1 */
   revision: number;
 }
@@ -312,8 +392,42 @@ export interface BatchSyncItemEntry {
    * @maxLength 4000
    */
   text?: string;
-  published_at: string;
-  public: boolean;
+  /** Required when `status` is `listed` or `unlisted`; optional when `status` is `withdrawn`. */
+  published_at?: string;
+  /**
+   * Optional UTC expiration timestamp strictly after `published_at`. Omit or pass null for no expiration.
+   * @nullable
+   */
+  expires_at?: string | null;
+  /** Distribution status. Defaults to `listed` when omitted. */
+  status?: ItemStatus;
+  /**
+   * Optional fail-closed AND gate labels (`^[a-z0-9][a-z0-9._:/-]{0,63}$`).
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  restrictions?: string[];
+  /**
+   * Optional fail-closed OR audience scopes (`^[a-z0-9][a-z0-9._:/-]{0,63}$`).
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  audiences?: string[];
+  /**
+   * Optional BCP-47 language codes. Empty means language-agnostic.
+   * @maxItems 4
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
+  /**
+   * Optional post-scoring ranking multiplier in `[0.1, 3.0]`. Defaults to `1.0`.
+   * @minimum 0.1
+   * @maximum 3
+   */
+  ranking_weight?: number;
   /** @minimum 1 */
   revision: number;
 }
@@ -456,6 +570,29 @@ export interface FeedRequest {
    * @items.maxLength 200
    */
   blocked_author_ids?: string[];
+  /**
+   * Optional fail-closed restriction labels explicitly permitted for this request (omitted or empty permits only unrestricted items).
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_restrictions?: string[];
+  /**
+   * Optional fail-closed audience scopes permitted for this request (omitted or empty permits only global items without audience scopes).
+   * @maxItems 64
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_audiences?: string[];
+  /**
+   * Optional BCP-47 language codes to filter candidates. On `home`, `next`, and `hot`, omitting this field inherits `UserPreferences.preferred_languages`; passing an explicit empty array `[]` disables language filtering for this request. On `following`, language filtering applies only when explicitly supplied.
+   * @maxItems 16
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
+  /** When `true` and language filtering is active, excludes items with empty or undetermined (`und`) language codes. Defaults to `false`. */
+  exclude_undetermined_language?: boolean;
 }
 
 export interface FeedItem {
@@ -719,7 +856,11 @@ export interface DashboardSummary {
   /** @minimum 0 */
   items: number;
   /** @minimum 0 */
-  public_items: number;
+  listed_items: number;
+  /** @minimum 0 */
+  unlisted_items: number;
+  /** @minimum 0 */
+  withdrawn_items: number;
   metrics: DashboardMetrics;
 }
 
@@ -731,7 +872,11 @@ export interface DatasetStatus {
   /** @minimum 0 */
   items: number;
   /** @minimum 0 */
-  public_items: number;
+  listed_items: number;
+  /** @minimum 0 */
+  unlisted_items: number;
+  /** @minimum 0 */
+  withdrawn_items: number;
   /** @nullable */
   latest_item_at: string | null;
   personalization_status: PersonalizationStatus;
@@ -834,7 +979,36 @@ export interface ItemQuery {
    * @items.maxLength 64
    */
   tags?: string[];
-  public?: boolean;
+  /**
+   * Matches items in any of the specified distribution statuses.
+   * @minItems 1
+   * @maxItems 3
+   */
+  statuses?: ItemStatus[];
+  /**
+   * Matches items carrying any of the listed restriction labels.
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  restrictions?: string[];
+  /**
+   * Matches items carrying any of the listed audience scopes.
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  audiences?: string[];
+  /**
+   * Matches items tagged with any of the listed BCP-47 language codes.
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
   /**
    * Case-insensitive literal substring.
    * @minLength 1
@@ -842,6 +1016,7 @@ export interface ItemQuery {
    */
   title_contains?: string;
   published_at?: TimestampRange;
+  expires_at?: TimestampRange;
   created_at?: TimestampRange;
   updated_at?: TimestampRange;
   /**
@@ -1008,6 +1183,29 @@ export interface RankRequest {
    * @items.maxLength 200
    */
   blocked_author_ids?: string[];
+  /**
+   * Optional fail-closed restriction labels explicitly permitted for this request (omitted or empty omits all restricted items).
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_restrictions?: string[];
+  /**
+   * Optional fail-closed audience scopes permitted for this request (omitted or empty omits all audience-scoped items).
+   * @maxItems 64
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_audiences?: string[];
+  /**
+   * Optional explicit BCP-47 language filter for `rank-items` (omitted does not filter by language).
+   * @maxItems 16
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
+  /** When `true` and `languages` is non-empty, omits items with empty or undetermined (`und`) language codes. Defaults to `false`. */
+  exclude_undetermined_language?: boolean;
 }
 
 export interface RankedItem {
@@ -1171,6 +1369,13 @@ export interface SetUserPreferencesRequest {
    * @items.maxLength 200
    */
   blocked_authors?: string[];
+  /**
+   * Optional preferred BCP-47 language codes automatically applied to `home`, `next`, and `hot` feeds when the request omits `languages`.
+   * @maxItems 16
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  preferred_languages?: string[];
 }
 
 export interface UserPreferences {
@@ -1199,6 +1404,11 @@ export interface UserPreferences {
    * @items.maxLength 200
    */
   blocked_authors?: string[];
+  /**
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  preferred_languages?: string[];
   /** @nullable */
   updated_at: string | null;
 }
@@ -1559,6 +1769,14 @@ export type QueryItemsParams = {
   page_size?: number;
 };
 
+export type DeleteItemParams = {
+  /**
+   * Optional monotonic source revision high-watermark (`>=` current item revision). Rejects stale deletes with `409 RECOMMENDATION_REVISION_CONFLICT` and blocks older replays.
+   * @minimum 1
+   */
+  revision?: number;
+};
+
 export type ListSimilarItemsParams = {
   /**
    * Maximum number of similar items to return (1-50). Defaults to 20.
@@ -1584,6 +1802,34 @@ export type ListSimilarItemsParams = {
    * @maximum 1
    */
   min_score?: number;
+  /**
+   * Optional comma-separated restriction labels explicitly permitted for this request (fail-closed subset match; omitted allows only unrestricted items).
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_restrictions?: string[];
+  /**
+   * Optional comma-separated audience scopes permitted for this request (fail-closed intersection match; omitted allows only global items without audience scopes).
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_audiences?: string[];
+  /**
+   * Optional comma-separated BCP-47 language codes to filter candidate items (omitted matches all languages).
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
+  /**
+   * When `true` and `languages` is provided, excludes items with undetermined or empty languages. Defaults to `false`.
+   */
+  exclude_undetermined_language?: boolean;
 };
 
 export type GetItemStatsParams = {
@@ -1616,6 +1862,34 @@ export type GetTrendingParams = {
    * @maximum 50
    */
   limit?: number;
+  /**
+   * Optional comma-separated restriction labels explicitly permitted for this leaderboard (fail-closed subset match; omitted returns only unrestricted items).
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_restrictions?: string[];
+  /**
+   * Optional comma-separated audience scopes permitted for this leaderboard (fail-closed intersection match; omitted returns only global items without audience scopes).
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 1
+   * @items.maxLength 64
+   */
+  allowed_audiences?: string[];
+  /**
+   * Optional comma-separated BCP-47 language codes to filter the leaderboard (omitted returns all languages).
+   * @minItems 1
+   * @maxItems 16
+   * @items.minLength 2
+   * @items.maxLength 32
+   */
+  languages?: string[];
+  /**
+   * When `true` and `languages` is provided, excludes items with undetermined or empty languages. Defaults to `false`.
+   */
+  exclude_undetermined_language?: boolean;
 };
 
 export type ListUsersParams = {
