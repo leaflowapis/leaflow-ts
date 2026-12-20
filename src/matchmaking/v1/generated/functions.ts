@@ -22,7 +22,7 @@
  * 2. **Author and test rules**: start from `GET /api/v1/rule-templates`, validate drafts with `POST /api/v1/profiles:validate`, dry-run sample lobbies with `POST /api/v1/profiles:simulate`, and publish an immutable version via `POST /api/v1/profiles`.
  * 3. **Configure a queue** via `POST /api/v1/queues`, binding `active_profile_id` (and optionally a `canary_profile_id` for percentage or partition-based rollout) plus `assignment_policy`, `attribute_schema`, and timeouts.
  * 4. **Match players**: submit solo or party tickets via `POST /api/v1/tickets` (optionally into up to 8 queues simultaneously).
- * 5. **Consume lifecycle events** over SSE, WebSocket, or signed outbound webhooks (`EventSinks`).
+ * 5. **Consume lifecycle events** over SSE, WebSocket, or the platform Webhooks service (`https://webhooks.leaflow.cloud`).
  * 6. **Ready check & game-server assignment**: when configured, confirm player readiness with `POST /api/v1/tickets/{ticketId}:accept`, then attach game-server connection info via `POST /api/v1/matches/{matchId}:assign` (or return players to the queue with priority boost via `:abort`).
  * 7. **Backfill open slots**: let automatic backfill open sessions for partial matches or manage manual backfills via `/api/v1/backfills`.
  *
@@ -40,10 +40,10 @@
  *
  * ## Outbound Webhooks
  *
- * Configure webhook subscriptions under `/api/v1/event-sinks` using exact event names, prefix wildcards (such as `match.*`), or `*`.
- * Every delivery includes `X-Leaflow-Event-Id`, `X-Leaflow-Event-Type`, `X-Leaflow-Timestamp` (Unix seconds), and
- * `X-Leaflow-Signature` computed as `v1=<hex(HMAC-SHA256(signing_secret, "<timestamp>.<body>"))>`.
- * Verify signatures using constant-time comparison and enforce a timestamp tolerance window.
+ * Matchmaking lifecycle events are published to the unified Leaflow Webhooks platform (`https://webhooks.leaflow.cloud`)
+ * under canonical names `leaflow.matchmaking.<resource>.<action>` (subscribe to `leaflow.matchmaking.*` or specific event types,
+ * optionally scoped by `attribute_filters.queue_id`). Deliveries follow Standard Webhooks 1.0 (`webhook-id`, `webhook-timestamp`,
+ * `webhook-signature` with `whsec_<base64>` keys and `v1,<base64>` signatures).
  *
  * ## Error Reasons
  *
@@ -52,7 +52,7 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
@@ -70,16 +70,12 @@ import type {
   CancelTicketRequest,
   CreateBackfillRequest,
   CreateEnablementResponse,
-  CreateEventSinkRequest,
   CreateMatchProfileRequest,
   CreateQueueRequest,
   CreateTicketRequest,
   DeleteEnablementResponse,
   Enablement,
   Error,
-  EventSink,
-  EventSinkList,
-  EventSinkWithSecret,
   GetMetricsBreakdownsParams,
   GetMetricsDiagnosticsParams,
   GetMetricsSummaryParams,
@@ -87,7 +83,6 @@ import type {
   GetRealtimeMetricsParams,
   HeartbeatBackfillRequest,
   ListBackfillsParams,
-  ListEventSinksParams,
   ListMatchHistoryParams,
   ListProfilesParams,
   ListQueuesParams,
@@ -106,12 +101,10 @@ import type {
   RuleTemplateList,
   SimulateProfileRequest,
   SimulateProfileResponse,
-  TestEventSinkResponse,
   Ticket,
   TicketBatchResponse,
   TicketHistoryList,
   UpdateBackfillRequest,
-  UpdateEventSinkRequest,
   UpdateQueueRequest,
   ValidateProfileRequest,
   ValidateProfileResponse,
@@ -910,371 +903,6 @@ export const simulateProfile = async (
     {},
   )) as simulateProfileResponse["data"];
   return { data, status: res.status, headers: res.headers } as simulateProfileResponse;
-};
-
-export type listEventSinksResponse200 = {
-  data: EventSinkList;
-  status: 200;
-};
-
-export type listEventSinksResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listEventSinksResponseSuccess = listEventSinksResponse200 & {
-  headers: Headers;
-};
-export type listEventSinksResponseError = listEventSinksResponseDefault & {
-  headers: Headers;
-};
-
-export type listEventSinksResponse = listEventSinksResponseSuccess | listEventSinksResponseError;
-
-export const getListEventSinksUrl = (params?: ListEventSinksParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://matchmaking.leaflow.cloud/api/v1/event-sinks?${stringifiedParams}`
-    : `https://matchmaking.leaflow.cloud/api/v1/event-sinks`;
-};
-
-/**
- * Lists configured outbound webhook event sinks in the current project. Signing secrets are never returned by list or get operations.
- * @summary List event sinks
- */
-export const listEventSinks = async (
-  params?: ListEventSinksParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listEventSinksResponse> => {
-  const res = await (fetchFn ?? fetch)(getListEventSinksUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listEventSinksResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listEventSinksResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listEventSinksResponse;
-};
-
-export type createEventSinkResponse201 = {
-  data: EventSinkWithSecret;
-  status: 201;
-};
-
-export type createEventSinkResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 201>;
-};
-
-export type createEventSinkResponseSuccess = createEventSinkResponse201 & {
-  headers: Headers;
-};
-export type createEventSinkResponseError = createEventSinkResponseDefault & {
-  headers: Headers;
-};
-
-export type createEventSinkResponse = createEventSinkResponseSuccess | createEventSinkResponseError;
-
-export const getCreateEventSinkUrl = () => {
-  return `https://matchmaking.leaflow.cloud/api/v1/event-sinks`;
-};
-
-/**
- * Creates a webhook event sink and generates a unique HMAC-SHA256 signing secret returned once in the response.
- * @summary Create an event sink
- */
-export const createEventSink = async (
-  createEventSinkRequest: CreateEventSinkRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<createEventSinkResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getCreateEventSinkUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(createEventSinkRequest),
-  });
-  const data: createEventSinkResponse["data"] = (await decodeResponse(
-    res,
-    { "201": "json", default: "json" },
-    {},
-  )) as createEventSinkResponse["data"];
-  return { data, status: res.status, headers: res.headers } as createEventSinkResponse;
-};
-
-export type getEventSinkResponse200 = {
-  data: EventSink;
-  status: 200;
-};
-
-export type getEventSinkResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type getEventSinkResponseSuccess = getEventSinkResponse200 & {
-  headers: Headers;
-};
-export type getEventSinkResponseError = getEventSinkResponseDefault & {
-  headers: Headers;
-};
-
-export type getEventSinkResponse = getEventSinkResponseSuccess | getEventSinkResponseError;
-
-export const getGetEventSinkUrl = (sinkId: string) => {
-  return `https://matchmaking.leaflow.cloud/api/v1/event-sinks/${encodeURIComponent(String(sinkId))}`;
-};
-
-/**
- * Returns metadata and event filters for a single webhook event sink without exposing its signing secret.
- * @summary Get an event sink
- */
-export const getEventSink = async (
-  sinkId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<getEventSinkResponse> => {
-  const res = await (fetchFn ?? fetch)(getGetEventSinkUrl(sinkId), {
-    ...options,
-    method: "GET",
-  });
-  const data: getEventSinkResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as getEventSinkResponse["data"];
-  return { data, status: res.status, headers: res.headers } as getEventSinkResponse;
-};
-
-export type updateEventSinkResponse200 = {
-  data: EventSink;
-  status: 200;
-};
-
-export type updateEventSinkResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type updateEventSinkResponseSuccess = updateEventSinkResponse200 & {
-  headers: Headers;
-};
-export type updateEventSinkResponseError = updateEventSinkResponseDefault & {
-  headers: Headers;
-};
-
-export type updateEventSinkResponse = updateEventSinkResponseSuccess | updateEventSinkResponseError;
-
-export const getUpdateEventSinkUrl = (sinkId: string) => {
-  return `https://matchmaking.leaflow.cloud/api/v1/event-sinks/${encodeURIComponent(String(sinkId))}`;
-};
-
-/**
- * Updates the name, subscribed queues, target URL, event type filters, or enabled state of an existing webhook event sink.
- * @summary Update an event sink
- */
-export const updateEventSink = async (
-  sinkId: string,
-  updateEventSinkRequest: UpdateEventSinkRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<updateEventSinkResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getUpdateEventSinkUrl(sinkId), {
-    ...options,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateEventSinkRequest),
-  });
-  const data: updateEventSinkResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as updateEventSinkResponse["data"];
-  return { data, status: res.status, headers: res.headers } as updateEventSinkResponse;
-};
-
-export type deleteEventSinkResponse204 = {
-  data: void;
-  status: 204;
-};
-
-export type deleteEventSinkResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 204>;
-};
-
-export type deleteEventSinkResponseSuccess = deleteEventSinkResponse204 & {
-  headers: Headers;
-};
-export type deleteEventSinkResponseError = deleteEventSinkResponseDefault & {
-  headers: Headers;
-};
-
-export type deleteEventSinkResponse = deleteEventSinkResponseSuccess | deleteEventSinkResponseError;
-
-export const getDeleteEventSinkUrl = (sinkId: string) => {
-  return `https://matchmaking.leaflow.cloud/api/v1/event-sinks/${encodeURIComponent(String(sinkId))}`;
-};
-
-/**
- * Permanently removes a webhook event sink and stops further deliveries to its endpoint.
- * @summary Delete an event sink
- */
-export const deleteEventSink = async (
-  sinkId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<deleteEventSinkResponse> => {
-  const res = await (fetchFn ?? fetch)(getDeleteEventSinkUrl(sinkId), {
-    ...options,
-    method: "DELETE",
-  });
-  const data: deleteEventSinkResponse["data"] = (await decodeResponse(
-    res,
-    { "204": "json", default: "json" },
-    undefined,
-  )) as deleteEventSinkResponse["data"];
-  return { data, status: res.status, headers: res.headers } as deleteEventSinkResponse;
-};
-
-export type rotateEventSinkSecretResponse200 = {
-  data: EventSinkWithSecret;
-  status: 200;
-};
-
-export type rotateEventSinkSecretResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type rotateEventSinkSecretResponseSuccess = rotateEventSinkSecretResponse200 & {
-  headers: Headers;
-};
-export type rotateEventSinkSecretResponseError = rotateEventSinkSecretResponseDefault & {
-  headers: Headers;
-};
-
-export type rotateEventSinkSecretResponse =
-  | rotateEventSinkSecretResponseSuccess
-  | rotateEventSinkSecretResponseError;
-
-export const getRotateEventSinkSecretUrl = (sinkId: string) => {
-  return `https://matchmaking.leaflow.cloud/api/v1/event-sinks/${encodeURIComponent(String(sinkId))}:rotateSecret`;
-};
-
-/**
- * Replaces the HMAC-SHA256 signing secret for this webhook immediately. The new secret is returned once and cannot be retrieved again.
- * @summary Rotate an event sink signing secret
- */
-export const rotateEventSinkSecret = async (
-  sinkId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<rotateEventSinkSecretResponse> => {
-  const res = await (fetchFn ?? fetch)(getRotateEventSinkSecretUrl(sinkId), {
-    ...options,
-    method: "POST",
-  });
-  const data: rotateEventSinkSecretResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as rotateEventSinkSecretResponse["data"];
-  return { data, status: res.status, headers: res.headers } as rotateEventSinkSecretResponse;
-};
-
-export type testEventSinkResponse200 = {
-  data: TestEventSinkResponse;
-  status: 200;
-};
-
-export type testEventSinkResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type testEventSinkResponseSuccess = testEventSinkResponse200 & {
-  headers: Headers;
-};
-export type testEventSinkResponseError = testEventSinkResponseDefault & {
-  headers: Headers;
-};
-
-export type testEventSinkResponse = testEventSinkResponseSuccess | testEventSinkResponseError;
-
-export const getTestEventSinkUrl = (sinkId: string) => {
-  return `https://matchmaking.leaflow.cloud/api/v1/event-sinks/${encodeURIComponent(String(sinkId))}:test`;
-};
-
-/**
- * Sends a signed synthetic `sink.test` event to the configured endpoint and reports HTTP status and latency.
- * @summary Send a test webhook delivery
- */
-export const testEventSink = async (
-  sinkId: string,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<testEventSinkResponse> => {
-  const res = await (fetchFn ?? fetch)(getTestEventSinkUrl(sinkId), {
-    ...options,
-    method: "POST",
-  });
-  const data: testEventSinkResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as testEventSinkResponse["data"];
-  return { data, status: res.status, headers: res.headers } as testEventSinkResponse;
 };
 
 export type createTicketResponse201 = {

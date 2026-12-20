@@ -22,7 +22,7 @@
  * 2. **Author and test rules**: start from `GET /api/v1/rule-templates`, validate drafts with `POST /api/v1/profiles:validate`, dry-run sample lobbies with `POST /api/v1/profiles:simulate`, and publish an immutable version via `POST /api/v1/profiles`.
  * 3. **Configure a queue** via `POST /api/v1/queues`, binding `active_profile_id` (and optionally a `canary_profile_id` for percentage or partition-based rollout) plus `assignment_policy`, `attribute_schema`, and timeouts.
  * 4. **Match players**: submit solo or party tickets via `POST /api/v1/tickets` (optionally into up to 8 queues simultaneously).
- * 5. **Consume lifecycle events** over SSE, WebSocket, or signed outbound webhooks (`EventSinks`).
+ * 5. **Consume lifecycle events** over SSE, WebSocket, or the platform Webhooks service (`https://webhooks.leaflow.cloud`).
  * 6. **Ready check & game-server assignment**: when configured, confirm player readiness with `POST /api/v1/tickets/{ticketId}:accept`, then attach game-server connection info via `POST /api/v1/matches/{matchId}:assign` (or return players to the queue with priority boost via `:abort`).
  * 7. **Backfill open slots**: let automatic backfill open sessions for partial matches or manage manual backfills via `/api/v1/backfills`.
  *
@@ -40,10 +40,10 @@
  *
  * ## Outbound Webhooks
  *
- * Configure webhook subscriptions under `/api/v1/event-sinks` using exact event names, prefix wildcards (such as `match.*`), or `*`.
- * Every delivery includes `X-Leaflow-Event-Id`, `X-Leaflow-Event-Type`, `X-Leaflow-Timestamp` (Unix seconds), and
- * `X-Leaflow-Signature` computed as `v1=<hex(HMAC-SHA256(signing_secret, "<timestamp>.<body>"))>`.
- * Verify signatures using constant-time comparison and enforce a timestamp tolerance window.
+ * Matchmaking lifecycle events are published to the unified Leaflow Webhooks platform (`https://webhooks.leaflow.cloud`)
+ * under canonical names `leaflow.matchmaking.<resource>.<action>` (subscribe to `leaflow.matchmaking.*` or specific event types,
+ * optionally scoped by `attribute_filters.queue_id`). Deliveries follow Standard Webhooks 1.0 (`webhook-id`, `webhook-timestamp`,
+ * `webhook-signature` with `whsec_<base64>` keys and `v1,<base64>` signatures).
  *
  * ## Error Reasons
  *
@@ -52,7 +52,7 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
@@ -74,8 +74,6 @@ import { CancelTicketRequest } from "./validators/cancelTicketRequest.zod.js";
 
 import { CreateBackfillRequest } from "./validators/createBackfillRequest.zod.js";
 
-import { CreateEventSinkRequest } from "./validators/createEventSinkRequest.zod.js";
-
 import { CreateMatchProfileRequest } from "./validators/createMatchProfileRequest.zod.js";
 
 import { CreateQueueRequest } from "./validators/createQueueRequest.zod.js";
@@ -89,8 +87,6 @@ import { QueueStatus } from "./validators/queueStatus.zod.js";
 import { SimulateProfileRequest } from "./validators/simulateProfileRequest.zod.js";
 
 import { UpdateBackfillRequest } from "./validators/updateBackfillRequest.zod.js";
-
-import { UpdateEventSinkRequest } from "./validators/updateEventSinkRequest.zod.js";
 
 import { UpdateQueueRequest } from "./validators/updateQueueRequest.zod.js";
 
@@ -219,79 +215,6 @@ export const ValidateProfileBody = ValidateProfileRequest;
  * @summary Simulate a RuleSet offline
  */
 export const SimulateProfileBody = SimulateProfileRequest;
-
-/**
- * Lists configured outbound webhook event sinks in the current project. Signing secrets are never returned by list or get operations.
- * @summary List event sinks
- */
-export const listEventSinksQueryPageDefault = 1;
-export const listEventSinksQueryPageMax = 2147483647;
-
-export const listEventSinksQueryPageSizeDefault = 50;
-export const listEventSinksQueryPageSizeMax = 200;
-
-export const ListEventSinksQueryParams = zod.strictObject({
-  page: zod
-    .int()
-    .min(1)
-    .max(listEventSinksQueryPageMax)
-    .default(listEventSinksQueryPageDefault)
-    .describe("1-based page number. Defaults to 1."),
-  page_size: zod
-    .int()
-    .min(1)
-    .max(listEventSinksQueryPageSizeMax)
-    .default(listEventSinksQueryPageSizeDefault)
-    .describe("Items per page. Defaults to 50; at most 200."),
-});
-
-/**
- * Creates a webhook event sink and generates a unique HMAC-SHA256 signing secret returned once in the response.
- * @summary Create an event sink
- */
-export const CreateEventSinkBody = CreateEventSinkRequest;
-
-/**
- * Returns metadata and event filters for a single webhook event sink without exposing its signing secret.
- * @summary Get an event sink
- */
-export const GetEventSinkParams = zod.strictObject({
-  sinkId: zod.uuid().describe("EventSink UUID."),
-});
-
-/**
- * Updates the name, subscribed queues, target URL, event type filters, or enabled state of an existing webhook event sink.
- * @summary Update an event sink
- */
-export const UpdateEventSinkParams = zod.strictObject({
-  sinkId: zod.uuid().describe("EventSink UUID."),
-});
-
-export const UpdateEventSinkBody = UpdateEventSinkRequest;
-
-/**
- * Permanently removes a webhook event sink and stops further deliveries to its endpoint.
- * @summary Delete an event sink
- */
-export const DeleteEventSinkParams = zod.strictObject({
-  sinkId: zod.uuid().describe("EventSink UUID."),
-});
-
-/**
- * Replaces the HMAC-SHA256 signing secret for this webhook immediately. The new secret is returned once and cannot be retrieved again.
- * @summary Rotate an event sink signing secret
- */
-export const RotateEventSinkSecretParams = zod.strictObject({
-  sinkId: zod.uuid().describe("EventSink UUID."),
-});
-
-/**
- * Sends a signed synthetic `sink.test` event to the configured endpoint and reports HTTP status and latency.
- * @summary Send a test webhook delivery
- */
-export const TestEventSinkParams = zod.strictObject({
-  sinkId: zod.uuid().describe("EventSink UUID."),
-});
 
 /**
  * Submits a matchmaking ticket into one to eight queues. Reusing the same `ticket_id` is idempotent and returns the existing ticket. Returns 409 `MATCHMAKING_ENTITY_ALREADY_QUEUED` with `metadata.existing_ticket_id` when a member is already queued.

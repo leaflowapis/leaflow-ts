@@ -22,7 +22,7 @@
  * 2. **Author and test rules**: start from `GET /api/v1/rule-templates`, validate drafts with `POST /api/v1/profiles:validate`, dry-run sample lobbies with `POST /api/v1/profiles:simulate`, and publish an immutable version via `POST /api/v1/profiles`.
  * 3. **Configure a queue** via `POST /api/v1/queues`, binding `active_profile_id` (and optionally a `canary_profile_id` for percentage or partition-based rollout) plus `assignment_policy`, `attribute_schema`, and timeouts.
  * 4. **Match players**: submit solo or party tickets via `POST /api/v1/tickets` (optionally into up to 8 queues simultaneously).
- * 5. **Consume lifecycle events** over SSE, WebSocket, or signed outbound webhooks (`EventSinks`).
+ * 5. **Consume lifecycle events** over SSE, WebSocket, or the platform Webhooks service (`https://webhooks.leaflow.cloud`).
  * 6. **Ready check & game-server assignment**: when configured, confirm player readiness with `POST /api/v1/tickets/{ticketId}:accept`, then attach game-server connection info via `POST /api/v1/matches/{matchId}:assign` (or return players to the queue with priority boost via `:abort`).
  * 7. **Backfill open slots**: let automatic backfill open sessions for partial matches or manage manual backfills via `/api/v1/backfills`.
  *
@@ -40,10 +40,10 @@
  *
  * ## Outbound Webhooks
  *
- * Configure webhook subscriptions under `/api/v1/event-sinks` using exact event names, prefix wildcards (such as `match.*`), or `*`.
- * Every delivery includes `X-Leaflow-Event-Id`, `X-Leaflow-Event-Type`, `X-Leaflow-Timestamp` (Unix seconds), and
- * `X-Leaflow-Signature` computed as `v1=<hex(HMAC-SHA256(signing_secret, "<timestamp>.<body>"))>`.
- * Verify signatures using constant-time comparison and enforce a timestamp tolerance window.
+ * Matchmaking lifecycle events are published to the unified Leaflow Webhooks platform (`https://webhooks.leaflow.cloud`)
+ * under canonical names `leaflow.matchmaking.<resource>.<action>` (subscribe to `leaflow.matchmaking.*` or specific event types,
+ * optionally scoped by `attribute_filters.queue_id`). Deliveries follow Standard Webhooks 1.0 (`webhook-id`, `webhook-timestamp`,
+ * `webhook-signature` with `whsec_<base64>` keys and `v1,<base64>` signatures).
  *
  * ## Error Reasons
  *
@@ -52,7 +52,7 @@
  * - Queues & Profiles: `MATCHMAKING_QUEUE_NOT_FOUND` (404), `MATCHMAKING_QUEUE_ALREADY_EXISTS` (409), `MATCHMAKING_QUEUE_NOT_ACCEPTING` (409), `MATCHMAKING_QUEUE_NOT_EMPTY` (409), `MATCHMAKING_QUEUE_QUOTA_EXCEEDED` (409), `MATCHMAKING_PROFILE_NOT_FOUND` (404), `MATCHMAKING_PROFILE_INVALID` (400).
  * - Tickets: `MATCHMAKING_TICKET_NOT_FOUND` (404), `MATCHMAKING_TICKET_NOT_CANCELLABLE` (409), `MATCHMAKING_ENTITY_ALREADY_QUEUED` (409, includes `metadata.existing_ticket_id`), `MATCHMAKING_ACTIVE_TICKET_QUOTA_EXCEEDED` (409).
  * - Matches & Acceptance: `MATCHMAKING_MATCH_NOT_FOUND` (404), `MATCHMAKING_MATCH_INVALID_STATE` (409), `MATCHMAKING_MATCH_CLAIM_CONFLICT` (409), `MATCHMAKING_ACCEPTANCE_INVALID` (400).
- * - Backfills & Event Sinks: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409), `MATCHMAKING_EVENT_SINK_NOT_FOUND` (404), `MATCHMAKING_EVENT_SINK_ALREADY_EXISTS` (409).
+ * - Backfills: `MATCHMAKING_BACKFILL_NOT_FOUND` (404), `MATCHMAKING_BACKFILL_INVALID` (400), `MATCHMAKING_BACKFILL_VERSION_CONFLICT` (409), `MATCHMAKING_BACKFILL_INVALID_STATE` (409).
  * - Analytics: `MATCHMAKING_ANALYTICS_QUERY_INVALID` (400), `MATCHMAKING_ANALYTICS_UNAVAILABLE` (503).
  * OpenAPI spec version: 1.0.0
  */
@@ -1099,71 +1099,6 @@ export interface SimulateProfileResponse {
   compute_us: number;
 }
 
-export type EventSinkType = (typeof EventSinkType)[keyof typeof EventSinkType];
-
-export const EventSinkType = {
-  webhook: "webhook",
-} as const;
-
-export interface EventSink {
-  id: string;
-  project_id: string;
-  name: string;
-  type: EventSinkType;
-  queue_ids: string[];
-  endpoint: string;
-  event_types: string[];
-  enabled: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface EventSinkWithSecret {
-  sink: EventSink;
-  /** Generated HMAC-SHA256 signing secret returned once; store securely to verify `X-Leaflow-Signature`. */
-  signing_secret: string;
-}
-
-export interface EventSinkList {
-  items: EventSink[];
-  pagination: OffsetPagination;
-}
-
-export interface CreateEventSinkRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   */
-  name: string;
-  queue_ids?: string[];
-  /** @maxLength 1024 */
-  endpoint: string;
-  /** @minItems 1 */
-  event_types: string[];
-  enabled?: boolean;
-}
-
-export interface UpdateEventSinkRequest {
-  /**
-   * @minLength 1
-   * @maxLength 64
-   */
-  name?: string;
-  queue_ids?: string[];
-  /** @maxLength 1024 */
-  endpoint?: string;
-  /** @minItems 1 */
-  event_types?: string[];
-  enabled?: boolean;
-}
-
-export interface TestEventSinkResponse {
-  delivered: boolean;
-  status_code: number;
-  latency_ms: number;
-  error?: string;
-}
-
 /**
  * Ticket lifecycle state:
  * - `searching` — Waiting in one or more queues for a match.
@@ -1815,21 +1750,6 @@ export type ListProfilesParams = {
    * @maxLength 64
    */
   name?: string;
-  /**
-   * 1-based page number. Defaults to 1.
-   * @minimum 1
-   * @maximum 2147483647
-   */
-  page?: number;
-  /**
-   * Items per page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  page_size?: number;
-};
-
-export type ListEventSinksParams = {
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
