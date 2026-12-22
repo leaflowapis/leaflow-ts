@@ -64,6 +64,8 @@ import { CreateNetworkInterfaceRequestBody } from "./validators/createNetworkInt
 
 import { CreatePrivateImageRequestBody } from "./validators/createPrivateImageRequestBody.zod.js";
 
+import { CreatePrivateLinkEndpointRequestBody } from "./validators/createPrivateLinkEndpointRequestBody.zod.js";
+
 import { CreateSecurityGroupRequestBody } from "./validators/createSecurityGroupRequestBody.zod.js";
 
 import { CreateSecurityGroupRuleRequestBody } from "./validators/createSecurityGroupRuleRequestBody.zod.js";
@@ -125,6 +127,8 @@ import { UpdateNatGatewayRequestBody } from "./validators/updateNatGatewayReques
 import { UpdateNetworkInterfaceRequestBody } from "./validators/updateNetworkInterfaceRequestBody.zod.js";
 
 import { UpdatePrivateImageRequestBody } from "./validators/updatePrivateImageRequestBody.zod.js";
+
+import { UpdatePrivateLinkEndpointRequestBody } from "./validators/updatePrivateLinkEndpointRequestBody.zod.js";
 
 import { UpdateSecurityGroupRequestBody } from "./validators/updateSecurityGroupRequestBody.zod.js";
 
@@ -3056,6 +3060,228 @@ export const UnbindVirtualIpParams = zod.strictObject({
 export const UnbindVirtualIpBody = UnbindVirtualIpRequestBody;
 
 /**
+ * Lists platform services available for private connectivity in this project. Only active services available in enabled regions and accessible to this project are returned.
+ * @summary List available PrivateLink services
+ */
+export const listPrivateLinkServicesQueryRegionIdMin = 33;
+export const listPrivateLinkServicesQueryRegionIdMax = 33;
+
+export const listPrivateLinkServicesQueryRegionIdRegExp = new RegExp(
+  "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listPrivateLinkServicesQueryOwnerServiceMax = 64;
+
+export const listPrivateLinkServicesQueryPageDefault = 1;
+export const listPrivateLinkServicesQueryPageMax = 2147483647;
+
+export const listPrivateLinkServicesQueryPageSizeDefault = 50;
+export const listPrivateLinkServicesQueryPageSizeMax = 200;
+
+export const ListPrivateLinkServicesQueryParams = zod.strictObject({
+  region_id: zod
+    .string()
+    .min(listPrivateLinkServicesQueryRegionIdMin)
+    .max(listPrivateLinkServicesQueryRegionIdMax)
+    .regex(listPrivateLinkServicesQueryRegionIdRegExp)
+    .optional()
+    .describe("Only PrivateLink services in this region."),
+  owner_service: zod
+    .string()
+    .max(listPrivateLinkServicesQueryOwnerServiceMax)
+    .optional()
+    .describe("Only PrivateLink services offered by this platform service category."),
+  page: zod
+    .int()
+    .min(1)
+    .max(listPrivateLinkServicesQueryPageMax)
+    .default(listPrivateLinkServicesQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listPrivateLinkServicesQueryPageSizeMax)
+    .default(listPrivateLinkServicesQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Returns an available PrivateLink service accessible to this project.
+ * @summary Retrieve an available PrivateLink service
+ */
+export const getPrivateLinkServicePathServiceIdMin = 30;
+export const getPrivateLinkServicePathServiceIdMax = 30;
+
+export const getPrivateLinkServicePathServiceIdRegExp = new RegExp(
+  "^pls_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetPrivateLinkServiceParams = zod.strictObject({
+  serviceId: zod
+    .string()
+    .min(getPrivateLinkServicePathServiceIdMin)
+    .max(getPrivateLinkServicePathServiceIdMax)
+    .regex(getPrivateLinkServicePathServiceIdRegExp)
+    .describe(
+      "The public pls resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Lists PrivateLink endpoints in this project, including both user-managed endpoints and read-only endpoints managed by platform services (`lease != null`).
+ * @summary List PrivateLink endpoints
+ */
+export const listPrivateLinkEndpointsQueryRegionIdMin = 33;
+export const listPrivateLinkEndpointsQueryRegionIdMax = 33;
+
+export const listPrivateLinkEndpointsQueryRegionIdRegExp = new RegExp(
+  "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listPrivateLinkEndpointsQueryVirtualPrivateCloudIdMin = 30;
+export const listPrivateLinkEndpointsQueryVirtualPrivateCloudIdMax = 30;
+
+export const listPrivateLinkEndpointsQueryVirtualPrivateCloudIdRegExp = new RegExp(
+  "^vpc_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listPrivateLinkEndpointsQuerySubnetIdMin = 33;
+export const listPrivateLinkEndpointsQuerySubnetIdMax = 33;
+
+export const listPrivateLinkEndpointsQuerySubnetIdRegExp = new RegExp(
+  "^subnet_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listPrivateLinkEndpointsQueryServiceIdMin = 30;
+export const listPrivateLinkEndpointsQueryServiceIdMax = 30;
+
+export const listPrivateLinkEndpointsQueryServiceIdRegExp = new RegExp(
+  "^pls_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const listPrivateLinkEndpointsQueryPageDefault = 1;
+export const listPrivateLinkEndpointsQueryPageMax = 2147483647;
+
+export const listPrivateLinkEndpointsQueryPageSizeDefault = 50;
+export const listPrivateLinkEndpointsQueryPageSizeMax = 200;
+
+export const ListPrivateLinkEndpointsQueryParams = zod.strictObject({
+  region_id: zod
+    .string()
+    .min(listPrivateLinkEndpointsQueryRegionIdMin)
+    .max(listPrivateLinkEndpointsQueryRegionIdMax)
+    .regex(listPrivateLinkEndpointsQueryRegionIdRegExp)
+    .optional()
+    .describe("Only PrivateLink endpoints in this region."),
+  virtual_private_cloud_id: zod
+    .string()
+    .min(listPrivateLinkEndpointsQueryVirtualPrivateCloudIdMin)
+    .max(listPrivateLinkEndpointsQueryVirtualPrivateCloudIdMax)
+    .regex(listPrivateLinkEndpointsQueryVirtualPrivateCloudIdRegExp)
+    .optional()
+    .describe("Only PrivateLink endpoints in this virtual private cloud."),
+  subnet_id: zod
+    .string()
+    .min(listPrivateLinkEndpointsQuerySubnetIdMin)
+    .max(listPrivateLinkEndpointsQuerySubnetIdMax)
+    .regex(listPrivateLinkEndpointsQuerySubnetIdRegExp)
+    .optional()
+    .describe("Only PrivateLink endpoints in this subnet."),
+  service_id: zod
+    .string()
+    .min(listPrivateLinkEndpointsQueryServiceIdMin)
+    .max(listPrivateLinkEndpointsQueryServiceIdMax)
+    .regex(listPrivateLinkEndpointsQueryServiceIdRegExp)
+    .optional()
+    .describe("Only PrivateLink endpoints connected to this PrivateLink service."),
+  page: zod
+    .int()
+    .min(1)
+    .max(listPrivateLinkEndpointsQueryPageMax)
+    .default(listPrivateLinkEndpointsQueryPageDefault)
+    .describe("1-based page number. Defaults to 1."),
+  page_size: zod
+    .int()
+    .min(1)
+    .max(listPrivateLinkEndpointsQueryPageSizeMax)
+    .default(listPrivateLinkEndpointsQueryPageSizeDefault)
+    .describe("Items per page. Defaults to 50; at most 200."),
+});
+
+/**
+ * Creates a PrivateLink endpoint inside a virtual private cloud subnet connected to a PrivateLink service in the same region.
+ *
+ * The endpoint allocates a dedicated private IPv4 address (`address`) within `subnet_id` and exposes the target service's TCP ports privately inside the virtual private cloud without traversing the public internet.
+ * @summary Create a PrivateLink endpoint
+ */
+export const CreatePrivateLinkEndpointBody = CreatePrivateLinkEndpointRequestBody;
+
+/**
+ * Returns a PrivateLink endpoint in this project.
+ * @summary Retrieve a PrivateLink endpoint
+ */
+export const getPrivateLinkEndpointPathEndpointIdMin = 30;
+export const getPrivateLinkEndpointPathEndpointIdMax = 30;
+
+export const getPrivateLinkEndpointPathEndpointIdRegExp = new RegExp(
+  "^ple_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const GetPrivateLinkEndpointParams = zod.strictObject({
+  endpointId: zod
+    .string()
+    .min(getPrivateLinkEndpointPathEndpointIdMin)
+    .max(getPrivateLinkEndpointPathEndpointIdMax)
+    .regex(getPrivateLinkEndpointPathEndpointIdRegExp)
+    .describe(
+      "The public ple resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
+ * Changes descriptive fields (`name` and `description`) only. Refused while managed by another platform service (`PRIVATE_LINK_ENDPOINT_LEASED`).
+ * @summary Update a PrivateLink endpoint
+ */
+export const updatePrivateLinkEndpointPathEndpointIdMin = 30;
+export const updatePrivateLinkEndpointPathEndpointIdMax = 30;
+
+export const updatePrivateLinkEndpointPathEndpointIdRegExp = new RegExp(
+  "^ple_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const UpdatePrivateLinkEndpointParams = zod.strictObject({
+  endpointId: zod
+    .string()
+    .min(updatePrivateLinkEndpointPathEndpointIdMin)
+    .max(updatePrivateLinkEndpointPathEndpointIdMax)
+    .regex(updatePrivateLinkEndpointPathEndpointIdRegExp)
+    .describe(
+      "The public ple resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+export const UpdatePrivateLinkEndpointBody = UpdatePrivateLinkEndpointRequestBody;
+
+/**
+ * Deletes the PrivateLink endpoint and releases its private IPv4 address back to the subnet.
+ *
+ * Refused while managed by another platform service (`PRIVATE_LINK_ENDPOINT_LEASED`) or while another operation runs (`PRIVATE_LINK_ENDPOINT_BUSY` / `COMPUTE_RESOURCE_BUSY`).
+ * @summary Delete a PrivateLink endpoint
+ */
+export const deletePrivateLinkEndpointPathEndpointIdMin = 30;
+export const deletePrivateLinkEndpointPathEndpointIdMax = 30;
+
+export const deletePrivateLinkEndpointPathEndpointIdRegExp = new RegExp(
+  "^ple_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const DeletePrivateLinkEndpointParams = zod.strictObject({
+  endpointId: zod
+    .string()
+    .min(deletePrivateLinkEndpointPathEndpointIdMin)
+    .max(deletePrivateLinkEndpointPathEndpointIdMax)
+    .regex(deletePrivateLinkEndpointPathEndpointIdRegExp)
+    .describe(
+      "The public ple resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.",
+    ),
+});
+
+/**
  * Lists the private images of this project, newest first, in every status: including while a capture is in progress and after it failed. Private images of other projects are never listed.
  *
  * A private image is usable only by the project that captured it from one of its instances. Its storage is metered by the hour on a subscription of the project.
@@ -3321,6 +3547,7 @@ export const GetQuotaParams = zod.strictObject({
       "elastic_ips",
       "nat_gateways",
       "load_balancers",
+      "private_link_endpoints",
       "security_groups",
       "security_group_rules",
       "volume_snapshots",
@@ -3328,7 +3555,7 @@ export const GetQuotaParams = zod.strictObject({
       "private_images",
     ])
     .describe(
-      "The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; nat_gateways=3; load_balancers=5; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.",
+      "The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; nat_gateways=3; load_balancers=5; private_link_endpoints=10; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.",
     ),
 });
 

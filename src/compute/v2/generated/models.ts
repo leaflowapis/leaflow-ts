@@ -930,6 +930,38 @@ export type LoadBalancerListenerId = string;
  */
 export type LoadBalancerTargetId = string;
 
+/**
+ * The public pls resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
+ * @minLength 30
+ * @maxLength 30
+ * @pattern ^pls_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type PrivateLinkServiceId = string;
+
+/**
+ * Compute PrivateLinkServiceListener TypeID. UUID text is not accepted.
+ * @minLength 33
+ * @maxLength 33
+ * @pattern ^plslis_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type PrivateLinkServiceListenerId = string;
+
+/**
+ * The public ple resource identifier. Only this fixed TypeID prefix is accepted; UUID text is not an alternative representation.
+ * @minLength 30
+ * @maxLength 30
+ * @pattern ^ple_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type PrivateLinkEndpointId = string;
+
+/**
+ * Compute PrivateLinkEndpointListener TypeID. UUID text is not accepted.
+ * @minLength 33
+ * @maxLength 33
+ * @pattern ^plelis_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type PrivateLinkEndpointListenerId = string;
+
 export type AttackDirection = (typeof AttackDirection)[keyof typeof AttackDirection];
 
 export const AttackDirection = {
@@ -2506,7 +2538,7 @@ export interface PublicImageListResponseBody {
 }
 
 /**
- * The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; nat_gateways=3; load_balancers=5; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.
+ * The resource or capacity constrained by a project quota in a region. Platform defaults: instances=5; vcpus=16; memory_mib=32768; volumes=20; volume_gib=500; virtual_private_clouds=3; virtual_private_cloud_subnets=20; network_interfaces=20; elastic_ips=3; nat_gateways=3; load_balancers=5; private_link_endpoints=10; security_groups=10; security_group_rules=100; volume_snapshots=20; volume_backups=20; private_images=20. memory_mib is measured in MiB and volume_gib in GiB. A zero limit permits no additional capacity; it is not unlimited.
  */
 export type QuotaResourceType = (typeof QuotaResourceType)[keyof typeof QuotaResourceType];
 
@@ -2522,6 +2554,7 @@ export const QuotaResourceType = {
   elastic_ips: "elastic_ips",
   nat_gateways: "nat_gateways",
   load_balancers: "load_balancers",
+  private_link_endpoints: "private_link_endpoints",
   security_groups: "security_groups",
   security_group_rules: "security_group_rules",
   volume_snapshots: "volume_snapshots",
@@ -4262,6 +4295,138 @@ export interface UpdateElasticIpPortForwardingRequestBody {
 }
 
 /**
+ * Transport protocol exposed by a PrivateLink listener.
+ */
+export type PrivateLinkProtocol = (typeof PrivateLinkProtocol)[keyof typeof PrivateLinkProtocol];
+
+export const PrivateLinkProtocol = {
+  tcp: "tcp",
+} as const;
+
+/**
+ * Availability state of a PrivateLink service.
+ */
+export type PrivateLinkServiceStatus =
+  (typeof PrivateLinkServiceStatus)[keyof typeof PrivateLinkServiceStatus];
+
+export const PrivateLinkServiceStatus = {
+  active: "active",
+} as const;
+
+/**
+ * One TCP port exposed by a PrivateLink service.
+ */
+export interface PrivateLinkServiceListener {
+  id: PrivateLinkServiceListenerId;
+  name: string;
+  protocol: PrivateLinkProtocol;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  port: number;
+}
+
+/**
+ * A platform service available for private VPC connectivity within a region.
+ */
+export interface PrivateLinkService {
+  id: PrivateLinkServiceId;
+  region_id: RegionId;
+  name: string;
+  description: string;
+  /** Platform service category providing this PrivateLink service. */
+  owner_service: string;
+  listeners: PrivateLinkServiceListener[];
+  status: PrivateLinkServiceStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PrivateLinkServiceListResponseBody {
+  items: PrivateLinkService[];
+  pagination: OffsetPagination;
+}
+
+/**
+ * `pending` or `creating` until provisioned, then `available`. `updating` or `deleting` is shown while an operation runs. `error` means provisioning failed; delete it and create another.
+ */
+export type PrivateLinkEndpointStatus =
+  (typeof PrivateLinkEndpointStatus)[keyof typeof PrivateLinkEndpointStatus];
+
+export const PrivateLinkEndpointStatus = {
+  pending: "pending",
+  creating: "creating",
+  available: "available",
+  updating: "updating",
+  deleting: "deleting",
+  error: "error",
+  deleted: "deleted",
+} as const;
+
+/**
+ * One TCP port exposed on a PrivateLink endpoint's private IPv4 address.
+ */
+export interface PrivateLinkEndpointListener {
+  id: PrivateLinkEndpointListenerId;
+  name: string;
+  protocol: PrivateLinkProtocol;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  port: number;
+}
+
+/**
+ * A private VPC endpoint connecting a subnet to a platform service over a private IPv4 address.
+ */
+export interface PrivateLinkEndpoint {
+  id: PrivateLinkEndpointId;
+  region_id: RegionId;
+  virtual_private_cloud_id: VirtualPrivateCloudId;
+  subnet_id: SubnetId;
+  /** Target PrivateLink service identifier; null for dedicated platform-managed endpoints. */
+  service_id: PrivateLinkServiceId | null;
+  name: string;
+  description: string;
+  /** Private IPv4 address allocated in `subnet_id`; null until provisioned. */
+  address: Ipv4HostAddress | null;
+  listeners: PrivateLinkEndpointListener[];
+  /** Platform service currently managing this endpoint; null when user-managed. */
+  lease: ResourceLease | null;
+  status: PrivateLinkEndpointStatus;
+  /** Most recent operation started on this endpoint; null when none has been recorded. */
+  latest_operation: LatestOperation | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PrivateLinkEndpointListResponseBody {
+  items: PrivateLinkEndpoint[];
+  pagination: OffsetPagination;
+}
+
+export interface CreatePrivateLinkEndpointRequestBody {
+  subnet_id: SubnetId;
+  service_id: PrivateLinkServiceId;
+  /** @maxLength 128 */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+}
+
+/**
+ * Descriptive fields of a PrivateLink endpoint; at least one must be provided.
+ */
+export interface UpdatePrivateLinkEndpointRequestBody {
+  /** @maxLength 128 */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+}
+
+/**
  * An elastic IP identifier, or `-` to read across every elastic IP of the project (AIP-159).
  * @pattern ^(?:-|eip_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25})$
  */
@@ -4788,6 +4953,61 @@ export type ListVirtualIpsParams = {
    * Only virtual IPs in this subnet.
    */
   subnet_id?: SubnetId;
+};
+
+export type ListPrivateLinkServicesParams = {
+  /**
+   * Only PrivateLink services in this region.
+   */
+  region_id?: RegionId;
+  /**
+   * Only PrivateLink services offered by this platform service category.
+   * @maxLength 64
+   */
+  owner_service?: string;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
+};
+
+export type ListPrivateLinkEndpointsParams = {
+  /**
+   * Only PrivateLink endpoints in this region.
+   */
+  region_id?: RegionId;
+  /**
+   * Only PrivateLink endpoints in this virtual private cloud.
+   */
+  virtual_private_cloud_id?: VirtualPrivateCloudId;
+  /**
+   * Only PrivateLink endpoints in this subnet.
+   */
+  subnet_id?: SubnetId;
+  /**
+   * Only PrivateLink endpoints connected to this PrivateLink service.
+   */
+  service_id?: PrivateLinkServiceId;
+  /**
+   * 1-based page number. Defaults to 1.
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  page?: number;
+  /**
+   * Items per page. Defaults to 50; at most 200.
+   * @minimum 1
+   * @maximum 200
+   */
+  page_size?: number;
 };
 
 export type ListPrivateImagesParams = {
