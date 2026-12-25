@@ -14,6 +14,7 @@
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
  * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
+ * - **Platform-managed resources.** Resources provisioned by another platform service appear read-only with a non-null `managed_by` identifying the managing service and owning resource. Direct mutations, lifecycle operations, and deletion through Compute are refused with 409 (`<RESOURCE>_LEASED`, such as `INSTANCE_LEASED` or `VOLUME_LEASED`); manage them through the owning platform service instead.
  *
  * ## Identifiers
  *
@@ -29,6 +30,7 @@ import { InstanceRestriction } from "./instanceRestriction.zod.js";
 import { InstanceTypeId } from "./instanceTypeId.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
 import { LaunchTemplateId } from "./launchTemplateId.zod.js";
+import { ManagedBy } from "./managedBy.zod.js";
 import { RegionId } from "./regionId.zod.js";
 import { ReleaseSetItem } from "./releaseSetItem.zod.js";
 import { SubnetId } from "./subnetId.zod.js";
@@ -49,13 +51,18 @@ export const Instance = zod.strictObject({
   image_id: zod
     .union([ImageId, zod.null()])
     .describe(
-      "Non-empty when the instance was created from an image, public or private. `image_type` says which collection holds it",
+      "Non-empty when the instance was created from an image (public, private, or platform). `image_type` says which collection holds it",
     ),
   image_type: zod
-    .union([zod.literal("public"), zod.literal("private"), zod.literal(null)])
+    .union([
+      zod.literal("public"),
+      zod.literal("private"),
+      zod.literal("platform"),
+      zod.literal(null),
+    ])
     .nullable()
     .describe(
-      "Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`. Null when the instance boots from a volume and therefore has no image",
+      "Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`, and `platform` means a platform-managed image used by managed instances. Null when the instance boots from a volume and therefore has no image",
     ),
   image: zod
     .union([ImageSummary, zod.null()])
@@ -194,6 +201,10 @@ export const Instance = zod.strictObject({
     .describe(
       "The most recent operation started on the instance; null when none has been recorded.",
     ),
+  managed_by: zod
+    .union([ManagedBy, zod.null()])
+    .optional()
+    .describe("Platform service managing this instance; absent or null when user-managed."),
   join_fleet: zod
     .boolean()
     .describe(

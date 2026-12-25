@@ -14,6 +14,7 @@
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
  * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
+ * - **Platform-managed resources.** Resources provisioned by another platform service appear read-only with a non-null `managed_by` identifying the managing service and owning resource. Direct mutations, lifecycle operations, and deletion through Compute are refused with 409 (`<RESOURCE>_LEASED`, such as `INSTANCE_LEASED` or `VOLUME_LEASED`); manage them through the owning platform service instead.
  *
  * ## Identifiers
  *
@@ -28,6 +29,7 @@ import { InternetChargeType } from "./internetChargeType.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
+import { ManagedBy } from "./managedBy.zod.js";
 import { RegionId } from "./regionId.zod.js";
 import { ReleaseSetItem } from "./releaseSetItem.zod.js";
 import { VirtualPrivateCloudId } from "./virtualPrivateCloudId.zod.js";
@@ -133,6 +135,10 @@ export const ElasticIp = zod
       .describe(
         "The most recent operation started on the elastic IP; null when none has been recorded.",
       ),
+    managed_by: zod
+      .union([ManagedBy, zod.null()])
+      .optional()
+      .describe("Platform service managing this elastic IP; absent or null when user-managed."),
     active_attack: zod
       .union([ActiveAttackSummary, zod.null()])
       .describe(

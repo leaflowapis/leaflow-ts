@@ -14,6 +14,7 @@
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
  * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
+ * - **Platform-managed resources.** Resources provisioned by another platform service appear read-only with a non-null `managed_by` identifying the managing service and owning resource. Direct mutations, lifecycle operations, and deletion through Compute are refused with 409 (`<RESOURCE>_LEASED`, such as `INSTANCE_LEASED` or `VOLUME_LEASED`); manage them through the owning platform service instead.
  *
  * ## Identifiers
  *
@@ -538,6 +539,18 @@ export interface LatestOperation {
 }
 
 /**
+ * Read-only reference to the platform service managing this Compute resource.
+ */
+export interface ManagedBy {
+  /** Platform service managing this resource (for example, `grove`). */
+  service: string;
+  /** Identifier of the owning resource in the managing platform service. */
+  resource_id: string;
+  /** Timestamp when the platform service began managing this resource. */
+  managed_at: string;
+}
+
+/**
  * Compute AttackIncident TypeID. UUID text is not accepted.
  * @minLength 41
  * @maxLength 41
@@ -658,6 +671,8 @@ export interface ElasticIp {
   association: ElasticIpAssociation | null;
   /** The most recent operation started on the elastic IP; null when none has been recorded. */
   latest_operation: LatestOperation | null;
+  /** Platform service managing this elastic IP; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   /** The active attack or blackhole mitigation affecting this address; null when no attack is active. */
   active_attack: ActiveAttackSummary | null;
   /**
@@ -1150,7 +1165,7 @@ export interface InstanceTypeListResponseBody {
 }
 
 /**
- * Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`. Null when the instance boots from a volume and therefore has no image
+ * Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`, and `platform` means a platform-managed image used by managed instances. Null when the instance boots from a volume and therefore has no image
  * @nullable
  */
 export type InstanceImageType = (typeof InstanceImageType)[keyof typeof InstanceImageType] | null;
@@ -1158,20 +1173,22 @@ export type InstanceImageType = (typeof InstanceImageType)[keyof typeof Instance
 export const InstanceImageType = {
   public: "public",
   private: "private",
+  platform: "platform",
 } as const;
 
 /**
- * Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`.
+ * Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`, and `platform` means a platform-managed image used by managed instances (such as Kubernetes nodes or container runtimes; not directly selectable when launching standalone instances).
  */
 export type ImageSummaryType = (typeof ImageSummaryType)[keyof typeof ImageSummaryType];
 
 export const ImageSummaryType = {
   public: "public",
   private: "private",
+  platform: "platform",
 } as const;
 
 /**
- * Sale status of a public image (`on_sale` or `off_sale`). Null for private images.
+ * Sale status of a public image (`on_sale` or `off_sale`). Null for private and platform images.
  * @nullable
  */
 export type ImageSummarySaleStatus =
@@ -1188,7 +1205,7 @@ export const ImageSummarySaleStatus = {
  */
 export interface ImageSummary {
   id: ImageId;
-  /** Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`. */
+  /** Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`, and `platform` means a platform-managed image used by managed instances (such as Kubernetes nodes or container runtimes; not directly selectable when launching standalone instances). */
   type: ImageSummaryType;
   name: string;
   os_family: string;
@@ -1208,7 +1225,7 @@ export interface ImageSummary {
   /** Whether instances created from this image can join Leaflow Fleet (`join_fleet`). */
   supports_fleet: boolean;
   /**
-   * Sale status of a public image (`on_sale` or `off_sale`). Null for private images.
+   * Sale status of a public image (`on_sale` or `off_sale`). Null for private and platform images.
    * @nullable
    */
   sale_status: ImageSummarySaleStatus;
@@ -1341,10 +1358,10 @@ export interface Instance {
   /** Hostname inside the instance; equals the instance id */
   hostname: string;
   id: InstanceId;
-  /** Non-empty when the instance was created from an image, public or private. `image_type` says which collection holds it */
+  /** Non-empty when the instance was created from an image (public, private, or platform). `image_type` says which collection holds it */
   image_id: ImageId | null;
   /**
-   * Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`. Null when the instance boots from a volume and therefore has no image
+   * Which collection `image_id` belongs to. `public` means `/public-images`, `private` means `/private-images`, and `platform` means a platform-managed image used by managed instances. Null when the instance boots from a volume and therefore has no image
    * @nullable
    */
   image_type: InstanceImageType;
@@ -1427,6 +1444,8 @@ export interface Instance {
   launch_template_version_number: number | null;
   /** The most recent operation started on the instance; null when none has been recorded. */
   latest_operation: LatestOperation | null;
+  /** Platform service managing this instance; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   /** Whether the instance is configured to join Leaflow Fleet. The value is set at creation and retained across rebuilds unless a rebuild specifies a new value. */
   join_fleet: boolean;
   /** Whether the operating system with which the instance was created or last rebuilt supports Leaflow Fleet. The value reflects that specific image build; other builds of the same operating system may differ. */
@@ -2169,7 +2188,8 @@ export interface NetworkInterfaceAttachment {
 }
 
 /**
- * Read-only reference to the platform service currently using this Compute resource.
+ * Read-only reference to the platform service currently using this Compute resource. Deprecated: superseded by ManagedBy (managed_by). Retained for backward compatibility.
+ * @deprecated
  */
 export interface ResourceLease {
   /** Name of the platform service using this resource. */
@@ -2192,8 +2212,13 @@ export interface NetworkInterface {
   /** IPv4 and IPv6 addresses of this network interface. Each interface has one primary IPv4 address and may have secondary IPv4 addresses. When an IPv6 CIDR block is associated with its virtual private cloud, the interface also receives one primary IPv6 address automatically, including interfaces created before the association. Disassociating the block removes that IPv6 address without removing IPv4 addresses. */
   addresses: NetworkInterfaceAddress[];
   attachment: NetworkInterfaceAttachment | null;
-  /** Platform service currently using this network interface; absent or null when not managed by another service. */
+  /**
+   * Deprecated; use `managed_by` instead. Platform service currently using this network interface; absent or null when not managed by another service.
+   * @deprecated
+   */
   lease?: ResourceLease | null;
+  /** Platform service managing this network interface; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   /** `pending` until the interface is created, then `available`. `error` means its creation failed or it is broken; delete it and create another. A value naming an operation in progress (`attaching`, `detaching`, `associating_elastic_ip`, `updating_security_groups`, `adding_address`, `removing_address`, `deleting`) is shown while that operation runs; the interface refuses another operation until it ends. */
   status: NetworkInterfaceStatus;
   /** The most recent operation started on the network interface; null when none has been recorded. */
@@ -2286,8 +2311,13 @@ export interface VirtualIp {
    * @minimum 1
    */
   generation: number;
-  /** Platform service currently managing this virtual IP; absent or null when user-managed. */
+  /**
+   * Deprecated; use `managed_by` instead. Platform service currently managing this virtual IP; absent or null when user-managed.
+   * @deprecated
+   */
   lease?: ResourceLease | null;
+  /** Platform service managing this virtual IP; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   /** `pending` until created, then `available`. `error` means creation failed; delete it and create another. `deleting` is shown while deletion runs. */
   status: VirtualIpStatus;
   /** The most recent operation started on the virtual IP; null when none has been recorded. */
@@ -3321,6 +3351,8 @@ export interface VolumeSnapshotResource {
   release_set: ReleaseSetItem[];
   /** The most recent operation started on the snapshot; null when none has been recorded. */
   latest_operation: LatestOperation | null;
+  /** Platform service managing this snapshot; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
 }
 
 /**
@@ -3593,6 +3625,8 @@ export interface VolumeResource {
   attachment: VolumeAttachment | null;
   /** The most recent operation started on the volume; null when none has been recorded. */
   latest_operation: LatestOperation | null;
+  /** Platform service managing this volume; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
 }
 
 /**
@@ -3800,8 +3834,13 @@ export interface NatGateway {
   access_state: NatGatewayAccessState;
   /** @nullable */
   failure_reason: NatGatewayFailureReason;
-  /** Platform service currently managing this NAT gateway; null when user-managed. */
+  /**
+   * Deprecated; use `managed_by` instead. Platform service currently managing this NAT gateway; null when user-managed.
+   * @deprecated
+   */
   lease: ResourceLease | null;
+  /** Platform service managing this NAT gateway; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   /** Most recent operation started on this NAT gateway; null when none has been recorded. */
   latest_operation: LatestOperation | null;
   created_at: string;
@@ -4002,8 +4041,13 @@ export interface LoadBalancer {
   admin_state_up: boolean;
   status: LoadBalancerStatus;
   operating_status: LoadBalancerOperatingStatus;
-  /** Platform service currently managing this load balancer; null when user-managed. */
+  /**
+   * Deprecated; use `managed_by` instead. Platform service currently managing this load balancer; null when user-managed.
+   * @deprecated
+   */
   lease: ResourceLease | null;
+  /** Platform service managing this load balancer; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   /** Most recent operation started on this load balancer; null when none has been recorded. */
   latest_operation: LatestOperation | null;
   created_at: string;
@@ -4393,8 +4437,13 @@ export interface PrivateLinkEndpoint {
   /** Private IPv4 address allocated in `subnet_id`; null until provisioned. */
   address: Ipv4HostAddress | null;
   listeners: PrivateLinkEndpointListener[];
-  /** Platform service currently managing this endpoint; null when user-managed. */
+  /**
+   * Deprecated; use `managed_by` instead. Platform service currently managing this endpoint; null when user-managed.
+   * @deprecated
+   */
   lease: ResourceLease | null;
+  /** Platform service managing this endpoint; absent or null when user-managed. */
+  managed_by?: ManagedBy | null;
   status: PrivateLinkEndpointStatus;
   /** Most recent operation started on this endpoint; null when none has been recorded. */
   latest_operation: LatestOperation | null;

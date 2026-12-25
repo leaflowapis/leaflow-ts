@@ -14,6 +14,7 @@
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409 `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
  * - **Operations.** Custom methods are `POST` on the resource path followed by `:` and the verb. A request that takes time answers 202, and the resource's `status` names the operation until it ends. A resource with an operation in progress refuses another with 409 `COMPUTE_RESOURCE_BUSY`. For `COMPUTE_RESOURCE_BUSY`, `metadata.resource_type` (such as `instance` or `elastic_ip`), `metadata.resource_id`, and `metadata.operation` name the busy resource and in-progress operation. `PATCH` changes descriptive fields only.
  * - **Passwords.** A password the platform generates appears only in the response that creates it.
+ * - **Platform-managed resources.** Resources provisioned by another platform service appear read-only with a non-null `managed_by` identifying the managing service and owning resource. Direct mutations, lifecycle operations, and deletion through Compute are refused with 409 (`<RESOURCE>_LEASED`, such as `INSTANCE_LEASED` or `VOLUME_LEASED`); manage them through the owning platform service instead.
  *
  * ## Identifiers
  *
@@ -29,9 +30,9 @@ export const ImageSummary = zod
   .strictObject({
     id: ImageId,
     type: zod
-      .enum(["public", "private"])
+      .enum(["public", "private", "platform"])
       .describe(
-        "Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`.",
+        "Which collection the image belongs to. `public` means `/public-images`, `private` means `/private-images`, and `platform` means a platform-managed image used by managed instances (such as Kubernetes nodes or container runtimes; not directly selectable when launching standalone instances).",
       ),
     name: zod.string(),
     os_family: zod.string(),
@@ -57,7 +58,7 @@ export const ImageSummary = zod
       .union([zod.literal("on_sale"), zod.literal("off_sale"), zod.literal(null)])
       .nullable()
       .describe(
-        "Sale status of a public image (`on_sale` or `off_sale`). Null for private images.",
+        "Sale status of a public image (`on_sale` or `off_sale`). Null for private and platform images.",
       ),
     available: zod
       .boolean()
