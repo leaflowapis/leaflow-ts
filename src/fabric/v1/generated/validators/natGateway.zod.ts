@@ -42,7 +42,6 @@ import { NatGatewayId } from "./natGatewayId.zod.js";
 import { NatGatewayStatus } from "./natGatewayStatus.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
-import { ResourceLocks } from "./resourceLocks.zod.js";
 
 export const natGatewayBandwidthMbpsMin = 0;
 
@@ -73,9 +72,6 @@ export const NatGateway = zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this NAT gateway; null when unbilled."),
-    locks: ResourceLocks.describe(
-      "Active concurrency and access locks held on this NAT gateway; empty when unlocked.",
-    ),
     controller_type: zod
       .string()
       .max(natGatewayControllerTypeMax)

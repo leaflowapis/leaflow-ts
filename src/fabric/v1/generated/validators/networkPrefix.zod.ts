@@ -39,7 +39,6 @@ import { NetworkId } from "./networkId.zod.js";
 import { NetworkPrefixId } from "./networkPrefixId.zod.js";
 import { NetworkPrefixSourceType } from "./networkPrefixSourceType.zod.js";
 import { NetworkPrefixState } from "./networkPrefixState.zod.js";
-import { ResourceLocks } from "./resourceLocks.zod.js";
 
 export const networkPrefixControllerTypeMax = 64;
 
@@ -67,9 +66,6 @@ export const NetworkPrefix = zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID for billable prefixes; null for unbilled prefixes."),
-    locks: ResourceLocks.describe(
-      "Active concurrency and access locks held on this prefix; empty when unlocked.",
-    ),
     controller_type: zod
       .string()
       .max(networkPrefixControllerTypeMax)
@@ -87,7 +83,7 @@ export const NetworkPrefix = zod
     updated_at: zod.iso.datetime({ offset: true }),
   })
   .describe(
-    "Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline\nBilling subscription identifier and active resource `locks`.",
+    "Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline\nBilling subscription identifier.",
   );
 
 export type NetworkPrefix = zod.input<typeof NetworkPrefix>;

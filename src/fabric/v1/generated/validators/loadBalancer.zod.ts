@@ -43,7 +43,6 @@ import { LoadBalancerStatus } from "./loadBalancerStatus.zod.js";
 import { LoadBalancerType } from "./loadBalancerType.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
-import { ResourceLocks } from "./resourceLocks.zod.js";
 import { SubnetId } from "./subnetId.zod.js";
 
 export const loadBalancerControllerTypeMax = 64;
@@ -75,9 +74,6 @@ export const LoadBalancer = zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this load balancer; null when unbilled."),
-    locks: ResourceLocks.describe(
-      "Active concurrency and access locks held on this load balancer; empty when unlocked.",
-    ),
     controller_type: zod
       .string()
       .max(loadBalancerControllerTypeMax)

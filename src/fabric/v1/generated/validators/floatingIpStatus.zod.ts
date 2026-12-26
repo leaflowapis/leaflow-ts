@@ -37,6 +37,7 @@ import * as zod from "zod";
 export const FloatingIpStatus = zod.enum([
   "pending",
   "available",
+  "suspended",
   "associating",
   "disassociating",
   "updating_bandwidth",

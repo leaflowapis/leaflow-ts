@@ -258,46 +258,6 @@ export interface Labels {
 }
 
 /**
- * Enforcement effect of a resource lock.
- * - `suspend`: Suspends data-plane access and blocks control-plane mutations while permitting recovery or reclamation.
- * - `read_only`: Preserves data-plane operation while blocking control-plane mutations and deletion.
- * - `no_delete`: Allows normal operation and mutations while blocking deletion.
- */
-export type LockEffect = (typeof LockEffect)[keyof typeof LockEffect];
-
-export const LockEffect = {
-  suspend: "suspend",
-  read_only: "read_only",
-  no_delete: "no_delete",
-} as const;
-
-/**
- * A single named lock held on a resource. At most one entry exists per `type`.
- */
-export interface ResourceLock {
-  /**
-   * Semantic lock type (unique merge key per resource, for example `payment_overdue`, `abuse`, `delete_protection`).
-   * @minLength 1
-   * @maxLength 64
-   * @pattern ^[a-z][a-z0-9_]{0,63}$
-   */
-  type: string;
-  effect: LockEffect;
-  /**
-   * Optional human-readable explanation for why the lock is held.
-   * @maxLength 512
-   */
-  message?: string;
-  /** Timestamp when this lock was first placed or its effect changed. */
-  created_at: string;
-}
-
-/**
- * Ordered list of active locks held on a resource; empty array when unlocked.
- */
-export type ResourceLocks = ResourceLock[];
-
-/**
  * What the internet component of a floating IP or NAT gateway charges for.
  * - `bandwidth`: Charges for the outbound bandwidth ceiling, prepaid or metered while active.
  * - `traffic`: Charges pay-as-you-go for outbound bytes sent to the internet; `bandwidth_mbps` acts only as a ceiling. Inbound traffic is never charged.
@@ -715,6 +675,7 @@ export const NetworkPrefixState = {
   pending: "pending",
   associating: "associating",
   active: "active",
+  suspended: "suspended",
   disassociating: "disassociating",
   failed: "failed",
 } as const;
@@ -729,7 +690,7 @@ export const NetworkPrefixIpVersion = {
 
 /**
  * Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline
- * Billing subscription identifier and active resource `locks`.
+ * Billing subscription identifier.
  */
 export interface NetworkPrefix {
   id: NetworkPrefixId;
@@ -752,8 +713,6 @@ export interface NetworkPrefix {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Active concurrency and access locks held on this prefix; empty when unlocked. */
-  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this prefix's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -1384,6 +1343,7 @@ export type FloatingIpStatus = (typeof FloatingIpStatus)[keyof typeof FloatingIp
 export const FloatingIpStatus = {
   pending: "pending",
   available: "available",
+  suspended: "suspended",
   associating: "associating",
   disassociating: "disassociating",
   updating_bandwidth: "updating_bandwidth",
@@ -1500,8 +1460,6 @@ export interface FloatingIp {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Active concurrency and access locks held on this floating IP; empty when unlocked. */
-  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this floating IP's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -1711,6 +1669,7 @@ export type NatGatewayStatus = (typeof NatGatewayStatus)[keyof typeof NatGateway
 export const NatGatewayStatus = {
   pending: "pending",
   available: "available",
+  suspended: "suspended",
   updating_bandwidth: "updating_bandwidth",
   updating_internet_charge_type: "updating_internet_charge_type",
   suspending: "suspending",
@@ -1748,8 +1707,6 @@ export interface NatGateway {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Active concurrency and access locks held on this NAT gateway; empty when unlocked. */
-  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this NAT gateway's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -1854,6 +1811,7 @@ export type LoadBalancerStatus = (typeof LoadBalancerStatus)[keyof typeof LoadBa
 export const LoadBalancerStatus = {
   pending: "pending",
   available: "available",
+  suspended: "suspended",
   updating: "updating",
   deleting: "deleting",
   error: "error",
@@ -1943,8 +1901,6 @@ export interface LoadBalancer {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Active concurrency and access locks held on this load balancer; empty when unlocked. */
-  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this load balancer's lifecycle; null when user-controlled.
    * @maxLength 64

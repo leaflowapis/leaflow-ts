@@ -38,6 +38,7 @@ export const NetworkPrefixState = zod.enum([
   "pending",
   "associating",
   "active",
+  "suspended",
   "disassociating",
   "failed",
 ]);

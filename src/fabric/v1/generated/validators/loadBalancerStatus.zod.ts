@@ -37,6 +37,7 @@ import * as zod from "zod";
 export const LoadBalancerStatus = zod.enum([
   "pending",
   "available",
+  "suspended",
   "updating",
   "deleting",
   "error",

@@ -44,7 +44,6 @@ import { Labels } from "./labels.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
-import { ResourceLocks } from "./resourceLocks.zod.js";
 
 export const floatingIpBandwidthMbpsMin = 0;
 
@@ -76,9 +75,6 @@ export const FloatingIp = zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this floating IP; null when unbilled."),
-    locks: ResourceLocks.describe(
-      "Active concurrency and access locks held on this floating IP; empty when unlocked.",
-    ),
     controller_type: zod
       .string()
       .max(floatingIpControllerTypeMax)

@@ -37,6 +37,7 @@ import * as zod from "zod";
 export const NatGatewayStatus = zod.enum([
   "pending",
   "available",
+  "suspended",
   "updating_bandwidth",
   "updating_internet_charge_type",
   "suspending",
