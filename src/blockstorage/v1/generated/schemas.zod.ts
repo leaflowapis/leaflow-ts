@@ -26,7 +26,7 @@
  *   (`:resize`, `:retype`, `:restore`). Asynchronous operations return 202 and reflect progress in `status` and
  *   `latest_operation`.
  * - **Identifiers.** Block Storage resource IDs use the canonical TypeID prefixes declared in `common.yaml` (`region_`,
- *   `az_`, `voltype_`, `vol_`, `volatt_`, `volsnap_`, `volbkp_`). Project, order, checkout session, subscription, and
+ *   `zone_`, `voltype_`, `vol_`, `volatt_`, `volsnap_`, `volbkp_`). Project, order, checkout session, subscription, and
  *   Billing Plan identifiers are UUIDs.
  * OpenAPI spec version: 1.0.0
  */
@@ -105,11 +105,11 @@ export const listVolumeTypesQueryRegionIdMax = 33;
 export const listVolumeTypesQueryRegionIdRegExp = new RegExp(
   "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
-export const listVolumeTypesQueryAvailabilityZoneIdMin = 29;
-export const listVolumeTypesQueryAvailabilityZoneIdMax = 29;
+export const listVolumeTypesQueryAvailabilityZoneIdMin = 31;
+export const listVolumeTypesQueryAvailabilityZoneIdMax = 31;
 
 export const listVolumeTypesQueryAvailabilityZoneIdRegExp = new RegExp(
-  "^az_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+  "^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
 export const listVolumeTypesQueryQMax = 255;
 
@@ -185,11 +185,11 @@ export const listVolumesQueryRegionIdMax = 33;
 export const listVolumesQueryRegionIdRegExp = new RegExp(
   "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
-export const listVolumesQueryAvailabilityZoneIdMin = 29;
-export const listVolumesQueryAvailabilityZoneIdMax = 29;
+export const listVolumesQueryAvailabilityZoneIdMin = 31;
+export const listVolumesQueryAvailabilityZoneIdMax = 31;
 
 export const listVolumesQueryAvailabilityZoneIdRegExp = new RegExp(
-  "^az_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+  "^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
 export const listVolumesQueryVolumeTypeIdMin = 34;
 export const listVolumesQueryVolumeTypeIdMax = 34;
@@ -459,11 +459,11 @@ export const listVolumeSnapshotsQueryRegionIdMax = 33;
 export const listVolumeSnapshotsQueryRegionIdRegExp = new RegExp(
   "^region_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
-export const listVolumeSnapshotsQueryAvailabilityZoneIdMin = 29;
-export const listVolumeSnapshotsQueryAvailabilityZoneIdMax = 29;
+export const listVolumeSnapshotsQueryAvailabilityZoneIdMin = 31;
+export const listVolumeSnapshotsQueryAvailabilityZoneIdMax = 31;
 
 export const listVolumeSnapshotsQueryAvailabilityZoneIdRegExp = new RegExp(
-  "^az_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+  "^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
 export const listVolumeSnapshotsQueryVolumeIdMin = 30;
 export const listVolumeSnapshotsQueryVolumeIdMax = 30;

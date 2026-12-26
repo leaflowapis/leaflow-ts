@@ -26,7 +26,7 @@
  *   (`:resize`, `:retype`, `:restore`). Asynchronous operations return 202 and reflect progress in `status` and
  *   `latest_operation`.
  * - **Identifiers.** Block Storage resource IDs use the canonical TypeID prefixes declared in `common.yaml` (`region_`,
- *   `az_`, `voltype_`, `vol_`, `volatt_`, `volsnap_`, `volbkp_`). Project, order, checkout session, subscription, and
+ *   `zone_`, `voltype_`, `vol_`, `volatt_`, `volsnap_`, `volbkp_`). Project, order, checkout session, subscription, and
  *   Billing Plan identifiers are UUIDs.
  * OpenAPI spec version: 1.0.0
  */
@@ -40,9 +40,9 @@ export type RegionId = string;
 
 /**
  * Canonical AvailabilityZone TypeID. UUID text is not accepted.
- * @minLength 29
- * @maxLength 29
- * @pattern ^az_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ * @minLength 31
+ * @maxLength 31
+ * @pattern ^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
  */
 export type AvailabilityZoneId = string;
 

@@ -26,17 +26,17 @@
  *   (`:resize`, `:retype`, `:restore`). Asynchronous operations return 202 and reflect progress in `status` and
  *   `latest_operation`.
  * - **Identifiers.** Block Storage resource IDs use the canonical TypeID prefixes declared in `common.yaml` (`region_`,
- *   `az_`, `voltype_`, `vol_`, `volatt_`, `volsnap_`, `volbkp_`). Project, order, checkout session, subscription, and
+ *   `zone_`, `voltype_`, `vol_`, `volatt_`, `volsnap_`, `volbkp_`). Project, order, checkout session, subscription, and
  *   Billing Plan identifiers are UUIDs.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 
-export const AvailabilityZoneIdMin = 29;
-export const AvailabilityZoneIdMax = 29;
+export const AvailabilityZoneIdMin = 31;
+export const AvailabilityZoneIdMax = 31;
 
 export const AvailabilityZoneIdRegExp = new RegExp(
-  "^az_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+  "^zone_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
 );
 
 export const AvailabilityZoneId = zod
