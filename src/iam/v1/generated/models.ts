@@ -69,6 +69,21 @@ export interface GrantResource {
   rules: RuleResource[] | null;
 }
 
+export type ProjectRestrictionResourceEffect =
+  (typeof ProjectRestrictionResourceEffect)[keyof typeof ProjectRestrictionResourceEffect];
+
+export const ProjectRestrictionResourceEffect = {
+  NoWrite: "NoWrite",
+  NoAccess: "NoAccess",
+} as const;
+
+export interface ProjectRestrictionResource {
+  key: string;
+  value: string;
+  effect: ProjectRestrictionResourceEffect;
+  reason: string;
+}
+
 export type ProjectTraitResourceEffect =
   (typeof ProjectTraitResourceEffect)[keyof typeof ProjectTraitResourceEffect];
 
@@ -77,6 +92,9 @@ export const ProjectTraitResourceEffect = {
   NoAccess: "NoAccess",
 } as const;
 
+/**
+ * @deprecated
+ */
 export interface ProjectTraitResource {
   key: string;
   value: string;
@@ -97,6 +115,8 @@ export const ProjectResourceStatus = {
 } as const;
 
 export interface ProjectResource {
+  restrictions?: ProjectRestrictionResource[];
+  /** @deprecated */
   traits: ProjectTraitResource[];
   /** @nullable */
   deletion_requested_at: string | null;
@@ -156,6 +176,8 @@ export interface QuotaListResponseBody {
 }
 
 export interface MembershipResource {
+  restrictions?: ProjectRestrictionResource[];
+  /** @deprecated */
   traits: ProjectTraitResource[];
   /** @nullable */
   deleted_at: string | null;
