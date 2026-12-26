@@ -3,8 +3,8 @@
  * Do not edit manually.
  * Leaflow Fabric API
  * Software-defined networking primitives: private networks, prefixes, subnets, routes, peerings, ports, security
- * groups, virtual IPs, floating IPs with port forwarding, NAT gateways, load balancers, traffic usage, DDoS attack
- * incidents, and regional quotas.
+ * groups, virtual IPs, floating IPs with port forwarding, NAT gateways, load balancers, PrivateLink services and
+ * endpoints, traffic usage, DDoS attack incidents, and regional quotas.
  *
  * ## Authentication
  *
@@ -27,8 +27,9 @@
  *   `latest_operation`.
  * - **Identifiers.** Fabric resource IDs use the canonical TypeID prefixes declared in `common.yaml` (`net_`,
  *   `netpfx_`, `subnet_`, `route_`, `peering_`, `port_`, `portaddr_`, `sg_`, `sgrule_`, `vip_`, `fip_`,
- *   `fipbinding_`, `fipfwd_`, `nat_`, `lb_`, `lblistener_`, `lbtarget_`, `line_`, `region_`, `attackincident_`).
- *   Project, order, checkout session, subscription, and Billing Plan identifiers are UUIDs.
+ *   `fipbinding_`, `fipfwd_`, `nat_`, `lb_`, `lblistener_`, `lbtarget_`, `pls_`, `plslis_`, `ple_`, `plelis_`,
+ *   `line_`, `region_`, `attackincident_`). Project, order, checkout session, subscription, and Billing Plan
+ *   identifiers are UUIDs.
  * OpenAPI spec version: 1.0.0
  */
 import { decodeResponse } from "../../../response.js";
@@ -59,6 +60,7 @@ import type {
   CreateNetworkRouteRequestBody,
   CreatePortAddressRequestBody,
   CreatePortRequestBody,
+  CreatePrivateLinkEndpointRequestBody,
   CreateSecurityGroupRequestBody,
   CreateSecurityGroupRuleRequestBody,
   CreateSubnetRequestBody,
@@ -95,6 +97,8 @@ import type {
   ListNetworksParams,
   ListPeeringsParams,
   ListPortsParams,
+  ListPrivateLinkEndpointsParams,
+  ListPrivateLinkServicesParams,
   ListQuotasParams,
   ListRoutesParams,
   ListSecurityGroupRulesParams,
@@ -131,6 +135,12 @@ import type {
   PortAddressId,
   PortId,
   PortListResponseBody,
+  PrivateLinkEndpoint,
+  PrivateLinkEndpointId,
+  PrivateLinkEndpointListResponseBody,
+  PrivateLinkService,
+  PrivateLinkServiceId,
+  PrivateLinkServiceListResponseBody,
   ProjectQuotaListResponseBody,
   RegionCapabilityListResponseBody,
   ReplaceLoadBalancerListenerTargetsRequestBody,
@@ -155,6 +165,7 @@ import type {
   UpdateNatGatewayRequestBody,
   UpdateNetworkRequestBody,
   UpdatePortRequestBody,
+  UpdatePrivateLinkEndpointRequestBody,
   UpdateSecurityGroupRequestBody,
   UpdateSubnetRequestBody,
   UpdateVirtualIpRequestBody,
@@ -5601,6 +5612,404 @@ export const deleteLoadBalancerTarget = async (
     {},
   )) as deleteLoadBalancerTargetResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteLoadBalancerTargetResponse;
+};
+
+export type listPrivateLinkServicesResponse200 = {
+  data: PrivateLinkServiceListResponseBody;
+  status: 200;
+};
+
+export type listPrivateLinkServicesResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listPrivateLinkServicesResponseSuccess = listPrivateLinkServicesResponse200 & {
+  headers: Headers;
+};
+export type listPrivateLinkServicesResponseError = listPrivateLinkServicesResponseDefault & {
+  headers: Headers;
+};
+
+export type listPrivateLinkServicesResponse =
+  | listPrivateLinkServicesResponseSuccess
+  | listPrivateLinkServicesResponseError;
+
+export const getListPrivateLinkServicesUrl = (params?: ListPrivateLinkServicesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fabric.leaflow.cloud/api/v1/private-link-services?${stringifiedParams}`
+    : `https://fabric.leaflow.cloud/api/v1/private-link-services`;
+};
+
+/**
+ * Lists platform services available for private network connectivity in this project. Only active services
+ * available in enabled regions and accessible to this project are returned.
+ * @summary List available PrivateLink services
+ */
+export const listPrivateLinkServices = async (
+  params?: ListPrivateLinkServicesParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listPrivateLinkServicesResponse> => {
+  const res = await (fetchFn ?? fetch)(getListPrivateLinkServicesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listPrivateLinkServicesResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listPrivateLinkServicesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listPrivateLinkServicesResponse;
+};
+
+export type getPrivateLinkServiceResponse200 = {
+  data: PrivateLinkService;
+  status: 200;
+};
+
+export type getPrivateLinkServiceResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getPrivateLinkServiceResponseSuccess = getPrivateLinkServiceResponse200 & {
+  headers: Headers;
+};
+export type getPrivateLinkServiceResponseError = getPrivateLinkServiceResponseDefault & {
+  headers: Headers;
+};
+
+export type getPrivateLinkServiceResponse =
+  | getPrivateLinkServiceResponseSuccess
+  | getPrivateLinkServiceResponseError;
+
+export const getGetPrivateLinkServiceUrl = (privateLinkServiceId: PrivateLinkServiceId) => {
+  return `https://fabric.leaflow.cloud/api/v1/private-link-services/${encodeURIComponent(String(privateLinkServiceId))}`;
+};
+
+/**
+ * Returns an available PrivateLink service accessible to this project.
+ * @summary Retrieve an available PrivateLink service
+ */
+export const getPrivateLinkService = async (
+  privateLinkServiceId: PrivateLinkServiceId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getPrivateLinkServiceResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPrivateLinkServiceUrl(privateLinkServiceId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getPrivateLinkServiceResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getPrivateLinkServiceResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPrivateLinkServiceResponse;
+};
+
+export type listPrivateLinkEndpointsResponse200 = {
+  data: PrivateLinkEndpointListResponseBody;
+  status: 200;
+};
+
+export type listPrivateLinkEndpointsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listPrivateLinkEndpointsResponseSuccess = listPrivateLinkEndpointsResponse200 & {
+  headers: Headers;
+};
+export type listPrivateLinkEndpointsResponseError = listPrivateLinkEndpointsResponseDefault & {
+  headers: Headers;
+};
+
+export type listPrivateLinkEndpointsResponse =
+  | listPrivateLinkEndpointsResponseSuccess
+  | listPrivateLinkEndpointsResponseError;
+
+export const getListPrivateLinkEndpointsUrl = (params?: ListPrivateLinkEndpointsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://fabric.leaflow.cloud/api/v1/private-link-endpoints?${stringifiedParams}`
+    : `https://fabric.leaflow.cloud/api/v1/private-link-endpoints`;
+};
+
+/**
+ * Lists PrivateLink endpoints in this project, including both user-managed endpoints and read-only endpoints
+ * stewarded by platform controllers (`controller_type != null`). Filters combine with AND.
+ * @summary List PrivateLink endpoints
+ */
+export const listPrivateLinkEndpoints = async (
+  params?: ListPrivateLinkEndpointsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listPrivateLinkEndpointsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListPrivateLinkEndpointsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listPrivateLinkEndpointsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listPrivateLinkEndpointsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listPrivateLinkEndpointsResponse;
+};
+
+export type createPrivateLinkEndpointResponse202 = {
+  data: PrivateLinkEndpoint;
+  status: 202;
+};
+
+export type createPrivateLinkEndpointResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type createPrivateLinkEndpointResponseSuccess = createPrivateLinkEndpointResponse202 & {
+  headers: Headers;
+};
+export type createPrivateLinkEndpointResponseError = createPrivateLinkEndpointResponseDefault & {
+  headers: Headers;
+};
+
+export type createPrivateLinkEndpointResponse =
+  | createPrivateLinkEndpointResponseSuccess
+  | createPrivateLinkEndpointResponseError;
+
+export const getCreatePrivateLinkEndpointUrl = () => {
+  return `https://fabric.leaflow.cloud/api/v1/private-link-endpoints`;
+};
+
+/**
+ * Creates a PrivateLink endpoint inside a network subnet connected to a PrivateLink service in the same region.
+ *
+ * The endpoint allocates a dedicated private IPv4 address (`address`) within `subnet_id` and exposes the target
+ * service's TCP ports privately inside the network without traversing the public internet.
+ * @summary Create a PrivateLink endpoint
+ */
+export const createPrivateLinkEndpoint = async (
+  createPrivateLinkEndpointRequestBody: CreatePrivateLinkEndpointRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createPrivateLinkEndpointResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreatePrivateLinkEndpointUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createPrivateLinkEndpointRequestBody),
+  });
+  const data: createPrivateLinkEndpointResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as createPrivateLinkEndpointResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createPrivateLinkEndpointResponse;
+};
+
+export type getPrivateLinkEndpointResponse200 = {
+  data: PrivateLinkEndpoint;
+  status: 200;
+};
+
+export type getPrivateLinkEndpointResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getPrivateLinkEndpointResponseSuccess = getPrivateLinkEndpointResponse200 & {
+  headers: Headers;
+};
+export type getPrivateLinkEndpointResponseError = getPrivateLinkEndpointResponseDefault & {
+  headers: Headers;
+};
+
+export type getPrivateLinkEndpointResponse =
+  | getPrivateLinkEndpointResponseSuccess
+  | getPrivateLinkEndpointResponseError;
+
+export const getGetPrivateLinkEndpointUrl = (privateLinkEndpointId: PrivateLinkEndpointId) => {
+  return `https://fabric.leaflow.cloud/api/v1/private-link-endpoints/${encodeURIComponent(String(privateLinkEndpointId))}`;
+};
+
+/**
+ * Returns a PrivateLink endpoint in this project.
+ * @summary Retrieve a PrivateLink endpoint
+ */
+export const getPrivateLinkEndpoint = async (
+  privateLinkEndpointId: PrivateLinkEndpointId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getPrivateLinkEndpointResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPrivateLinkEndpointUrl(privateLinkEndpointId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getPrivateLinkEndpointResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getPrivateLinkEndpointResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPrivateLinkEndpointResponse;
+};
+
+export type updatePrivateLinkEndpointResponse200 = {
+  data: PrivateLinkEndpoint;
+  status: 200;
+};
+
+export type updatePrivateLinkEndpointResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updatePrivateLinkEndpointResponseSuccess = updatePrivateLinkEndpointResponse200 & {
+  headers: Headers;
+};
+export type updatePrivateLinkEndpointResponseError = updatePrivateLinkEndpointResponseDefault & {
+  headers: Headers;
+};
+
+export type updatePrivateLinkEndpointResponse =
+  | updatePrivateLinkEndpointResponseSuccess
+  | updatePrivateLinkEndpointResponseError;
+
+export const getUpdatePrivateLinkEndpointUrl = (privateLinkEndpointId: PrivateLinkEndpointId) => {
+  return `https://fabric.leaflow.cloud/api/v1/private-link-endpoints/${encodeURIComponent(String(privateLinkEndpointId))}`;
+};
+
+/**
+ * Updates descriptive metadata (`name`, `description`, `labels`) only. Refused with 409
+ * `FABRIC_RESOURCE_CONTROLLED` while stewarded by another platform service (`controller_type != null`).
+ * @summary Update a PrivateLink endpoint
+ */
+export const updatePrivateLinkEndpoint = async (
+  privateLinkEndpointId: PrivateLinkEndpointId,
+  updatePrivateLinkEndpointRequestBody: UpdatePrivateLinkEndpointRequestBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updatePrivateLinkEndpointResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdatePrivateLinkEndpointUrl(privateLinkEndpointId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updatePrivateLinkEndpointRequestBody),
+  });
+  const data: updatePrivateLinkEndpointResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updatePrivateLinkEndpointResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updatePrivateLinkEndpointResponse;
+};
+
+export type deletePrivateLinkEndpointResponse202 = {
+  data: PrivateLinkEndpoint;
+  status: 202;
+};
+
+export type deletePrivateLinkEndpointResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type deletePrivateLinkEndpointResponseSuccess = deletePrivateLinkEndpointResponse202 & {
+  headers: Headers;
+};
+export type deletePrivateLinkEndpointResponseError = deletePrivateLinkEndpointResponseDefault & {
+  headers: Headers;
+};
+
+export type deletePrivateLinkEndpointResponse =
+  | deletePrivateLinkEndpointResponseSuccess
+  | deletePrivateLinkEndpointResponseError;
+
+export const getDeletePrivateLinkEndpointUrl = (privateLinkEndpointId: PrivateLinkEndpointId) => {
+  return `https://fabric.leaflow.cloud/api/v1/private-link-endpoints/${encodeURIComponent(String(privateLinkEndpointId))}`;
+};
+
+/**
+ * Deletes the PrivateLink endpoint and releases its private IPv4 address back to the subnet.
+ *
+ * Refused with 409 `FABRIC_RESOURCE_CONTROLLED` while stewarded by another platform service
+ * (`controller_type != null`), or with 409 while another operation runs.
+ * @summary Delete a PrivateLink endpoint
+ */
+export const deletePrivateLinkEndpoint = async (
+  privateLinkEndpointId: PrivateLinkEndpointId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<deletePrivateLinkEndpointResponse> => {
+  const res = await (fetchFn ?? fetch)(getDeletePrivateLinkEndpointUrl(privateLinkEndpointId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: deletePrivateLinkEndpointResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as deletePrivateLinkEndpointResponse["data"];
+  return { data, status: res.status, headers: res.headers } as deletePrivateLinkEndpointResponse;
 };
 
 export type listAttackIncidentsResponse200 = {
