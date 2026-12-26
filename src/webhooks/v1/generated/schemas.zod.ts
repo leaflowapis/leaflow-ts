@@ -159,7 +159,7 @@ export const GetEndpointParams = zod.strictObject({
 });
 
 /**
- * Updates endpoint metadata, URL, subscriptions, or rate limits. At least one field must be
+ * Updates endpoint metadata, URL, or subscriptions. At least one field must be
  * supplied. When `subscriptions` is provided, it replaces the endpoint's full subscription
  * set. Administratively suspended endpoints cannot be updated. Requires `webhooks:endpoint.manage`.
  * @summary Update a webhook endpoint

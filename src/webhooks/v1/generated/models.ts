@@ -213,16 +213,6 @@ export interface CreateEndpointRequestBody {
    * @maxItems 64
    */
   subscriptions: SubscriptionRule[];
-  /**
-   * @minimum 1
-   * @maximum 200
-   */
-  rate_limit_rps?: number;
-  /**
-   * @minimum 1
-   * @maximum 32
-   */
-  max_concurrency?: number;
 }
 
 export interface UpdateEndpointRequestBody {
@@ -243,16 +233,6 @@ export interface UpdateEndpointRequestBody {
    * @maxItems 64
    */
   subscriptions?: SubscriptionRule[];
-  /**
-   * @minimum 1
-   * @maximum 200
-   */
-  rate_limit_rps?: number;
-  /**
-   * @minimum 1
-   * @maximum 32
-   */
-  max_concurrency?: number;
 }
 
 export interface EndpointResource {
@@ -262,12 +242,12 @@ export interface EndpointResource {
   url: string;
   status: EndpointStatus;
   subscriptions: SubscriptionRule[];
-  rate_limit_rps: number;
-  max_concurrency: number;
   has_previous_secret: boolean;
   previous_secret_expires_at?: string;
   disabled_reason?: string;
   first_failing_at?: string;
+  /** Estimated timestamp when a continuously failing enabled endpoint will be automatically disabled if no delivery succeeds. */
+  scheduled_disable_at?: string;
   auto_disabled_at?: string;
   created_at: string;
   updated_at: string;

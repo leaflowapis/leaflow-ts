@@ -43,10 +43,6 @@ export const updateEndpointRequestBodyUrlMax = 2048;
 
 export const updateEndpointRequestBodySubscriptionsMax = 64;
 
-export const updateEndpointRequestBodyRateLimitRpsMax = 200;
-
-export const updateEndpointRequestBodyMaxConcurrencyMax = 32;
-
 export const UpdateEndpointRequestBody = zod.strictObject({
   name: zod.string().min(1).max(updateEndpointRequestBodyNameMax).optional(),
   description: zod.string().max(updateEndpointRequestBodyDescriptionMax).optional(),
@@ -60,8 +56,6 @@ export const UpdateEndpointRequestBody = zod.strictObject({
     .min(1)
     .max(updateEndpointRequestBodySubscriptionsMax)
     .optional(),
-  rate_limit_rps: zod.int().min(1).max(updateEndpointRequestBodyRateLimitRpsMax).optional(),
-  max_concurrency: zod.int().min(1).max(updateEndpointRequestBodyMaxConcurrencyMax).optional(),
 });
 
 export type UpdateEndpointRequestBody = zod.input<typeof UpdateEndpointRequestBody>;

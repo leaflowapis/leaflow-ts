@@ -43,12 +43,6 @@ export const createEndpointRequestBodyUrlMax = 2048;
 
 export const createEndpointRequestBodySubscriptionsMax = 64;
 
-export const createEndpointRequestBodyRateLimitRpsDefault = 20;
-export const createEndpointRequestBodyRateLimitRpsMax = 200;
-
-export const createEndpointRequestBodyMaxConcurrencyDefault = 5;
-export const createEndpointRequestBodyMaxConcurrencyMax = 32;
-
 export const CreateEndpointRequestBody = zod.strictObject({
   name: zod.string().min(1).max(createEndpointRequestBodyNameMax),
   description: zod.string().max(createEndpointRequestBodyDescriptionMax).optional(),
@@ -58,16 +52,6 @@ export const CreateEndpointRequestBody = zod.strictObject({
     .max(createEndpointRequestBodyUrlMax)
     .describe("HTTPS destination URL without userinfo, fragment, or raw IP literals."),
   subscriptions: zod.array(SubscriptionRule).min(1).max(createEndpointRequestBodySubscriptionsMax),
-  rate_limit_rps: zod
-    .int()
-    .min(1)
-    .max(createEndpointRequestBodyRateLimitRpsMax)
-    .default(createEndpointRequestBodyRateLimitRpsDefault),
-  max_concurrency: zod
-    .int()
-    .min(1)
-    .max(createEndpointRequestBodyMaxConcurrencyMax)
-    .default(createEndpointRequestBodyMaxConcurrencyDefault),
 });
 
 export type CreateEndpointRequestBody = zod.input<typeof CreateEndpointRequestBody>;

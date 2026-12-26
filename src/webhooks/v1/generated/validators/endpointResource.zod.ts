@@ -42,12 +42,16 @@ export const EndpointResource = zod.strictObject({
   url: zod.string(),
   status: EndpointStatus,
   subscriptions: zod.array(SubscriptionRule),
-  rate_limit_rps: zod.int(),
-  max_concurrency: zod.int(),
   has_previous_secret: zod.boolean(),
   previous_secret_expires_at: zod.iso.datetime({ offset: true }).optional(),
   disabled_reason: zod.string().optional(),
   first_failing_at: zod.iso.datetime({ offset: true }).optional(),
+  scheduled_disable_at: zod.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "Estimated timestamp when a continuously failing enabled endpoint will be automatically disabled if no delivery succeeds.",
+    ),
   auto_disabled_at: zod.iso.datetime({ offset: true }).optional(),
   created_at: zod.iso.datetime({ offset: true }),
   updated_at: zod.iso.datetime({ offset: true }),
