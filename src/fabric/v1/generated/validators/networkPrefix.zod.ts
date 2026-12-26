@@ -33,13 +33,13 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { BillingStatus } from "./billingStatus.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
 import { Labels } from "./labels.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { NetworkPrefixId } from "./networkPrefixId.zod.js";
 import { NetworkPrefixSourceType } from "./networkPrefixSourceType.zod.js";
 import { NetworkPrefixState } from "./networkPrefixState.zod.js";
+import { ResourceLocks } from "./resourceLocks.zod.js";
 
 export const networkPrefixControllerTypeMax = 64;
 
@@ -61,18 +61,15 @@ export const NetworkPrefix = zod
       .describe(
         "Internet line providing external transit for this prefix; null for private IPv4 prefixes.",
       ),
-    egress_enabled: zod
-      .boolean()
-      .describe("Whether outbound internet routing is currently enabled for this prefix."),
     state: NetworkPrefixState,
     failure_reason: zod.string().nullable(),
     subscription_id: zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID for billable prefixes; null for unbilled prefixes."),
-    billing_status: zod
-      .union([BillingStatus, zod.null()])
-      .describe("Billing lifecycle status for billable prefixes; null for unbilled prefixes."),
+    locks: ResourceLocks.describe(
+      "Active concurrency and access locks held on this prefix; empty when unlocked.",
+    ),
     controller_type: zod
       .string()
       .max(networkPrefixControllerTypeMax)
@@ -90,7 +87,7 @@ export const NetworkPrefix = zod
     updated_at: zod.iso.datetime({ offset: true }),
   })
   .describe(
-    "Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline\nBilling subscription identifier and `billing_status`.",
+    "Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline\nBilling subscription identifier and active resource `locks`.",
   );
 
 export type NetworkPrefix = zod.input<typeof NetworkPrefix>;

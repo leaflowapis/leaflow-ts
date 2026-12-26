@@ -258,18 +258,44 @@ export interface Labels {
 }
 
 /**
- * Billing lifecycle status of a billable network resource.
- * - `active`: Subscription is active and network access is enabled.
- * - `suspended`: External access is suspended due to billing restrictions while address allocations remain reserved.
- * - `terminated`: Subscription has been terminated and the resource is pending or has completed reclamation.
+ * Enforcement effect of a resource lock.
+ * - `suspend`: Suspends data-plane access and blocks control-plane mutations while permitting recovery or reclamation.
+ * - `read_only`: Preserves data-plane operation while blocking control-plane mutations and deletion.
+ * - `no_delete`: Allows normal operation and mutations while blocking deletion.
  */
-export type BillingStatus = (typeof BillingStatus)[keyof typeof BillingStatus];
+export type LockEffect = (typeof LockEffect)[keyof typeof LockEffect];
 
-export const BillingStatus = {
-  active: "active",
-  suspended: "suspended",
-  terminated: "terminated",
+export const LockEffect = {
+  suspend: "suspend",
+  read_only: "read_only",
+  no_delete: "no_delete",
 } as const;
+
+/**
+ * A single named lock held on a resource. At most one entry exists per `type`.
+ */
+export interface ResourceLock {
+  /**
+   * Semantic lock type (unique merge key per resource, for example `payment_overdue`, `abuse`, `delete_protection`).
+   * @minLength 1
+   * @maxLength 64
+   * @pattern ^[a-z][a-z0-9_]{0,63}$
+   */
+  type: string;
+  effect: LockEffect;
+  /**
+   * Optional human-readable explanation for why the lock is held.
+   * @maxLength 512
+   */
+  message?: string;
+  /** Timestamp when this lock was first placed or its effect changed. */
+  created_at: string;
+}
+
+/**
+ * Ordered list of active locks held on a resource; empty array when unlocked.
+ */
+export type ResourceLocks = ResourceLock[];
 
 /**
  * What the internet component of a floating IP or NAT gateway charges for.
@@ -703,7 +729,7 @@ export const NetworkPrefixIpVersion = {
 
 /**
  * Unified IPv4 or routable IPv6 CIDR prefix attached to a network. Billable IPv6 prefixes carry their inline
- * Billing subscription identifier and `billing_status`.
+ * Billing subscription identifier and active resource `locks`.
  */
 export interface NetworkPrefix {
   id: NetworkPrefixId;
@@ -718,8 +744,6 @@ export interface NetworkPrefix {
   source_type: NetworkPrefixSourceType;
   /** Internet line providing external transit for this prefix; null for private IPv4 prefixes. */
   internet_line_id: InternetLineId | null;
-  /** Whether outbound internet routing is currently enabled for this prefix. */
-  egress_enabled: boolean;
   state: NetworkPrefixState;
   /** @nullable */
   failure_reason: string | null;
@@ -728,8 +752,8 @@ export interface NetworkPrefix {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status for billable prefixes; null for unbilled prefixes. */
-  readonly billing_status: BillingStatus | null;
+  /** Active concurrency and access locks held on this prefix; empty when unlocked. */
+  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this prefix's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -1468,8 +1492,6 @@ export interface FloatingIp {
    */
   bandwidth_mbps: number | null;
   internet_charge_type: InternetChargeType;
-  /** Whether external forwarding is currently suspended. */
-  suspended: boolean;
   status: FloatingIpStatus;
   /** @nullable */
   failure_reason: string | null;
@@ -1478,8 +1500,8 @@ export interface FloatingIp {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status; null when unbilled. */
-  readonly billing_status: BillingStatus | null;
+  /** Active concurrency and access locks held on this floating IP; empty when unlocked. */
+  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this floating IP's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -1507,8 +1529,6 @@ export interface FloatingIp {
   labels: Labels;
   /** @nullable */
   allocated_at: string | null;
-  /** @nullable */
-  released_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1720,8 +1740,6 @@ export interface NatGateway {
    */
   bandwidth_mbps: number | null;
   internet_charge_type: InternetChargeType;
-  /** Whether outbound SNAT forwarding is currently enabled. */
-  egress_enabled: boolean;
   status: NatGatewayStatus;
   /** @nullable */
   failure_reason: string | null;
@@ -1730,8 +1748,8 @@ export interface NatGateway {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status; null when unbilled. */
-  readonly billing_status: BillingStatus | null;
+  /** Active concurrency and access locks held on this NAT gateway; empty when unlocked. */
+  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this NAT gateway's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -1748,8 +1766,6 @@ export interface NatGateway {
   labels: Labels;
   /** @nullable */
   allocated_at: string | null;
-  /** @nullable */
-  released_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1927,8 +1943,8 @@ export interface LoadBalancer {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status; null when unbilled. */
-  readonly billing_status: BillingStatus | null;
+  /** Active concurrency and access locks held on this load balancer; empty when unlocked. */
+  readonly locks: ResourceLocks;
   /**
    * Platform controller kind stewarding this load balancer's lifecycle; null when user-controlled.
    * @maxLength 64

@@ -33,7 +33,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { BillingStatus } from "./billingStatus.zod.js";
 import { InternetChargeType } from "./internetChargeType.zod.js";
 import { InternetLineId } from "./internetLineId.zod.js";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
@@ -43,6 +42,7 @@ import { NatGatewayId } from "./natGatewayId.zod.js";
 import { NatGatewayStatus } from "./natGatewayStatus.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
+import { ResourceLocks } from "./resourceLocks.zod.js";
 
 export const natGatewayBandwidthMbpsMin = 0;
 
@@ -67,18 +67,15 @@ export const NatGateway = zod
       .nullable()
       .describe("Outbound bandwidth ceiling in Mbps; 0 or null means unlimited."),
     internet_charge_type: InternetChargeType,
-    egress_enabled: zod
-      .boolean()
-      .describe("Whether outbound SNAT forwarding is currently enabled."),
     status: NatGatewayStatus,
     failure_reason: zod.string().nullable(),
     subscription_id: zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this NAT gateway; null when unbilled."),
-    billing_status: zod
-      .union([BillingStatus, zod.null()])
-      .describe("Billing lifecycle status; null when unbilled."),
+    locks: ResourceLocks.describe(
+      "Active concurrency and access locks held on this NAT gateway; empty when unlocked.",
+    ),
     controller_type: zod
       .string()
       .max(natGatewayControllerTypeMax)
@@ -94,7 +91,6 @@ export const NatGateway = zod
     latest_operation: zod.union([LatestOperation, zod.null()]),
     labels: Labels,
     allocated_at: zod.iso.datetime({ offset: true }).nullable(),
-    released_at: zod.iso.datetime({ offset: true }).nullable(),
     created_at: zod.iso.datetime({ offset: true }),
     updated_at: zod.iso.datetime({ offset: true }),
   })

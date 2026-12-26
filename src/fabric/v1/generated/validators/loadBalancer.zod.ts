@@ -33,7 +33,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
-import { BillingStatus } from "./billingStatus.zod.js";
 import { FloatingIpId } from "./floatingIpId.zod.js";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
 import { Labels } from "./labels.zod.js";
@@ -44,6 +43,7 @@ import { LoadBalancerStatus } from "./loadBalancerStatus.zod.js";
 import { LoadBalancerType } from "./loadBalancerType.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
+import { ResourceLocks } from "./resourceLocks.zod.js";
 import { SubnetId } from "./subnetId.zod.js";
 
 export const loadBalancerControllerTypeMax = 64;
@@ -75,9 +75,9 @@ export const LoadBalancer = zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this load balancer; null when unbilled."),
-    billing_status: zod
-      .union([BillingStatus, zod.null()])
-      .describe("Billing lifecycle status; null when unbilled."),
+    locks: ResourceLocks.describe(
+      "Active concurrency and access locks held on this load balancer; empty when unlocked.",
+    ),
     controller_type: zod
       .string()
       .max(loadBalancerControllerTypeMax)

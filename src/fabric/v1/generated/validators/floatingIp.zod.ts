@@ -34,7 +34,6 @@
  */
 import * as zod from "zod";
 import { ActiveAttackSummary } from "./activeAttackSummary.zod.js";
-import { BillingStatus } from "./billingStatus.zod.js";
 import { FloatingIpBinding } from "./floatingIpBinding.zod.js";
 import { FloatingIpId } from "./floatingIpId.zod.js";
 import { FloatingIpStatus } from "./floatingIpStatus.zod.js";
@@ -45,6 +44,7 @@ import { Labels } from "./labels.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
+import { ResourceLocks } from "./resourceLocks.zod.js";
 
 export const floatingIpBandwidthMbpsMin = 0;
 
@@ -70,16 +70,15 @@ export const FloatingIp = zod
       .nullable()
       .describe("Outbound bandwidth ceiling in Mbps; null when unlimited."),
     internet_charge_type: InternetChargeType,
-    suspended: zod.boolean().describe("Whether external forwarding is currently suspended."),
     status: FloatingIpStatus,
     failure_reason: zod.string().nullable(),
     subscription_id: zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this floating IP; null when unbilled."),
-    billing_status: zod
-      .union([BillingStatus, zod.null()])
-      .describe("Billing lifecycle status; null when unbilled."),
+    locks: ResourceLocks.describe(
+      "Active concurrency and access locks held on this floating IP; empty when unlocked.",
+    ),
     controller_type: zod
       .string()
       .max(floatingIpControllerTypeMax)
@@ -108,7 +107,6 @@ export const FloatingIp = zod
     latest_operation: zod.union([LatestOperation, zod.null()]),
     labels: Labels,
     allocated_at: zod.iso.datetime({ offset: true }).nullable(),
-    released_at: zod.iso.datetime({ offset: true }).nullable(),
     created_at: zod.iso.datetime({ offset: true }),
     updated_at: zod.iso.datetime({ offset: true }),
   })
