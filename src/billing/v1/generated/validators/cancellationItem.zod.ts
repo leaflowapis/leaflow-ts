@@ -10,6 +10,7 @@ import { AppliedRefundPolicy } from "./appliedRefundPolicy.zod.js";
 import { CancellationStatus } from "./cancellationStatus.zod.js";
 import { Money } from "./money.zod.js";
 import { PriceType } from "./priceType.zod.js";
+import { ProductId } from "./productId.zod.js";
 import { UsageType } from "./usageType.zod.js";
 
 export const cancellationItemPositionMin = 0;
@@ -24,6 +25,7 @@ export const CancellationItem = zod
     position: zod.int().min(cancellationItemPositionMin),
     subscription_item_id: zod.uuid(),
     subscription_id: zod.uuid().describe("The subscription the item belongs to."),
+    product_id: ProductId.optional(),
     plan_id: zod.uuid(),
     plan_name: zod.string(),
     type: PriceType,

@@ -11,12 +11,14 @@ import { CoolingOffStatus } from "./coolingOffStatus.zod.js";
 import { EarlyCancellationPolicy } from "./earlyCancellationPolicy.zod.js";
 import { NamedIdentity } from "./namedIdentity.zod.js";
 import { PriceType } from "./priceType.zod.js";
+import { ProductId } from "./productId.zod.js";
 import { UsageType } from "./usageType.zod.js";
 
 export const CancellationPreviewItem = zod
   .strictObject({
     subscription_item_id: zod.uuid(),
     subscription_id: zod.uuid().describe("The subscription the item belongs to."),
+    product_id: ProductId.optional(),
     plan_id: zod.uuid(),
     plan_name: zod.string(),
     project: zod

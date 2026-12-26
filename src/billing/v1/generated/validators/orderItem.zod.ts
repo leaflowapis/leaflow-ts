@@ -138,6 +138,10 @@ export const OrderItem = zod
       .datetime({ offset: true })
       .nullish()
       .describe("The end of that service period, exclusive."),
+    change_effective_at: zod.iso
+      .datetime({ offset: true })
+      .nullish()
+      .describe("For a settled modify line, when this item took the new terms."),
     status: OrderItemStatus,
   })
   .describe(

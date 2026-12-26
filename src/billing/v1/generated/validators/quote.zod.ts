@@ -15,7 +15,13 @@ import { TrialGrant } from "./trialGrant.zod.js";
 
 export const Quote = zod
   .strictObject({
-    product_id: ProductId,
+    product_id: zod
+      .union([ProductId, zod.null()])
+      .describe("The single service this quote covers, or null when items span multiple products."),
+    product_ids: zod
+      .array(ProductId)
+      .optional()
+      .describe("Sorted distinct product IDs covered by this quote's items."),
     type: zod
       .enum(["new", "renew", "modify"])
       .describe(

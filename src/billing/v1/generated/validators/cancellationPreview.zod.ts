@@ -9,6 +9,7 @@ import * as zod from "zod";
 import { CancellationPreviewItem } from "./cancellationPreviewItem.zod.js";
 import { CancellationPreviewRefund } from "./cancellationPreviewRefund.zod.js";
 import { CancellationUnavailableReason } from "./cancellationUnavailableReason.zod.js";
+import { ProductId } from "./productId.zod.js";
 import { RefundQuota } from "./refundQuota.zod.js";
 
 export const cancellationPreviewRefundQuotaCostMin = 0;
@@ -22,6 +23,10 @@ export const CancellationPreview = zod
       .describe(
         "The billing account that currently pays for these items and whose refund quotas apply.",
       ),
+    product_ids: zod
+      .array(ProductId)
+      .optional()
+      .describe("Sorted distinct product IDs covered by the previewed items."),
     currency: zod.string(),
     cancelable: zod
       .boolean()

@@ -21,7 +21,15 @@ export const cancellationCoolingOffQuotaCostMin = 0;
 export const Cancellation = zod
   .strictObject({
     id: zod.uuid(),
-    product_id: ProductId,
+    product_id: zod
+      .union([ProductId, zod.null()])
+      .describe(
+        "The single service driving this cancellation, or null for platform-level multi-product cancellations.",
+      ),
+    product_ids: zod
+      .array(ProductId)
+      .optional()
+      .describe("Sorted distinct product IDs covered by this cancellation's items."),
     billing_account_id: zod
       .int()
       .describe(

@@ -13,6 +13,7 @@ import { ObjectIdentity } from "./objectIdentity.zod.js";
 import { OrderItem } from "./orderItem.zod.js";
 import { OrderStatus } from "./orderStatus.zod.js";
 import { PaidWith } from "./paidWith.zod.js";
+import { ProductId } from "./productId.zod.js";
 
 export const Order = zod
   .strictObject({
@@ -29,6 +30,16 @@ export const Order = zod
     account: AccountIdentity.optional(),
     change_effective_at: zod.iso.datetime({ offset: true }).optional(),
     id: zod.uuid(),
+    product_id: zod
+      .union([ProductId, zod.null()])
+      .optional()
+      .describe(
+        "The single service orchestrating fulfillment of this order, or null when each product fulfills its own items.",
+      ),
+    product_ids: zod
+      .array(ProductId)
+      .optional()
+      .describe("Sorted distinct product IDs covered by the order's items."),
     project_id: zod
       .uuid()
       .nullish()

@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import * as zod from "zod";
+import { ProductId } from "./productId.zod.js";
 
 export const cancellationPreviewRequestSubscriptionItemIdsMax = 50;
 
@@ -16,8 +17,9 @@ export const CancellationPreviewRequest = zod
       .min(1)
       .max(cancellationPreviewRequestSubscriptionItemIdsMax)
       .describe(
-        "The subscription items to cancel together, all of one service, including every item released with a resource.",
+        "The subscription items to cancel together, including every item released with a resource.",
       ),
+    product_id: ProductId.optional(),
   })
   .describe(
     "Subscription items to preview canceling immediately together. Refused with 409\n`BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an in-progress cancellation\n(`metadata.cancellation_id`), its subscription is being reclaimed (`metadata.reason` `reclaim_requested`), or the item\nhas a paid change waiting to switch (`metadata.order_id`).",

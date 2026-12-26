@@ -95,6 +95,14 @@ export const CancellationOrigin = {
 } as const;
 
 /**
+ * The platform service's fixed identifier, such as compute, canopy or assistant.
+ * @minLength 1
+ * @maxLength 64
+ * @pattern ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+ */
+export type ProductId = string;
+
+/**
  * Subscription items to preview canceling immediately together. Refused with 409
  * `BILLING_SUBSCRIPTION_OPERATION_PENDING` when an item already has an in-progress cancellation
  * (`metadata.cancellation_id`), its subscription is being reclaimed (`metadata.reason` `reclaim_requested`), or the item
@@ -102,11 +110,12 @@ export const CancellationOrigin = {
  */
 export interface CancellationPreviewRequest {
   /**
-   * The subscription items to cancel together, all of one service, including every item released with a resource.
+   * The subscription items to cancel together, including every item released with a resource.
    * @minItems 1
    * @maxItems 50
    */
   subscription_item_ids: string[];
+  product_id?: ProductId;
 }
 
 /**
@@ -306,6 +315,7 @@ export interface CancellationPreviewItem {
   subscription_item_id: string;
   /** The subscription the item belongs to. */
   subscription_id: string;
+  product_id?: ProductId;
   plan_id: string;
   plan_name: string;
   /** The project and its current name. Absent or null for an account-level purchase or when the project cannot be read. */
@@ -342,6 +352,8 @@ export interface CancellationPreviewItem {
 export interface CancellationPreview {
   /** The billing account that currently pays for these items and whose refund quotas apply. */
   billing_account_id: number;
+  /** Sorted distinct product IDs covered by the previewed items. */
+  product_ids?: ProductId[];
   currency: string;
   /** Whether immediate cancellation is currently allowed for these items. */
   cancelable: boolean;
@@ -415,14 +427,6 @@ export interface SubscriptionItemCancellation {
   failure_code: string | null;
 }
 
-/**
- * The platform service's fixed identifier, such as compute, canopy or assistant.
- * @minLength 1
- * @maxLength 64
- * @pattern ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
- */
-export type ProductId = string;
-
 export interface AccountIdentity {
   id: number;
   name: string;
@@ -440,6 +444,7 @@ export interface CancellationItem {
   subscription_item_id: string;
   /** The subscription the item belongs to. */
   subscription_id: string;
+  product_id?: ProductId;
   plan_id: string;
   plan_name: string;
   type: PriceType;
@@ -483,7 +488,10 @@ export interface CancellationItem {
  */
 export interface Cancellation {
   id: string;
-  product_id: ProductId;
+  /** The single service driving this cancellation, or null for platform-level multi-product cancellations. */
+  product_id: ProductId | null;
+  /** Sorted distinct product IDs covered by this cancellation's items. */
+  product_ids?: ProductId[];
   /** The billing account paying for these items: the purchasing account of an account-level purchase, or the project's linked account. */
   billing_account_id: number;
   account: AccountIdentity;
@@ -3025,7 +3033,10 @@ export interface CheckoutSessionSubscription {
  */
 export interface CheckoutSession {
   id: string;
-  product_id: ProductId;
+  /** The single service orchestrating this session, or null for multi-product carts and cross-product renewals. */
+  product_id: ProductId | null;
+  /** Sorted distinct product IDs covered by this session's items. */
+  product_ids?: ProductId[];
   billing_account_id: number;
   account: AccountIdentity;
   /**
@@ -3535,7 +3546,10 @@ export interface QuoteSubscription {
  * Stateless quote of what completing a purchase, subscription change or renewal now would invoice, together with account funding and metered admission requirements. Nothing is saved, ordered, reserved or redeemed.
  */
 export interface Quote {
-  product_id: ProductId;
+  /** The single service this quote covers, or null when items span multiple products. */
+  product_id: ProductId | null;
+  /** Sorted distinct product IDs covered by this quote's items. */
+  product_ids?: ProductId[];
   /** `new` buys, `renew` extends subscriptions, `modify` changes subscription items' configuration or billing terms. */
   type: QuoteType;
   /** When a change takes effect; `none` for anything that is not a change. */
@@ -3923,6 +3937,11 @@ export interface OrderItem {
    * @nullable
    */
   period_end?: string | null;
+  /**
+   * For a settled modify line, when this item took the new terms.
+   * @nullable
+   */
+  change_effective_at?: string | null;
   status: OrderItemStatus;
 }
 
@@ -3943,6 +3962,10 @@ export interface Order {
   account?: AccountIdentity;
   change_effective_at?: string;
   id: string;
+  /** The single service orchestrating fulfillment of this order, or null when each product fulfills its own items. */
+  product_id?: ProductId | null;
+  /** Sorted distinct product IDs covered by the order's items. */
+  product_ids?: ProductId[];
   /**
    * The project it was bought for. Absent for an account-level purchase, such as a membership.
    * @nullable
