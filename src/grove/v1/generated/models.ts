@@ -16,13 +16,12 @@
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Compute references use Compute TypeIDs
- *   (`region_`, `zone_`, `vpc_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
  *   remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
- * - **Strict Compatibility.** Internal platform-leased clusters are invisible to tenant APIs.
  * OpenAPI spec version: 1.0.0
  */
 /**
@@ -99,9 +98,9 @@ export type RegionId = string;
 export type AvailabilityZoneId = string;
 
 /**
- * @pattern ^vpc_[0-7][0-9a-hjkmnp-tv-z]{25}$
+ * @pattern ^net_[0-7][0-9a-hjkmnp-tv-z]{25}$
  */
-export type VpcId = string;
+export type NetworkId = string;
 
 /**
  * @pattern ^subnet_[0-7][0-9a-hjkmnp-tv-z]{25}$
@@ -158,12 +157,7 @@ export type CniType = (typeof CniType)[keyof typeof CniType];
 export const CniType = {
   cilium_overlay: "cilium_overlay",
   cilium_eni: "cilium_eni",
-} as const;
-
-export type EgressMode = (typeof EgressMode)[keyof typeof EgressMode];
-
-export const EgressMode = {
-  vpc_only: "vpc_only",
+  grove_vpc: "grove_vpc",
 } as const;
 
 export type ApiServerAccessType = (typeof ApiServerAccessType)[keyof typeof ApiServerAccessType];
@@ -272,6 +266,8 @@ export type AddonType = (typeof AddonType)[keyof typeof AddonType];
 
 export const AddonType = {
   cilium: "cilium",
+  grove_cni: "grove_cni",
+  kube_proxy: "kube_proxy",
   coredns: "coredns",
   metrics_server: "metrics_server",
   csi: "csi",
@@ -494,7 +490,6 @@ export interface InitialNodePoolInput {
   subnet_id?: SubnetId;
   /** @maxItems 5 */
   security_group_ids?: SecurityGroupId[];
-  egress_mode?: EgressMode;
   /**
    * @minimum 1
    * @maximum 200
@@ -530,11 +525,19 @@ export interface CreateClusterRequestBody {
    */
   kubernetes_version?: string;
   control_plane_tier?: ControlPlaneTier;
-  vpc_id: VpcId;
+  network_id: NetworkId;
   default_subnet_id: SubnetId;
   cluster_security_group_id?: SecurityGroupId;
-  /** @maxLength 64 */
+  /**
+   * Cluster Pod IPv4 CIDR for `cilium_overlay` and `cilium_eni` modes. In `grove_vpc` mode this is automatically derived from the primary `pod_subnet_ids` entry.
+   * @maxLength 64
+   */
   pod_cidr?: string;
+  /**
+   * One or more Fabric Subnet IDs inside `network_id` from which real VPC Pod IPv4 addresses are allocated. Required when `cni_type` is `grove_vpc`.
+   * @maxItems 16
+   */
+  pod_subnet_ids?: SubnetId[];
   /** @maxLength 64 */
   service_cidr?: string;
   cni_type?: CniType;
@@ -544,7 +547,7 @@ export interface CreateClusterRequestBody {
    * @items.maxLength 64
    */
   api_server_allowed_cidrs?: string[];
-  /** Provisions a dedicated VPC Private Endpoint (Compute VirtualIP + isolated L4 pass-through proxy) inside the cluster VPC. At least one of public or private access must be enabled. */
+  /** Provisions a dedicated private endpoint (Fabric VirtualIP + isolated L4 pass-through proxy) inside the cluster network. At least one of public or private access must be enabled. */
   api_server_private_access?: boolean;
   api_server_private_subnet_id?: SubnetId;
   labels?: CreateClusterRequestBodyLabels;
@@ -583,10 +586,11 @@ export interface ClusterResource {
   description: string;
   kubernetes_version: string;
   control_plane_tier: ControlPlaneTier;
-  vpc_id: VpcId;
+  network_id: NetworkId;
   default_subnet_id: SubnetId;
   cluster_security_group_id: SecurityGroupId;
   pod_cidr: string;
+  pod_subnet_ids?: SubnetId[];
   service_cidr: string;
   cni_type: CniType;
   api_server_endpoint: string;
@@ -692,7 +696,6 @@ export interface NodePoolResource {
   boot_disk_size_gib?: number | null;
   allowed_node_spec_ids?: NodeSpecId[];
   kubernetes_version: string;
-  egress_mode: EgressMode;
   desired_count: number;
   current_count: number;
   ready_count: number;
@@ -730,7 +733,7 @@ export interface NodeResource {
   /** @nullable */
   boot_disk_size_gib?: number | null;
   /** @nullable */
-  vpc_ip?: string | null;
+  network_ip?: string | null;
   /**
    * Delegated per-node Pod CIDR (e.g. 10.244.0.0/26) when cluster uses VPC-native Pod IP routing (cilium_eni).
    * @nullable

@@ -16,13 +16,12 @@
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Compute references use Compute TypeIDs
- *   (`region_`, `zone_`, `vpc_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
  *   remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
- * - **Strict Compatibility.** Internal platform-leased clusters are invisible to tenant APIs.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
@@ -31,10 +30,10 @@ import { ClusterId } from "./clusterId.zod.js";
 import { ClusterStatus } from "./clusterStatus.zod.js";
 import { CniType } from "./cniType.zod.js";
 import { ControlPlaneTier } from "./controlPlaneTier.zod.js";
+import { NetworkId } from "./networkId.zod.js";
 import { RegionId } from "./regionId.zod.js";
 import { SecurityGroupId } from "./securityGroupId.zod.js";
 import { SubnetId } from "./subnetId.zod.js";
-import { VpcId } from "./vpcId.zod.js";
 
 export const ClusterResource = zod.strictObject({
   id: ClusterId,
@@ -43,10 +42,11 @@ export const ClusterResource = zod.strictObject({
   description: zod.string(),
   kubernetes_version: zod.string(),
   control_plane_tier: ControlPlaneTier,
-  vpc_id: VpcId,
+  network_id: NetworkId,
   default_subnet_id: SubnetId,
   cluster_security_group_id: SecurityGroupId,
   pod_cidr: zod.string(),
+  pod_subnet_ids: zod.array(SubnetId).optional(),
   service_cidr: zod.string(),
   cni_type: CniType,
   api_server_endpoint: zod.string(),
