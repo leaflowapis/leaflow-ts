@@ -5778,17 +5778,17 @@ export const listPrivateLinkEndpoints = async (
   return { data, status: res.status, headers: res.headers } as listPrivateLinkEndpointsResponse;
 };
 
-export type createPrivateLinkEndpointResponse202 = {
+export type createPrivateLinkEndpointResponse201 = {
   data: PrivateLinkEndpoint;
-  status: 202;
+  status: 201;
 };
 
 export type createPrivateLinkEndpointResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202>;
+  status: Exclude<HTTPStatusCodes, 201>;
 };
 
-export type createPrivateLinkEndpointResponseSuccess = createPrivateLinkEndpointResponse202 & {
+export type createPrivateLinkEndpointResponseSuccess = createPrivateLinkEndpointResponse201 & {
   headers: Headers;
 };
 export type createPrivateLinkEndpointResponseError = createPrivateLinkEndpointResponseDefault & {
@@ -5842,7 +5842,7 @@ export const createPrivateLinkEndpoint = async (
   });
   const data: createPrivateLinkEndpointResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", default: "json" },
+    { "201": "json", default: "json" },
     {},
   )) as createPrivateLinkEndpointResponse["data"];
   return { data, status: res.status, headers: res.headers } as createPrivateLinkEndpointResponse;
@@ -5963,17 +5963,17 @@ export const updatePrivateLinkEndpoint = async (
   return { data, status: res.status, headers: res.headers } as updatePrivateLinkEndpointResponse;
 };
 
-export type deletePrivateLinkEndpointResponse202 = {
-  data: PrivateLinkEndpoint;
-  status: 202;
+export type deletePrivateLinkEndpointResponse204 = {
+  data: void;
+  status: 204;
 };
 
 export type deletePrivateLinkEndpointResponseDefault = {
   data: Error;
-  status: Exclude<HTTPStatusCodes, 202>;
+  status: Exclude<HTTPStatusCodes, 204>;
 };
 
-export type deletePrivateLinkEndpointResponseSuccess = deletePrivateLinkEndpointResponse202 & {
+export type deletePrivateLinkEndpointResponseSuccess = deletePrivateLinkEndpointResponse204 & {
   headers: Headers;
 };
 export type deletePrivateLinkEndpointResponseError = deletePrivateLinkEndpointResponseDefault & {
@@ -5992,7 +5992,7 @@ export const getDeletePrivateLinkEndpointUrl = (privateLinkEndpointId: PrivateLi
  * Deletes the PrivateLink endpoint and releases its private IPv4 address back to the subnet.
  *
  * Refused with 409 `FABRIC_RESOURCE_CONTROLLED` while stewarded by another platform service
- * (`controller_type != null`), or with 409 while another operation runs.
+ * (`controller_type != null`).
  * @summary Delete a PrivateLink endpoint
  */
 export const deletePrivateLinkEndpoint = async (
@@ -6006,8 +6006,8 @@ export const deletePrivateLinkEndpoint = async (
   });
   const data: deletePrivateLinkEndpointResponse["data"] = (await decodeResponse(
     res,
-    { "202": "json", default: "json" },
-    {},
+    { "204": "json", default: "json" },
+    undefined,
   )) as deletePrivateLinkEndpointResponse["data"];
   return { data, status: res.status, headers: res.headers } as deletePrivateLinkEndpointResponse;
 };

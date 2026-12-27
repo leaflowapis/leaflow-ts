@@ -35,7 +35,6 @@
 import * as zod from "zod";
 import { Ipv4HostAddress } from "./ipv4HostAddress.zod.js";
 import { Labels } from "./labels.zod.js";
-import { LatestOperation } from "./latestOperation.zod.js";
 import { NetworkId } from "./networkId.zod.js";
 import { PrivateLinkEndpointId } from "./privateLinkEndpointId.zod.js";
 import { PrivateLinkEndpointListener } from "./privateLinkEndpointListener.zod.js";
@@ -78,11 +77,6 @@ export const PrivateLinkEndpoint = zod
       .nullable()
       .describe("Platform controller resource identifier; null when user-controlled."),
     status: PrivateLinkEndpointStatus,
-    latest_operation: zod
-      .union([LatestOperation, zod.null()])
-      .describe(
-        "Most recent operation started on this endpoint; null when none has been recorded.",
-      ),
     labels: Labels,
     created_at: zod.iso.datetime({ offset: true }),
     updated_at: zod.iso.datetime({ offset: true }),

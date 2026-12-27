@@ -2154,18 +2154,15 @@ export interface PrivateLinkServiceListResponseBody {
 }
 
 /**
- * `pending` or `creating` until provisioned, then `available`. `updating` or `deleting` is shown while an
- * operation runs. `error` means provisioning failed; delete it and create another.
+ * `pending` while initializing, `available` when ready to accept traffic, `error` if provisioning failed
+ * (delete it and create another), and `deleted` once removed.
  */
 export type PrivateLinkEndpointStatus =
   (typeof PrivateLinkEndpointStatus)[keyof typeof PrivateLinkEndpointStatus];
 
 export const PrivateLinkEndpointStatus = {
   pending: "pending",
-  creating: "creating",
   available: "available",
-  updating: "updating",
-  deleting: "deleting",
   error: "error",
   deleted: "deleted",
 } as const;
@@ -2212,8 +2209,6 @@ export interface PrivateLinkEndpoint {
    */
   readonly controller_id: string | null;
   status: PrivateLinkEndpointStatus;
-  /** Most recent operation started on this endpoint; null when none has been recorded. */
-  latest_operation: LatestOperation | null;
   labels: Labels;
   created_at: string;
   updated_at: string;

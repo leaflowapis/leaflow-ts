@@ -35,9 +35,9 @@
 import * as zod from "zod";
 
 export const PrivateLinkEndpointStatus = zod
-  .enum(["pending", "creating", "available", "updating", "deleting", "error", "deleted"])
+  .enum(["pending", "available", "error", "deleted"])
   .describe(
-    "`pending` or `creating` until provisioned, then `available`. `updating` or `deleting` is shown while an\noperation runs. `error` means provisioning failed; delete it and create another.",
+    "`pending` while initializing, `available` when ready to accept traffic, `error` if provisioning failed\n(delete it and create another), and `deleted` once removed.",
   );
 
 export type PrivateLinkEndpointStatus = zod.input<typeof PrivateLinkEndpointStatus>;

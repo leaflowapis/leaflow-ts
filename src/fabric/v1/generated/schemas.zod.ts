@@ -2968,7 +2968,7 @@ export const ListPrivateLinkEndpointsQueryParams = zod.strictObject({
     .optional()
     .describe("Only PrivateLink endpoints connected to this PrivateLink service."),
   status: zod
-    .enum(["pending", "creating", "available", "updating", "deleting", "error", "deleted"])
+    .enum(["pending", "available", "error", "deleted"])
     .optional()
     .describe("Only PrivateLink endpoints currently in this lifecycle status."),
   page: zod
@@ -3041,7 +3041,7 @@ export const UpdatePrivateLinkEndpointBody = UpdatePrivateLinkEndpointRequestBod
  * Deletes the PrivateLink endpoint and releases its private IPv4 address back to the subnet.
  *
  * Refused with 409 `FABRIC_RESOURCE_CONTROLLED` while stewarded by another platform service
- * (`controller_type != null`), or with 409 while another operation runs.
+ * (`controller_type != null`).
  * @summary Delete a PrivateLink endpoint
  */
 export const deletePrivateLinkEndpointPathPrivateLinkEndpointIdMin = 30;
