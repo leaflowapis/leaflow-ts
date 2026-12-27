@@ -33,7 +33,16 @@
 import * as zod from "zod";
 
 export const VolumeSnapshotStatus = zod
-  .enum(["pending", "available", "restoring", "deleting", "deleted", "failed", "error"])
+  .enum([
+    "pending",
+    "available",
+    "suspended",
+    "restoring",
+    "deleting",
+    "deleted",
+    "failed",
+    "error",
+  ])
   .describe("Lifecycle status of a volume snapshot.");
 
 export type VolumeSnapshotStatus = zod.input<typeof VolumeSnapshotStatus>;

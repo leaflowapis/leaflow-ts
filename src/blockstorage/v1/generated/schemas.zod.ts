@@ -232,6 +232,7 @@ export const ListVolumesQueryParams = zod.strictObject({
       "pending",
       "available",
       "in_use",
+      "suspended",
       "resizing",
       "retyping",
       "reverting",
@@ -502,7 +503,16 @@ export const ListVolumeSnapshotsQueryParams = zod.strictObject({
     .optional()
     .describe("Only snapshots taken from this volume."),
   status: zod
-    .enum(["pending", "available", "restoring", "deleting", "deleted", "failed", "error"])
+    .enum([
+      "pending",
+      "available",
+      "suspended",
+      "restoring",
+      "deleting",
+      "deleted",
+      "failed",
+      "error",
+    ])
     .optional()
     .describe("Only snapshots currently in this lifecycle status."),
   subscription_ids: zod
@@ -640,7 +650,16 @@ export const ListVolumeBackupsQueryParams = zod.strictObject({
     .optional()
     .describe("Only backups taken from this source volume."),
   status: zod
-    .enum(["pending", "available", "restoring", "deleting", "deleted", "failed", "error"])
+    .enum([
+      "pending",
+      "available",
+      "suspended",
+      "restoring",
+      "deleting",
+      "deleted",
+      "failed",
+      "error",
+    ])
     .optional()
     .describe("Only backups currently in this lifecycle status."),
   subscription_ids: zod

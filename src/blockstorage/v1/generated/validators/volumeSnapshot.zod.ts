@@ -32,7 +32,6 @@
  */
 import * as zod from "zod";
 import { AvailabilityZoneId } from "./availabilityZoneId.zod.js";
-import { BillingStatus } from "./billingStatus.zod.js";
 import { FailureReason } from "./failureReason.zod.js";
 import { Labels } from "./labels.zod.js";
 import { LatestOperation } from "./latestOperation.zod.js";
@@ -65,9 +64,6 @@ export const VolumeSnapshot = zod
       .uuid()
       .nullable()
       .describe("Billing subscription UUID backing this snapshot; null when unbilled."),
-    billing_status: zod
-      .union([BillingStatus, zod.null()])
-      .describe("Billing lifecycle status; null when unbilled."),
     controller_type: zod
       .string()
       .max(volumeSnapshotControllerTypeMax)

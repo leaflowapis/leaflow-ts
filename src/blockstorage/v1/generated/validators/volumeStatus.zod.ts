@@ -37,6 +37,7 @@ export const VolumeStatus = zod
     "pending",
     "available",
     "in_use",
+    "suspended",
     "resizing",
     "retyping",
     "reverting",

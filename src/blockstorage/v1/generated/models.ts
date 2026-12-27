@@ -94,20 +94,6 @@ export interface Labels {
 }
 
 /**
- * Billing lifecycle status of a billable block storage resource.
- * - `active`: Subscription is active and storage access is enabled.
- * - `suspended`: Access or new attachment is restricted due to billing suspension while data remains retained.
- * - `terminated`: Subscription has been terminated and the resource is pending or has completed reclamation.
- */
-export type BillingStatus = (typeof BillingStatus)[keyof typeof BillingStatus];
-
-export const BillingStatus = {
-  active: "active",
-  suspended: "suspended",
-  terminated: "terminated",
-} as const;
-
-/**
  * Commercial availability of a block storage offering.
  * - `available`: Accepts new volume purchases and retypes.
  * - `sold_out`: Listed for visibility but temporarily accepts no new capacity allocations.
@@ -481,6 +467,7 @@ export const VolumeStatus = {
   pending: "pending",
   available: "available",
   in_use: "in_use",
+  suspended: "suspended",
   resizing: "resizing",
   retyping: "retyping",
   reverting: "reverting",
@@ -603,8 +590,6 @@ export interface Volume {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status; null when unbilled. */
-  readonly billing_status: BillingStatus | null;
   /**
    * Platform controller kind stewarding this volume's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -709,6 +694,7 @@ export type VolumeSnapshotStatus = (typeof VolumeSnapshotStatus)[keyof typeof Vo
 export const VolumeSnapshotStatus = {
   pending: "pending",
   available: "available",
+  suspended: "suspended",
   restoring: "restoring",
   deleting: "deleting",
   deleted: "deleted",
@@ -739,8 +725,6 @@ export interface VolumeSnapshot {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status; null when unbilled. */
-  readonly billing_status: BillingStatus | null;
   /**
    * Platform controller kind stewarding this snapshot's lifecycle; null when user-controlled.
    * @maxLength 64
@@ -812,6 +796,7 @@ export type VolumeBackupStatus = (typeof VolumeBackupStatus)[keyof typeof Volume
 export const VolumeBackupStatus = {
   pending: "pending",
   available: "available",
+  suspended: "suspended",
   restoring: "restoring",
   deleting: "deleting",
   deleted: "deleted",
@@ -847,8 +832,6 @@ export interface VolumeBackup {
    * @nullable
    */
   readonly subscription_id: string | null;
-  /** Billing lifecycle status; null when unbilled. */
-  readonly billing_status: BillingStatus | null;
   /**
    * Platform controller kind stewarding this backup's lifecycle; null when user-controlled.
    * @maxLength 64
