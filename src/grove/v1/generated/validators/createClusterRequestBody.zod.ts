@@ -10,15 +10,15 @@
  *
  * Tenant endpoints carry an IAM project-scoped token (`ScopedToken`). Project identity is
  * derived strictly from the verified token and never appears in the URL path or headers.
- * Read-only catalog endpoints (`/api/v1/regions`, `/api/v1/kubernetes-versions`,
- * `/api/v1/node-specs`) accept unauthenticated requests for pre-sign-in configuration.
+ * Read-only catalog endpoints (`/api/v1/capabilities`, `/api/v1/kubernetes-versions`,
+ * `/api/v1/pricing`) accept unauthenticated requests for pre-sign-in configuration.
  *
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
- *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
- *   remain UUIDs.
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `instype_`, `ins_`, `vol_`, `voltype_`).
+ *   Project IDs remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
@@ -38,8 +38,6 @@ export const createClusterRequestBodyDescriptionMax = 512;
 
 export const createClusterRequestBodyKubernetesVersionMin = 3;
 export const createClusterRequestBodyKubernetesVersionMax = 32;
-
-export const createClusterRequestBodyPodCidrMax = 64;
 
 export const createClusterRequestBodyPodSubnetIdsMax = 16;
 
@@ -66,19 +64,12 @@ export const CreateClusterRequestBody = zod.strictObject({
   network_id: NetworkId,
   default_subnet_id: SubnetId,
   cluster_security_group_id: SecurityGroupId.optional(),
-  pod_cidr: zod
-    .string()
-    .max(createClusterRequestBodyPodCidrMax)
-    .optional()
-    .describe(
-      "Cluster Pod IPv4 CIDR for `cilium_overlay` and `cilium_eni` modes. In `grove_vpc` mode this is automatically derived from the primary `pod_subnet_ids` entry.",
-    ),
   pod_subnet_ids: zod
     .array(SubnetId)
+    .min(1)
     .max(createClusterRequestBodyPodSubnetIdsMax)
-    .optional()
     .describe(
-      "One or more Fabric Subnet IDs inside `network_id` from which real VPC Pod IPv4 addresses are allocated. Required when `cni_type` is `grove_vpc`.",
+      "One or more Fabric Subnet IDs inside `network_id` from which real VPC Pod IPv4 addresses are allocated.",
     ),
   service_cidr: zod.string().max(createClusterRequestBodyServiceCidrMax).optional(),
   cni_type: CniType.optional(),
@@ -93,7 +84,7 @@ export const CreateClusterRequestBody = zod.strictObject({
     .boolean()
     .default(createClusterRequestBodyApiServerPrivateAccessDefault)
     .describe(
-      "Provisions a dedicated private endpoint (Fabric VirtualIP + isolated L4 pass-through proxy) inside the cluster network. At least one of public or private access must be enabled.",
+      "Provisions a dedicated private endpoint inside the cluster network for worker and in-VPC API server access. At least one of public or private access must be enabled.",
     ),
   api_server_private_subnet_id: SubnetId.optional(),
   labels: zod

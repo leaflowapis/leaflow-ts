@@ -10,15 +10,15 @@
  *
  * Tenant endpoints carry an IAM project-scoped token (`ScopedToken`). Project identity is
  * derived strictly from the verified token and never appears in the URL path or headers.
- * Read-only catalog endpoints (`/api/v1/regions`, `/api/v1/kubernetes-versions`,
- * `/api/v1/node-specs`) accept unauthenticated requests for pre-sign-in configuration.
+ * Read-only catalog endpoints (`/api/v1/capabilities`, `/api/v1/kubernetes-versions`,
+ * `/api/v1/pricing`) accept unauthenticated requests for pre-sign-in configuration.
  *
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
- *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
- *   remain UUIDs.
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `instype_`, `ins_`, `vol_`, `voltype_`).
+ *   Project IDs remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
@@ -83,9 +83,9 @@ export const ClusterAccessRole = {
 export type KubernetesVersionId = string;
 
 /**
- * @pattern ^gspec_[0-7][0-9a-hjkmnp-tv-z]{25}$
+ * @pattern ^instype_[0-7][0-9a-hjkmnp-tv-z]{25}$
  */
-export type NodeSpecId = string;
+export type InstanceTypeId = string;
 
 /**
  * @pattern ^region_[0-7][0-9a-hjkmnp-tv-z]{25}$
@@ -112,9 +112,10 @@ export type SubnetId = string;
  */
 export type SecurityGroupId = string;
 
-export type RegionStatus = (typeof RegionStatus)[keyof typeof RegionStatus];
+export type RegionCapabilityStatus =
+  (typeof RegionCapabilityStatus)[keyof typeof RegionCapabilityStatus];
 
-export const RegionStatus = {
+export const RegionCapabilityStatus = {
   available: "available",
   draining: "draining",
   disabled: "disabled",
@@ -128,23 +129,6 @@ export const VersionSupportStatus = {
   eol: "eol",
 } as const;
 
-export type NodeSpecCategory = (typeof NodeSpecCategory)[keyof typeof NodeSpecCategory];
-
-export const NodeSpecCategory = {
-  general: "general",
-  compute: "compute",
-  memory: "memory",
-  gpu: "gpu",
-} as const;
-
-export type SaleStatus = (typeof SaleStatus)[keyof typeof SaleStatus];
-
-export const SaleStatus = {
-  on_sale: "on_sale",
-  sold_out: "sold_out",
-  off_sale: "off_sale",
-} as const;
-
 export type ControlPlaneTier = (typeof ControlPlaneTier)[keyof typeof ControlPlaneTier];
 
 export const ControlPlaneTier = {
@@ -155,8 +139,6 @@ export const ControlPlaneTier = {
 export type CniType = (typeof CniType)[keyof typeof CniType];
 
 export const CniType = {
-  cilium_overlay: "cilium_overlay",
-  cilium_eni: "cilium_eni",
   grove_vpc: "grove_vpc",
 } as const;
 
@@ -265,16 +247,14 @@ export const ClusterVolumeSnapshotStatus = {
 export type AddonType = (typeof AddonType)[keyof typeof AddonType];
 
 export const AddonType = {
-  cilium: "cilium",
   grove_cni: "grove_cni",
   kube_proxy: "kube_proxy",
   coredns: "coredns",
   metrics_server: "metrics_server",
   csi: "csi",
   ccm: "ccm",
-  hubble: "hubble",
+  pod_identity: "pod_identity",
   karpenter: "karpenter",
-  gateway_api: "gateway_api",
 } as const;
 
 export type AddonStatus = (typeof AddonStatus)[keyof typeof AddonStatus];
@@ -322,12 +302,11 @@ export type OffsetPagination = OffsetPagination36b36ca & { [key: string]: unknow
     Pick<OffsetPagination36b36ca & { [key: string]: unknown }, "total_count">
   >;
 
-export interface RegionResource {
+export interface RegionCapabilityResource {
   region_id: RegionId;
   code: string;
   name: string;
   wildcard_domain: string;
-  default_pod_cidr: string;
   default_service_cidr: string;
   /**
    * @nullable
@@ -335,11 +314,11 @@ export interface RegionResource {
    */
   default_boot_volume_type_id?: string | null;
   default_boot_disk_size_gib?: number;
-  status: RegionStatus;
+  status: RegionCapabilityStatus;
 }
 
-export interface RegionListResponseBody {
-  items: RegionResource[];
+export interface CapabilityListResponseBody {
+  items: RegionCapabilityResource[];
   pagination: OffsetPagination;
 }
 
@@ -358,66 +337,10 @@ export interface KubernetesVersionListResponseBody {
   pagination: OffsetPagination;
 }
 
-export interface NodeSpecResource {
-  id: NodeSpecId;
-  region_id: RegionId;
-  availability_zone_id: AvailabilityZoneId;
-  name: string;
-  category: NodeSpecCategory;
-  vcpus: number;
-  memory_mib: number;
-  root_disk_gib: number;
-  max_pods: number;
-  billing_spec_key: string;
-  sale_status: SaleStatus;
-}
-
-export interface NodeSpecListResponseBody {
-  items: NodeSpecResource[];
-  pagination: OffsetPagination;
-}
-
 export interface ControlPlaneRateItem {
   region_id: RegionId;
   region_code: string;
   tier: ControlPlaneTier;
-  unit_amount: string;
-  unit_quantity: string;
-  hourly_amount: string;
-}
-
-export interface NodeSpecRateItem {
-  region_id: RegionId;
-  region_code: string;
-  node_spec_id: NodeSpecId;
-  billing_spec_key: string;
-  unit_amount: string;
-  unit_quantity: string;
-  hourly_amount: string;
-}
-
-export interface VolumeTypeRateItem {
-  region_id: RegionId;
-  region_code: string;
-  volume_type_id: string;
-  volume_type_name: string;
-  unit_amount: string;
-  unit_quantity: string;
-  gib_hourly_amount: string;
-  gib_monthly_amount: string;
-}
-
-export type LoadBalancerMode = (typeof LoadBalancerMode)[keyof typeof LoadBalancerMode];
-
-export const LoadBalancerMode = {
-  public: "public",
-  internal: "internal",
-} as const;
-
-export interface LoadBalancerRateItem {
-  region_id: RegionId;
-  region_code: string;
-  mode: LoadBalancerMode;
   unit_amount: string;
   unit_quantity: string;
   hourly_amount: string;
@@ -429,9 +352,6 @@ export interface PricingResponseBody {
   plan_id?: string | null;
   currency: string;
   control_plane_rates: ControlPlaneRateItem[];
-  node_spec_rates: NodeSpecRateItem[];
-  volume_type_rates: VolumeTypeRateItem[];
-  load_balancer_rates: LoadBalancerRateItem[];
 }
 
 export interface EnablementResource {
@@ -477,7 +397,7 @@ export interface InitialNodePoolInput {
   /** @pattern ^[a-z][a-z0-9-]{0,62}$ */
   name: string;
   provisioning_mode?: ProvisioningMode;
-  node_spec_id: NodeSpecId;
+  compute_instance_type_id: InstanceTypeId;
   /** @pattern ^voltype_[0-9a-hjkmnp-tv-z]{26}$ */
   boot_disk_volume_type_id?: string;
   /**
@@ -486,7 +406,7 @@ export interface InitialNodePoolInput {
    */
   boot_disk_size_gib?: number;
   /** @maxItems 20 */
-  allowed_node_spec_ids?: NodeSpecId[];
+  allowed_instance_type_ids?: InstanceTypeId[];
   subnet_id?: SubnetId;
   /** @maxItems 5 */
   security_group_ids?: SecurityGroupId[];
@@ -529,15 +449,11 @@ export interface CreateClusterRequestBody {
   default_subnet_id: SubnetId;
   cluster_security_group_id?: SecurityGroupId;
   /**
-   * Cluster Pod IPv4 CIDR for `cilium_overlay` and `cilium_eni` modes. In `grove_vpc` mode this is automatically derived from the primary `pod_subnet_ids` entry.
-   * @maxLength 64
-   */
-  pod_cidr?: string;
-  /**
-   * One or more Fabric Subnet IDs inside `network_id` from which real VPC Pod IPv4 addresses are allocated. Required when `cni_type` is `grove_vpc`.
+   * One or more Fabric Subnet IDs inside `network_id` from which real VPC Pod IPv4 addresses are allocated.
+   * @minItems 1
    * @maxItems 16
    */
-  pod_subnet_ids?: SubnetId[];
+  pod_subnet_ids: SubnetId[];
   /** @maxLength 64 */
   service_cidr?: string;
   cni_type?: CniType;
@@ -547,7 +463,7 @@ export interface CreateClusterRequestBody {
    * @items.maxLength 64
    */
   api_server_allowed_cidrs?: string[];
-  /** Provisions a dedicated private endpoint (Fabric VirtualIP + isolated L4 pass-through proxy) inside the cluster network. At least one of public or private access must be enabled. */
+  /** Provisions a dedicated private endpoint inside the cluster network for worker and in-VPC API server access. At least one of public or private access must be enabled. */
   api_server_private_access?: boolean;
   api_server_private_subnet_id?: SubnetId;
   labels?: CreateClusterRequestBodyLabels;
@@ -589,8 +505,7 @@ export interface ClusterResource {
   network_id: NetworkId;
   default_subnet_id: SubnetId;
   cluster_security_group_id: SecurityGroupId;
-  pod_cidr: string;
-  pod_subnet_ids?: SubnetId[];
+  pod_subnet_ids: SubnetId[];
   service_cidr: string;
   cni_type: CniType;
   api_server_endpoint: string;
@@ -686,7 +601,7 @@ export interface NodePoolResource {
   availability_zone_id: AvailabilityZoneId;
   subnet_id: SubnetId;
   security_group_ids: SecurityGroupId[];
-  node_spec_id: NodeSpecId;
+  compute_instance_type_id: InstanceTypeId;
   /**
    * @nullable
    * @pattern ^voltype_[0-9a-hjkmnp-tv-z]{26}$
@@ -694,7 +609,7 @@ export interface NodePoolResource {
   boot_disk_volume_type_id?: string | null;
   /** @nullable */
   boot_disk_size_gib?: number | null;
-  allowed_node_spec_ids?: NodeSpecId[];
+  allowed_instance_type_ids?: InstanceTypeId[];
   kubernetes_version: string;
   desired_count: number;
   current_count: number;
@@ -729,16 +644,11 @@ export interface NodeResource {
   node_pool_id: NodePoolId;
   kubernetes_node_name: string;
   availability_zone_id: AvailabilityZoneId;
-  node_spec_id: NodeSpecId;
+  compute_instance_type_id: InstanceTypeId;
   /** @nullable */
   boot_disk_size_gib?: number | null;
   /** @nullable */
   network_ip?: string | null;
-  /**
-   * Delegated per-node Pod CIDR (e.g. 10.244.0.0/26) when cluster uses VPC-native Pod IP routing (cilium_eni).
-   * @nullable
-   */
-  pod_cidr?: string | null;
   kubernetes_version: string;
   status: NodeStatus;
   unschedulable: boolean;
@@ -865,7 +775,7 @@ export const ClusterEventResourceResourceType = {
   cluster: "cluster",
   node_pool: "node_pool",
   node: "node",
-  endpoint_proxy: "endpoint_proxy",
+  private_endpoint: "private_endpoint",
   addon: "addon",
   volume: "volume",
 } as const;
@@ -1013,7 +923,7 @@ export interface Error {
   error: ErrorStatus;
 }
 
-export type ListRegionsParams = {
+export type ListCapabilitiesParams = {
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1
@@ -1030,7 +940,7 @@ export type ListRegionsParams = {
 
 export type ListKubernetesVersionsParams = {
   /**
-   * Optional Compute region TypeID (`region_...`) filter.
+   * Optional region TypeID (`region_...`) filter.
    */
   region_id?: RegionId;
   /**
@@ -1051,36 +961,9 @@ export type ListKubernetesVersionsParams = {
   page_size?: number;
 };
 
-export type ListNodeSpecsParams = {
-  /**
-   * Optional Compute region TypeID (`region_...`) filter.
-   */
-  region_id?: RegionId;
-  /**
-   * Optional Compute availability zone TypeID (`zone_...`) filter.
-   */
-  availability_zone_id?: AvailabilityZoneId;
-  /**
-   * Optional hardware category filter.
-   */
-  category?: NodeSpecCategory;
-  /**
-   * 1-based page number. Defaults to 1.
-   * @minimum 1
-   * @maximum 2147483647
-   */
-  page?: number;
-  /**
-   * Items per page. Defaults to 50; at most 200.
-   * @minimum 1
-   * @maximum 200
-   */
-  page_size?: number;
-};
-
 export type GetPricingParams = {
   /**
-   * Optional Compute region TypeID (`region_...`) filter.
+   * Optional region TypeID (`region_...`) filter.
    */
   region_id?: RegionId;
   /**

@@ -10,15 +10,15 @@
  *
  * Tenant endpoints carry an IAM project-scoped token (`ScopedToken`). Project identity is
  * derived strictly from the verified token and never appears in the URL path or headers.
- * Read-only catalog endpoints (`/api/v1/regions`, `/api/v1/kubernetes-versions`,
- * `/api/v1/node-specs`) accept unauthenticated requests for pre-sign-in configuration.
+ * Read-only catalog endpoints (`/api/v1/capabilities`, `/api/v1/kubernetes-versions`,
+ * `/api/v1/pricing`) accept unauthenticated requests for pre-sign-in configuration.
  *
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
- *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
- *   remain UUIDs.
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `instype_`, `ins_`, `vol_`, `voltype_`).
+ *   Project IDs remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
@@ -27,9 +27,9 @@
 import * as zod from "zod";
 import { AvailabilityZoneId } from "./availabilityZoneId.zod.js";
 import { ClusterId } from "./clusterId.zod.js";
+import { InstanceTypeId } from "./instanceTypeId.zod.js";
 import { NodeId } from "./nodeId.zod.js";
 import { NodePoolId } from "./nodePoolId.zod.js";
-import { NodeSpecId } from "./nodeSpecId.zod.js";
 import { NodeStatus } from "./nodeStatus.zod.js";
 
 export const NodeResource = zod.strictObject({
@@ -38,15 +38,9 @@ export const NodeResource = zod.strictObject({
   node_pool_id: NodePoolId,
   kubernetes_node_name: zod.string(),
   availability_zone_id: AvailabilityZoneId,
-  node_spec_id: NodeSpecId,
+  compute_instance_type_id: InstanceTypeId,
   boot_disk_size_gib: zod.int().nullish(),
   network_ip: zod.string().nullish(),
-  pod_cidr: zod
-    .string()
-    .nullish()
-    .describe(
-      "Delegated per-node Pod CIDR (e.g. 10.244.0.0/26) when cluster uses VPC-native Pod IP routing (cilium_eni).",
-    ),
   kubernetes_version: zod.string(),
   status: NodeStatus,
   unschedulable: zod.boolean(),

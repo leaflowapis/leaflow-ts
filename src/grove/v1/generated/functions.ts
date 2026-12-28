@@ -10,15 +10,15 @@
  *
  * Tenant endpoints carry an IAM project-scoped token (`ScopedToken`). Project identity is
  * derived strictly from the verified token and never appears in the URL path or headers.
- * Read-only catalog endpoints (`/api/v1/regions`, `/api/v1/kubernetes-versions`,
- * `/api/v1/node-specs`) accept unauthenticated requests for pre-sign-in configuration.
+ * Read-only catalog endpoints (`/api/v1/capabilities`, `/api/v1/kubernetes-versions`,
+ * `/api/v1/pricing`) accept unauthenticated requests for pre-sign-in configuration.
  *
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
- *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
- *   remain UUIDs.
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `instype_`, `ins_`, `vol_`, `voltype_`).
+ *   Project IDs remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
@@ -31,6 +31,7 @@ import type {
   AddonListResponseBody,
   AddonResource,
   AddonType,
+  CapabilityListResponseBody,
   ClusterAccessEntryResource,
   ClusterEventListResponseBody,
   ClusterListResponseBody,
@@ -49,6 +50,7 @@ import type {
   GetPricingParams,
   KubeconfigResponseBody,
   KubernetesVersionListResponseBody,
+  ListCapabilitiesParams,
   ListClusterAccessEntriesParams,
   ListClusterEventsParams,
   ListClusterVolumeSnapshotsParams,
@@ -56,18 +58,14 @@ import type {
   ListClustersParams,
   ListKubernetesVersionsParams,
   ListNodePoolsParams,
-  ListNodeSpecsParams,
   ListNodesParams,
   ListQuotasParams,
-  ListRegionsParams,
   NodeListResponseBody,
   NodePoolListResponseBody,
   NodePoolResource,
   NodeResource,
-  NodeSpecListResponseBody,
   PricingResponseBody,
   QuotaListResponseBody,
-  RegionListResponseBody,
   ScaleNodePoolRequestBody,
   UpdateAccessEntryRequestBody,
   UpdateAddonRequestBody,
@@ -122,26 +120,28 @@ export type HTTPStatusCodes =
   | HTTPStatusCode4xx
   | HTTPStatusCode5xx;
 
-export type listRegionsResponse200 = {
-  data: RegionListResponseBody;
+export type listCapabilitiesResponse200 = {
+  data: CapabilityListResponseBody;
   status: 200;
 };
 
-export type listRegionsResponseDefault = {
+export type listCapabilitiesResponseDefault = {
   data: Error;
   status: Exclude<HTTPStatusCodes, 200>;
 };
 
-export type listRegionsResponseSuccess = listRegionsResponse200 & {
+export type listCapabilitiesResponseSuccess = listCapabilitiesResponse200 & {
   headers: Headers;
 };
-export type listRegionsResponseError = listRegionsResponseDefault & {
+export type listCapabilitiesResponseError = listCapabilitiesResponseDefault & {
   headers: Headers;
 };
 
-export type listRegionsResponse = listRegionsResponseSuccess | listRegionsResponseError;
+export type listCapabilitiesResponse =
+  | listCapabilitiesResponseSuccess
+  | listCapabilitiesResponseError;
 
-export const getListRegionsUrl = (params?: ListRegionsParams) => {
+export const getListCapabilitiesUrl = (params?: ListCapabilitiesParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -153,29 +153,29 @@ export const getListRegionsUrl = (params?: ListRegionsParams) => {
   const stringifiedParams = normalizedParams.toString();
 
   return stringifiedParams.length > 0
-    ? `https://grove.leaflow.cloud/api/v1/regions?${stringifiedParams}`
-    : `https://grove.leaflow.cloud/api/v1/regions`;
+    ? `https://grove.leaflow.cloud/api/v1/capabilities?${stringifiedParams}`
+    : `https://grove.leaflow.cloud/api/v1/capabilities`;
 };
 
 /**
- * Returns regions where Leaflow Grove is available for cluster creation.
- * @summary List available Grove regions
+ * Returns regions where Leaflow Grove is enabled, enriched with regional defaults and wildcard API domain.
+ * @summary List regional Grove capabilities
  */
-export const listRegions = async (
-  params?: ListRegionsParams,
+export const listCapabilities = async (
+  params?: ListCapabilitiesParams,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
-): Promise<listRegionsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListRegionsUrl(params), {
+): Promise<listCapabilitiesResponse> => {
+  const res = await (fetchFn ?? fetch)(getListCapabilitiesUrl(params), {
     ...options,
     method: "GET",
   });
-  const data: listRegionsResponse["data"] = (await decodeResponse(
+  const data: listCapabilitiesResponse["data"] = (await decodeResponse(
     res,
     { "200": "json", default: "json" },
     {},
-  )) as listRegionsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listRegionsResponse;
+  )) as listCapabilitiesResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listCapabilitiesResponse;
 };
 
 export type listKubernetesVersionsResponse200 = {
@@ -236,62 +236,6 @@ export const listKubernetesVersions = async (
   return { data, status: res.status, headers: res.headers } as listKubernetesVersionsResponse;
 };
 
-export type listNodeSpecsResponse200 = {
-  data: NodeSpecListResponseBody;
-  status: 200;
-};
-
-export type listNodeSpecsResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type listNodeSpecsResponseSuccess = listNodeSpecsResponse200 & {
-  headers: Headers;
-};
-export type listNodeSpecsResponseError = listNodeSpecsResponseDefault & {
-  headers: Headers;
-};
-
-export type listNodeSpecsResponse = listNodeSpecsResponseSuccess | listNodeSpecsResponseError;
-
-export const getListNodeSpecsUrl = (params?: ListNodeSpecsParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : String(value));
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `https://grove.leaflow.cloud/api/v1/node-specs?${stringifiedParams}`
-    : `https://grove.leaflow.cloud/api/v1/node-specs`;
-};
-
-/**
- * Lists public worker node specifications available in a region or availability zone.
- * @summary List sellable worker node specs
- */
-export const listNodeSpecs = async (
-  params?: ListNodeSpecsParams,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<listNodeSpecsResponse> => {
-  const res = await (fetchFn ?? fetch)(getListNodeSpecsUrl(params), {
-    ...options,
-    method: "GET",
-  });
-  const data: listNodeSpecsResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as listNodeSpecsResponse["data"];
-  return { data, status: res.status, headers: res.headers } as listNodeSpecsResponse;
-};
-
 export type getPricingResponse200 = {
   data: PricingResponseBody;
   status: 200;
@@ -328,8 +272,8 @@ export const getGetPricingUrl = (params?: GetPricingParams) => {
 };
 
 /**
- * Returns active published Billing rate card unit prices for Leaflow Grove control planes, worker node specs, and CSI volume types.
- * @summary Get active regional pay-as-you-go pricing
+ * Returns active published control-plane unit prices for Leaflow Grove. Worker instances, persistent volumes, snapshots, and load balancers are billed directly by Compute, Block Storage, and Fabric respectively.
+ * @summary Get active regional pay-as-you-go control-plane pricing
  */
 export const getPricing = async (
   params?: GetPricingParams,

@@ -10,15 +10,15 @@
  *
  * Tenant endpoints carry an IAM project-scoped token (`ScopedToken`). Project identity is
  * derived strictly from the verified token and never appears in the URL path or headers.
- * Read-only catalog endpoints (`/api/v1/regions`, `/api/v1/kubernetes-versions`,
- * `/api/v1/node-specs`) accept unauthenticated requests for pre-sign-in configuration.
+ * Read-only catalog endpoints (`/api/v1/capabilities`, `/api/v1/kubernetes-versions`,
+ * `/api/v1/pricing`) accept unauthenticated requests for pre-sign-in configuration.
  *
  * ## Conventions
  *
  * - **Identifiers.** Grove resources use fixed TypeID prefixes (`gcls_`, `gnp_`, `gnode_`,
- *   `gvol_`, `gaddon_`, `gevt_`, `gver_`, `gspec_`). Platform references use canonical TypeIDs
- *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `ins_`, `vol_`, `voltype_`). Project IDs
- *   remain UUIDs.
+ *   `gvol_`, `gaddon_`, `gevt_`, `gver_`). Platform references use canonical TypeIDs
+ *   (`region_`, `zone_`, `net_`, `subnet_`, `sg_`, `instype_`, `ins_`, `vol_`, `voltype_`).
+ *   Project IDs remain UUIDs.
  * - **Async Operations.** Custom actions use `POST /api/v1/<collection>/{id}:<action>` and
  *   return `202 Accepted` while running asynchronously. Concurrent conflicting mutations
  *   fail with `409 GROVE_RESOURCE_BUSY`.
@@ -53,27 +53,27 @@ import { UpgradeClusterRequestBody } from "./validators/upgradeClusterRequestBod
 import { UpgradeNodePoolRequestBody } from "./validators/upgradeNodePoolRequestBody.zod.js";
 
 /**
- * Returns regions where Leaflow Grove is available for cluster creation.
- * @summary List available Grove regions
+ * Returns regions where Leaflow Grove is enabled, enriched with regional defaults and wildcard API domain.
+ * @summary List regional Grove capabilities
  */
-export const listRegionsQueryPageDefault = 1;
-export const listRegionsQueryPageMax = 2147483647;
+export const listCapabilitiesQueryPageDefault = 1;
+export const listCapabilitiesQueryPageMax = 2147483647;
 
-export const listRegionsQueryPageSizeDefault = 50;
-export const listRegionsQueryPageSizeMax = 200;
+export const listCapabilitiesQueryPageSizeDefault = 50;
+export const listCapabilitiesQueryPageSizeMax = 200;
 
-export const ListRegionsQueryParams = zod.strictObject({
+export const ListCapabilitiesQueryParams = zod.strictObject({
   page: zod
     .int()
     .min(1)
-    .max(listRegionsQueryPageMax)
-    .default(listRegionsQueryPageDefault)
+    .max(listCapabilitiesQueryPageMax)
+    .default(listCapabilitiesQueryPageDefault)
     .describe("1-based page number. Defaults to 1."),
   page_size: zod
     .int()
     .min(1)
-    .max(listRegionsQueryPageSizeMax)
-    .default(listRegionsQueryPageSizeDefault)
+    .max(listCapabilitiesQueryPageSizeMax)
+    .default(listCapabilitiesQueryPageSizeDefault)
     .describe("Items per page. Defaults to 50; at most 200."),
 });
 
@@ -95,7 +95,7 @@ export const ListKubernetesVersionsQueryParams = zod.strictObject({
     .string()
     .regex(listKubernetesVersionsQueryRegionIdRegExp)
     .optional()
-    .describe("Optional Compute region TypeID (`region_...`) filter."),
+    .describe("Optional region TypeID (`region_...`) filter."),
   support_status: zod
     .enum(["active", "deprecated", "eol"])
     .optional()
@@ -115,51 +115,8 @@ export const ListKubernetesVersionsQueryParams = zod.strictObject({
 });
 
 /**
- * Lists public worker node specifications available in a region or availability zone.
- * @summary List sellable worker node specs
- */
-export const listNodeSpecsQueryRegionIdRegExp = new RegExp("^region_[0-7][0-9a-hjkmnp-tv-z]{25}$");
-export const listNodeSpecsQueryAvailabilityZoneIdRegExp = new RegExp(
-  "^zone_[0-7][0-9a-hjkmnp-tv-z]{25}$",
-);
-export const listNodeSpecsQueryPageDefault = 1;
-export const listNodeSpecsQueryPageMax = 2147483647;
-
-export const listNodeSpecsQueryPageSizeDefault = 50;
-export const listNodeSpecsQueryPageSizeMax = 200;
-
-export const ListNodeSpecsQueryParams = zod.strictObject({
-  region_id: zod
-    .string()
-    .regex(listNodeSpecsQueryRegionIdRegExp)
-    .optional()
-    .describe("Optional Compute region TypeID (`region_...`) filter."),
-  availability_zone_id: zod
-    .string()
-    .regex(listNodeSpecsQueryAvailabilityZoneIdRegExp)
-    .optional()
-    .describe("Optional Compute availability zone TypeID (`zone_...`) filter."),
-  category: zod
-    .enum(["general", "compute", "memory", "gpu"])
-    .optional()
-    .describe("Optional hardware category filter."),
-  page: zod
-    .int()
-    .min(1)
-    .max(listNodeSpecsQueryPageMax)
-    .default(listNodeSpecsQueryPageDefault)
-    .describe("1-based page number. Defaults to 1."),
-  page_size: zod
-    .int()
-    .min(1)
-    .max(listNodeSpecsQueryPageSizeMax)
-    .default(listNodeSpecsQueryPageSizeDefault)
-    .describe("Items per page. Defaults to 50; at most 200."),
-});
-
-/**
- * Returns active published Billing rate card unit prices for Leaflow Grove control planes, worker node specs, and CSI volume types.
- * @summary Get active regional pay-as-you-go pricing
+ * Returns active published control-plane unit prices for Leaflow Grove. Worker instances, persistent volumes, snapshots, and load balancers are billed directly by Compute, Block Storage, and Fabric respectively.
+ * @summary Get active regional pay-as-you-go control-plane pricing
  */
 export const getPricingQueryRegionIdRegExp = new RegExp("^region_[0-7][0-9a-hjkmnp-tv-z]{25}$");
 export const getPricingQueryCurrencyRegExp = new RegExp("^[A-Z]{3}$");
@@ -169,7 +126,7 @@ export const GetPricingQueryParams = zod.strictObject({
     .string()
     .regex(getPricingQueryRegionIdRegExp)
     .optional()
-    .describe("Optional Compute region TypeID (`region_...`) filter."),
+    .describe("Optional region TypeID (`region_...`) filter."),
   currency: zod
     .string()
     .regex(getPricingQueryCurrencyRegExp)
@@ -795,16 +752,14 @@ export const UpdateClusterAddonParams = zod.strictObject({
     .describe("Cluster TypeID (`gcls_...`)."),
   addonType: zod
     .enum([
-      "cilium",
       "grove_cni",
       "kube_proxy",
       "coredns",
       "metrics_server",
       "csi",
       "ccm",
-      "hubble",
+      "pod_identity",
       "karpenter",
-      "gateway_api",
     ])
     .describe("Managed addon identifier."),
 });
