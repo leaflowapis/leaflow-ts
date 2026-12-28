@@ -49,8 +49,6 @@ import { CreatePodRequest } from "./validators/createPodRequest.zod.js";
 
 import { CreatePortForwardRequest } from "./validators/createPortForwardRequest.zod.js";
 
-import { EdgeTicketRequest } from "./validators/edgeTicketRequest.zod.js";
-
 import { EnableDatabaseHARequest } from "./validators/enableDatabaseHARequest.zod.js";
 
 import { MCPServer } from "./validators/mCPServer.zod.js";
@@ -78,6 +76,10 @@ import { RunCommandRequest } from "./validators/runCommandRequest.zod.js";
 import { UpdateAgentMcpServerRequest } from "./validators/updateAgentMcpServerRequest.zod.js";
 
 import { UpdateAgentRequest } from "./validators/updateAgentRequest.zod.js";
+
+import { UpdateHttpRouteRequest } from "./validators/updateHttpRouteRequest.zod.js";
+
+import { UpdatePortForwardRequest } from "./validators/updatePortForwardRequest.zod.js";
 
 /**
  * @summary List compute sizes
@@ -375,16 +377,6 @@ export const ExecApplicationReplicaQueryParams = zod.strictObject({
   user: zod.string().optional().describe("Optional user or uid."),
   env: zod.array(zod.string()).optional().describe("Repeatable KEY=VALUE overrides."),
 });
-
-/**
- * @summary Mint a short-lived direct access ticket
- */
-export const MintApplicationReplicaEdgeTicketParams = zod.strictObject({
-  applicationId: zod.string().describe("Application identifier."),
-  replicaId: zod.string().describe("replicaId identifier."),
-});
-
-export const MintApplicationReplicaEdgeTicketBody = EdgeTicketRequest;
 
 /**
  * @summary List files
@@ -705,15 +697,6 @@ export const PortForwardPodQueryParams = zod.strictObject({
     .max(portForwardPodQueryPortMax)
     .describe("Target port inside the container."),
 });
-
-/**
- * @summary Mint a short-lived direct access ticket
- */
-export const MintPodEdgeTicketParams = zod.strictObject({
-  podId: zod.string().describe("podId identifier."),
-});
-
-export const MintPodEdgeTicketBody = EdgeTicketRequest;
 
 /**
  * @summary List files
@@ -1076,15 +1059,6 @@ export const ExecAgentQueryParams = zod.strictObject({
   user: zod.string().optional().describe("Optional user or uid."),
   env: zod.array(zod.string()).optional().describe("Repeatable KEY=VALUE overrides."),
 });
-
-/**
- * @summary Mint a short-lived direct access ticket
- */
-export const MintAgentEdgeTicketParams = zod.strictObject({
-  agentId: zod.string().describe("agentId identifier."),
-});
-
-export const MintAgentEdgeTicketBody = EdgeTicketRequest;
 
 /**
  * @summary List files
@@ -1582,6 +1556,22 @@ export const DeleteHttpRouteParams = zod.strictObject({
 });
 
 /**
+ * @summary Get an HTTP route
+ */
+export const GetHttpRouteParams = zod.strictObject({
+  routeId: zod.string().describe("HTTP route identifier."),
+});
+
+/**
+ * @summary Update an HTTP route
+ */
+export const UpdateHttpRouteParams = zod.strictObject({
+  routeId: zod.string().describe("HTTP route identifier."),
+});
+
+export const UpdateHttpRouteBody = UpdateHttpRouteRequest;
+
+/**
  * @summary List port forwards
  */
 export const ListPortForwardsQueryParams = zod.strictObject({
@@ -1599,6 +1589,22 @@ export const CreatePortForwardBody = CreatePortForwardRequest;
 export const DeletePortForwardParams = zod.strictObject({
   forwardId: zod.string().describe("forwardId identifier."),
 });
+
+/**
+ * @summary Get a port forward
+ */
+export const GetPortForwardParams = zod.strictObject({
+  forwardId: zod.string().describe("Port forward identifier."),
+});
+
+/**
+ * @summary Update a port forward
+ */
+export const UpdatePortForwardParams = zod.strictObject({
+  forwardId: zod.string().describe("Port forward identifier."),
+});
+
+export const UpdatePortForwardBody = UpdatePortForwardRequest;
 
 /**
  * @summary Wait for an application to reach a state
@@ -1665,3 +1671,28 @@ export const ResizeDatabaseStorageParams = zod.strictObject({
 });
 
 export const ResizeDatabaseStorageBody = ResizeDatabaseStorageRequest;
+
+/**
+ * @summary Verify custom domain DNS TXT ownership for an HTTP route
+ */
+export const VerifyHttpRouteDnsParams = zod.strictObject({
+  routeId: zod.string().describe("HTTP route identifier."),
+});
+
+/**
+ * @summary Synchronize a custom TLS certificate from Vault for an HTTP route
+ */
+export const SyncHttpRouteTlsParams = zod.strictObject({
+  routeId: zod.string().describe("HTTP route identifier."),
+});
+
+/**
+ * @summary Query sanitized HTTP edge access logs
+ */
+export const listAccessLogsQueryLimitMax = 500;
+
+export const ListAccessLogsQueryParams = zod.strictObject({
+  route_id: zod.string().optional(),
+  hostname: zod.string().optional(),
+  limit: zod.int().min(1).max(listAccessLogsQueryLimitMax).optional(),
+});

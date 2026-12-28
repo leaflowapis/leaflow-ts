@@ -311,8 +311,8 @@ export const ReplicaOnExit = {
 export type ReplicaNetworkMode = (typeof ReplicaNetworkMode)[keyof typeof ReplicaNetworkMode];
 
 export const ReplicaNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export interface Replica {
@@ -365,9 +365,9 @@ export interface Replica {
   /** Network isolation mode. */
   network_mode: ReplicaNetworkMode;
   /** @nullable */
-  vpc_subnet_id?: string | null;
+  subnet_id?: string | null;
   /** @nullable */
-  elastic_ip_id?: string | null;
+  floating_ip_id?: string | null;
   public_ip?: string;
   security_group_ids?: string[];
   /** Current lifecycle state. */
@@ -391,8 +391,8 @@ export type ApplicationNetworkMode =
   (typeof ApplicationNetworkMode)[keyof typeof ApplicationNetworkMode];
 
 export const ApplicationNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type ApplicationRestartPolicy =
@@ -486,9 +486,9 @@ export interface Application {
   default_domain?: string;
   network_mode: ApplicationNetworkMode;
   /** @nullable */
-  vpc_subnet_id?: string | null;
+  subnet_id?: string | null;
   /** @nullable */
-  elastic_ip_id?: string | null;
+  floating_ip_id?: string | null;
   public_ip?: string;
   runtime_upgrade_available?: boolean;
   security_group_ids?: string[];
@@ -538,8 +538,8 @@ export type CreateApplicationRequestNetworkMode =
   (typeof CreateApplicationRequestNetworkMode)[keyof typeof CreateApplicationRequestNetworkMode];
 
 export const CreateApplicationRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type CreateApplicationRequestInitialState =
@@ -597,8 +597,8 @@ export interface CreateApplicationRequest {
    */
   desired_replicas?: number;
   network_mode?: CreateApplicationRequestNetworkMode;
-  vpc_subnet_id?: string;
-  elastic_ip_id?: string;
+  subnet_id?: string;
+  floating_ip_id?: string;
   security_group_ids?: string[];
   expose_domain?: boolean;
   initial_state?: CreateApplicationRequestInitialState;
@@ -858,47 +858,6 @@ export interface Metrics {
 
 export interface MetricsResponse {
   metrics: Metrics | null;
-  [key: string]: unknown;
-}
-
-/**
- * Authorized action scope.
- */
-export type EdgeTicketRequestScope =
-  (typeof EdgeTicketRequestScope)[keyof typeof EdgeTicketRequestScope];
-
-export const EdgeTicketRequestScope = {
-  exec: "exec",
-  commands: "commands",
-  logs: "logs",
-  files: "files",
-} as const;
-
-export interface EdgeTicketRequest {
-  /** Authorized action scope. */
-  scope: EdgeTicketRequestScope;
-  [key: string]: unknown;
-}
-
-export type EdgeTicketResponseScope =
-  (typeof EdgeTicketResponseScope)[keyof typeof EdgeTicketResponseScope];
-
-export const EdgeTicketResponseScope = {
-  exec: "exec",
-  commands: "commands",
-  logs: "logs",
-  files: "files",
-} as const;
-
-export interface EdgeTicketResponse {
-  /** Whether direct edge access is available. */
-  direct_enabled: boolean;
-  edge_url?: string;
-  ticket?: string;
-  expires_at?: string;
-  pod_id?: string;
-  container_id?: string;
-  scope?: EdgeTicketResponseScope;
   [key: string]: unknown;
 }
 
@@ -1292,8 +1251,8 @@ export const AgentStorageMode = {
 export type AgentNetworkMode = (typeof AgentNetworkMode)[keyof typeof AgentNetworkMode];
 
 export const AgentNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type AgentCardVisibility = (typeof AgentCardVisibility)[keyof typeof AgentCardVisibility];
@@ -1338,9 +1297,9 @@ export interface Agent {
   extra_mounts?: VolumeMount[];
   network_mode: AgentNetworkMode;
   /** @nullable */
-  vpc_subnet_id?: string | null;
+  subnet_id?: string | null;
   /** @nullable */
-  elastic_ip_id?: string | null;
+  floating_ip_id?: string | null;
   security_group_ids?: string[];
   default_domain?: string;
   agent_url?: string;
@@ -1410,8 +1369,8 @@ export type CreateAgentRequestNetworkMode =
   (typeof CreateAgentRequestNetworkMode)[keyof typeof CreateAgentRequestNetworkMode];
 
 export const CreateAgentRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type CreateAgentRequestCardVisibility =
@@ -1460,8 +1419,8 @@ export interface CreateAgentRequest {
   data_volume_id?: string;
   extra_mounts?: VolumeMount[];
   network_mode?: CreateAgentRequestNetworkMode;
-  vpc_subnet_id?: string;
-  elastic_ip_id?: string;
+  subnet_id?: string;
+  floating_ip_id?: string;
   security_group_ids?: string[];
   a2a_enabled?: boolean;
   card_visibility?: CreateAgentRequestCardVisibility;
@@ -1504,8 +1463,8 @@ export type UpdateAgentRequestNetworkMode =
   (typeof UpdateAgentRequestNetworkMode)[keyof typeof UpdateAgentRequestNetworkMode];
 
 export const UpdateAgentRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type UpdateAgentRequestCardVisibility =
@@ -1539,8 +1498,8 @@ export interface UpdateAgentRequest {
   secret_refs?: SecretRefMap;
   extra_mounts?: VolumeMount[];
   network_mode?: UpdateAgentRequestNetworkMode;
-  vpc_subnet_id?: string;
-  elastic_ip_id?: string;
+  subnet_id?: string;
+  floating_ip_id?: string;
   security_group_ids?: string[];
   a2a_enabled?: boolean;
   card_visibility?: UpdateAgentRequestCardVisibility;
@@ -1845,8 +1804,8 @@ export const DatabaseFailoverPolicy = {
 export type DatabaseNetworkMode = (typeof DatabaseNetworkMode)[keyof typeof DatabaseNetworkMode];
 
 export const DatabaseNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type DatabaseTlsMode = (typeof DatabaseTlsMode)[keyof typeof DatabaseTlsMode];
@@ -1881,7 +1840,7 @@ export interface Database {
   cluster_term: number;
   active_operation?: string;
   replication_degraded: boolean;
-  vpc_vip_address?: string;
+  private_vip_address?: string;
   placement_satisfied: boolean;
   data_volume_id?: string;
   data_volume_type_id?: string;
@@ -1891,7 +1850,7 @@ export interface Database {
   volume_iops?: number;
   network_mode: DatabaseNetworkMode;
   /** @nullable */
-  vpc_subnet_id?: string | null;
+  subnet_id?: string | null;
   security_group_ids?: string[];
   public_access: boolean;
   ro_public_access: boolean;
@@ -1915,6 +1874,7 @@ export interface Database {
   latest_operation_started_at?: string | null;
   created_at: string;
   updated_at: string;
+  ro_private_vip_address?: string;
   [key: string]: unknown;
 }
 
@@ -1977,8 +1937,8 @@ export type CreateDatabaseRequestNetworkMode =
   (typeof CreateDatabaseRequestNetworkMode)[keyof typeof CreateDatabaseRequestNetworkMode];
 
 export const CreateDatabaseRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export interface CreateDatabaseRequest {
@@ -2002,7 +1962,7 @@ export interface CreateDatabaseRequest {
   parameters?: LabelMap;
   tls_mode?: CreateDatabaseRequestTlsMode;
   network_mode: CreateDatabaseRequestNetworkMode;
-  vpc_subnet_id?: string;
+  subnet_id?: string;
   security_group_ids?: string[];
   public_access?: boolean;
   ro_public_access?: boolean;
@@ -2050,8 +2010,8 @@ export type PatchDatabaseRequestNetworkMode =
   (typeof PatchDatabaseRequestNetworkMode)[keyof typeof PatchDatabaseRequestNetworkMode];
 
 export const PatchDatabaseRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export interface PatchDatabaseRequest {
@@ -2068,7 +2028,7 @@ export interface PatchDatabaseRequest {
   tls_mode?: PatchDatabaseRequestTlsMode;
   network_mode?: PatchDatabaseRequestNetworkMode;
   /** @nullable */
-  vpc_subnet_id?: string | null;
+  subnet_id?: string | null;
   /** @nullable */
   security_group_ids?: string[] | null;
   public_access?: boolean;
@@ -2109,8 +2069,8 @@ export type RestoreDatabaseRequestNetworkMode =
   (typeof RestoreDatabaseRequestNetworkMode)[keyof typeof RestoreDatabaseRequestNetworkMode];
 
 export const RestoreDatabaseRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type RestoreDatabaseRequestTlsMode =
@@ -2132,7 +2092,7 @@ export interface RestoreDatabaseRequest {
   compute_size_id?: string;
   data_volume_id: string;
   network_mode?: RestoreDatabaseRequestNetworkMode;
-  vpc_subnet_id?: string;
+  subnet_id?: string;
   security_group_ids?: string[];
   public_access?: boolean;
   allowed_cidrs?: string[];
@@ -2346,8 +2306,8 @@ export type CreatePodRequestNetworkMode =
   (typeof CreatePodRequestNetworkMode)[keyof typeof CreatePodRequestNetworkMode];
 
 export const CreatePodRequestNetworkMode = {
-  managed: "managed",
-  vpc: "vpc",
+  shared: "shared",
+  private: "private",
 } as const;
 
 export type CreatePodRequestInitialState =
@@ -2393,8 +2353,8 @@ export interface CreatePodRequest {
   readiness_probe?: Probe;
   liveness_probe?: Probe;
   network_mode?: CreatePodRequestNetworkMode;
-  vpc_subnet_id?: string;
-  elastic_ip_id?: string;
+  subnet_id?: string;
+  floating_ip_id?: string;
   security_group_ids?: string[];
   expose_domain?: boolean;
   initial_state?: CreatePodRequestInitialState;
@@ -2454,6 +2414,65 @@ export interface CreateDatabaseBackupRequest {
 export interface ResizeDatabaseStorageRequest {
   /** @minimum 1 */
   size_gib: number;
+  [key: string]: unknown;
+}
+
+export interface UpdateHttpRouteRequest {
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  target_port?: number;
+  tls_mode?: string;
+  /** @nullable */
+  tls_secret_id?: string | null;
+  force_https?: boolean;
+  enabled?: boolean;
+  [key: string]: unknown;
+}
+
+export interface HttpRouteDnsVerifyResponse {
+  verified: boolean;
+  txt_host?: string;
+  expected_txt?: string;
+  cname_target?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export interface UpdatePortForwardRequest {
+  /**
+   * @minimum 1
+   * @maximum 65535
+   */
+  target_port?: number;
+  allowed_cidrs?: string[];
+  enabled?: boolean;
+  [key: string]: unknown;
+}
+
+export interface AccessLogEntry {
+  id?: string;
+  /** @nullable */
+  route_id?: string | null;
+  region_code?: string;
+  request_id?: string;
+  hostname?: string;
+  method?: string;
+  path?: string;
+  status_code?: number;
+  latency_ms?: number;
+  upstream_ms?: number;
+  bytes_in?: number;
+  bytes_out?: number;
+  client_ip?: string;
+  user_agent?: string;
+  created_at?: string;
+  [key: string]: unknown;
+}
+
+export interface AccessLogListResponse {
+  access_logs: AccessLogEntry[];
   [key: string]: unknown;
 }
 
@@ -3226,4 +3245,14 @@ export type WaitAgentParams = {
    * @maximum 300
    */
   timeout?: number;
+};
+
+export type ListAccessLogsParams = {
+  route_id?: string;
+  hostname?: string;
+  /**
+   * @minimum 1
+   * @maximum 500
+   */
+  limit?: number;
 };

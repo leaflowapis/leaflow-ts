@@ -51,8 +51,8 @@ export const CreateDatabaseRequest = zod.strictObject({
   tls_mode: zod
     .enum(["required", "preferred", "disabled"])
     .default(createDatabaseRequestTlsModeDefault),
-  network_mode: zod.enum(["managed", "vpc"]),
-  vpc_subnet_id: zod.string().optional(),
+  network_mode: zod.enum(["shared", "private"]),
+  subnet_id: zod.string().optional(),
   security_group_ids: zod.array(zod.string()).optional(),
   public_access: zod.boolean().default(createDatabaseRequestPublicAccessDefault),
   ro_public_access: zod.boolean().default(createDatabaseRequestRoPublicAccessDefault),

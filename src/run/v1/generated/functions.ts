@@ -20,6 +20,7 @@
 import { decodeResponse } from "../../../response.js";
 
 import type {
+  AccessLogListResponse,
   AddDatabaseNodeRequest,
   Agent,
   AgentAPIKeyList,
@@ -72,8 +73,6 @@ import type {
   DownloadAgentFileParams,
   DownloadApplicationReplicaFileParams,
   DownloadPodFileParams,
-  EdgeTicketRequest,
-  EdgeTicketResponse,
   EnableDatabaseHARequest,
   Enablement,
   Error,
@@ -98,7 +97,9 @@ import type {
   GetPodLogsParams,
   GetPodParams,
   HttpRoute,
+  HttpRouteDnsVerifyResponse,
   HttpRouteListResponse,
+  ListAccessLogsParams,
   ListAgentFilesParams,
   ListAgentsParams,
   ListApplicationEventsParams,
@@ -149,6 +150,8 @@ import type {
   StatusResponse,
   UpdateAgentMcpServerRequest,
   UpdateAgentRequest,
+  UpdateHttpRouteRequest,
+  UpdatePortForwardRequest,
   UploadAgentFileParams,
   UploadApplicationReplicaFileParams,
   UploadPodFileParams,
@@ -1803,86 +1806,6 @@ export const execApplicationReplica = async (
   return { data, status: res.status, headers: res.headers } as execApplicationReplicaResponse;
 };
 
-export type mintApplicationReplicaEdgeTicketResponse200 = {
-  data: EdgeTicketResponse;
-  status: 200;
-};
-
-export type mintApplicationReplicaEdgeTicketResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type mintApplicationReplicaEdgeTicketResponseSuccess =
-  mintApplicationReplicaEdgeTicketResponse200 & {
-    headers: Headers;
-  };
-export type mintApplicationReplicaEdgeTicketResponseError =
-  mintApplicationReplicaEdgeTicketResponseDefault & {
-    headers: Headers;
-  };
-
-export type mintApplicationReplicaEdgeTicketResponse =
-  | mintApplicationReplicaEdgeTicketResponseSuccess
-  | mintApplicationReplicaEdgeTicketResponseError;
-
-export const getMintApplicationReplicaEdgeTicketUrl = (
-  applicationId: string,
-  replicaId: string,
-) => {
-  return `https://run.leaflow.cloud/api/v1/applications/${encodeURIComponent(String(applicationId))}/replicas/${encodeURIComponent(String(replicaId))}/edge-ticket`;
-};
-
-/**
- * @summary Mint a short-lived direct access ticket
- */
-export const mintApplicationReplicaEdgeTicket = async (
-  applicationId: string,
-  replicaId: string,
-  edgeTicketRequest: EdgeTicketRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<mintApplicationReplicaEdgeTicketResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(
-    getMintApplicationReplicaEdgeTicketUrl(applicationId, replicaId),
-    {
-      ...options,
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-      body: JSON.stringify(edgeTicketRequest),
-    },
-  );
-  const data: mintApplicationReplicaEdgeTicketResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as mintApplicationReplicaEdgeTicketResponse["data"];
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as mintApplicationReplicaEdgeTicketResponse;
-};
-
 export type listApplicationReplicaFilesResponse200 = {
   data: FileListResponse;
   status: 200;
@@ -3414,73 +3337,6 @@ export const portForwardPod = async (
     {},
   )) as portForwardPodResponse["data"];
   return { data, status: res.status, headers: res.headers } as portForwardPodResponse;
-};
-
-export type mintPodEdgeTicketResponse200 = {
-  data: EdgeTicketResponse;
-  status: 200;
-};
-
-export type mintPodEdgeTicketResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type mintPodEdgeTicketResponseSuccess = mintPodEdgeTicketResponse200 & {
-  headers: Headers;
-};
-export type mintPodEdgeTicketResponseError = mintPodEdgeTicketResponseDefault & {
-  headers: Headers;
-};
-
-export type mintPodEdgeTicketResponse =
-  | mintPodEdgeTicketResponseSuccess
-  | mintPodEdgeTicketResponseError;
-
-export const getMintPodEdgeTicketUrl = (podId: string) => {
-  return `https://run.leaflow.cloud/api/v1/pods/${encodeURIComponent(String(podId))}/edge-ticket`;
-};
-
-/**
- * @summary Mint a short-lived direct access ticket
- */
-export const mintPodEdgeTicket = async (
-  podId: string,
-  edgeTicketRequest: EdgeTicketRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<mintPodEdgeTicketResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getMintPodEdgeTicketUrl(podId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(edgeTicketRequest),
-  });
-  const data: mintPodEdgeTicketResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as mintPodEdgeTicketResponse["data"];
-  return { data, status: res.status, headers: res.headers } as mintPodEdgeTicketResponse;
 };
 
 export type listPodFilesResponse200 = {
@@ -5400,73 +5256,6 @@ export const execAgent = async (
     {},
   )) as execAgentResponse["data"];
   return { data, status: res.status, headers: res.headers } as execAgentResponse;
-};
-
-export type mintAgentEdgeTicketResponse200 = {
-  data: EdgeTicketResponse;
-  status: 200;
-};
-
-export type mintAgentEdgeTicketResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type mintAgentEdgeTicketResponseSuccess = mintAgentEdgeTicketResponse200 & {
-  headers: Headers;
-};
-export type mintAgentEdgeTicketResponseError = mintAgentEdgeTicketResponseDefault & {
-  headers: Headers;
-};
-
-export type mintAgentEdgeTicketResponse =
-  | mintAgentEdgeTicketResponseSuccess
-  | mintAgentEdgeTicketResponseError;
-
-export const getMintAgentEdgeTicketUrl = (agentId: string) => {
-  return `https://run.leaflow.cloud/api/v1/agents/${encodeURIComponent(String(agentId))}/edge-ticket`;
-};
-
-/**
- * @summary Mint a short-lived direct access ticket
- */
-export const mintAgentEdgeTicket = async (
-  agentId: string,
-  edgeTicketRequest: EdgeTicketRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<mintAgentEdgeTicketResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getMintAgentEdgeTicketUrl(agentId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(edgeTicketRequest),
-  });
-  const data: mintAgentEdgeTicketResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as mintAgentEdgeTicketResponse["data"];
-  return { data, status: res.status, headers: res.headers } as mintAgentEdgeTicketResponse;
 };
 
 export type listAgentFilesResponse200 = {
@@ -8400,6 +8189,114 @@ export const deleteHttpRoute = async (
   return { data, status: res.status, headers: res.headers } as deleteHttpRouteResponse;
 };
 
+export type getHttpRouteResponse200 = {
+  data: HttpRoute;
+  status: 200;
+};
+
+export type getHttpRouteResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getHttpRouteResponseSuccess = getHttpRouteResponse200 & {
+  headers: Headers;
+};
+export type getHttpRouteResponseError = getHttpRouteResponseDefault & {
+  headers: Headers;
+};
+
+export type getHttpRouteResponse = getHttpRouteResponseSuccess | getHttpRouteResponseError;
+
+export const getGetHttpRouteUrl = (routeId: string) => {
+  return `https://run.leaflow.cloud/api/v1/http-routes/${encodeURIComponent(String(routeId))}`;
+};
+
+/**
+ * @summary Get an HTTP route
+ */
+export const getHttpRoute = async (
+  routeId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getHttpRouteResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetHttpRouteUrl(routeId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getHttpRouteResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getHttpRouteResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getHttpRouteResponse;
+};
+
+export type updateHttpRouteResponse200 = {
+  data: HttpRoute;
+  status: 200;
+};
+
+export type updateHttpRouteResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updateHttpRouteResponseSuccess = updateHttpRouteResponse200 & {
+  headers: Headers;
+};
+export type updateHttpRouteResponseError = updateHttpRouteResponseDefault & {
+  headers: Headers;
+};
+
+export type updateHttpRouteResponse = updateHttpRouteResponseSuccess | updateHttpRouteResponseError;
+
+export const getUpdateHttpRouteUrl = (routeId: string) => {
+  return `https://run.leaflow.cloud/api/v1/http-routes/${encodeURIComponent(String(routeId))}`;
+};
+
+/**
+ * @summary Update an HTTP route
+ */
+export const updateHttpRoute = async (
+  routeId: string,
+  updateHttpRouteRequest: UpdateHttpRouteRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updateHttpRouteResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdateHttpRouteUrl(routeId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateHttpRouteRequest),
+  });
+  const data: updateHttpRouteResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updateHttpRouteResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updateHttpRouteResponse;
+};
+
 export type listPortForwardsResponse200 = {
   data: PortForwardListResponse;
   status: 200;
@@ -8566,6 +8463,116 @@ export const deletePortForward = async (
     {},
   )) as deletePortForwardResponse["data"];
   return { data, status: res.status, headers: res.headers } as deletePortForwardResponse;
+};
+
+export type getPortForwardResponse200 = {
+  data: PortForward;
+  status: 200;
+};
+
+export type getPortForwardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type getPortForwardResponseSuccess = getPortForwardResponse200 & {
+  headers: Headers;
+};
+export type getPortForwardResponseError = getPortForwardResponseDefault & {
+  headers: Headers;
+};
+
+export type getPortForwardResponse = getPortForwardResponseSuccess | getPortForwardResponseError;
+
+export const getGetPortForwardUrl = (forwardId: string) => {
+  return `https://run.leaflow.cloud/api/v1/port-forwards/${encodeURIComponent(String(forwardId))}`;
+};
+
+/**
+ * @summary Get a port forward
+ */
+export const getPortForward = async (
+  forwardId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<getPortForwardResponse> => {
+  const res = await (fetchFn ?? fetch)(getGetPortForwardUrl(forwardId), {
+    ...options,
+    method: "GET",
+  });
+  const data: getPortForwardResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as getPortForwardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as getPortForwardResponse;
+};
+
+export type updatePortForwardResponse200 = {
+  data: PortForward;
+  status: 200;
+};
+
+export type updatePortForwardResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type updatePortForwardResponseSuccess = updatePortForwardResponse200 & {
+  headers: Headers;
+};
+export type updatePortForwardResponseError = updatePortForwardResponseDefault & {
+  headers: Headers;
+};
+
+export type updatePortForwardResponse =
+  | updatePortForwardResponseSuccess
+  | updatePortForwardResponseError;
+
+export const getUpdatePortForwardUrl = (forwardId: string) => {
+  return `https://run.leaflow.cloud/api/v1/port-forwards/${encodeURIComponent(String(forwardId))}`;
+};
+
+/**
+ * @summary Update a port forward
+ */
+export const updatePortForward = async (
+  forwardId: string,
+  updatePortForwardRequest: UpdatePortForwardRequest,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<updatePortForwardResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getUpdatePortForwardUrl(forwardId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(updatePortForwardRequest),
+  });
+  const data: updatePortForwardResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as updatePortForwardResponse["data"];
+  return { data, status: res.status, headers: res.headers } as updatePortForwardResponse;
 };
 
 export type waitApplicationResponse200 = {
@@ -8801,4 +8808,149 @@ export const resizeDatabaseStorage = async (
     {},
   )) as resizeDatabaseStorageResponse["data"];
   return { data, status: res.status, headers: res.headers } as resizeDatabaseStorageResponse;
+};
+
+export type verifyHttpRouteDnsResponse200 = {
+  data: HttpRouteDnsVerifyResponse;
+  status: 200;
+};
+
+export type verifyHttpRouteDnsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type verifyHttpRouteDnsResponseSuccess = verifyHttpRouteDnsResponse200 & {
+  headers: Headers;
+};
+export type verifyHttpRouteDnsResponseError = verifyHttpRouteDnsResponseDefault & {
+  headers: Headers;
+};
+
+export type verifyHttpRouteDnsResponse =
+  | verifyHttpRouteDnsResponseSuccess
+  | verifyHttpRouteDnsResponseError;
+
+export const getVerifyHttpRouteDnsUrl = (routeId: string) => {
+  return `https://run.leaflow.cloud/api/v1/http-routes/${encodeURIComponent(String(routeId))}:verify-dns`;
+};
+
+/**
+ * @summary Verify custom domain DNS TXT ownership for an HTTP route
+ */
+export const verifyHttpRouteDns = async (
+  routeId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<verifyHttpRouteDnsResponse> => {
+  const res = await (fetchFn ?? fetch)(getVerifyHttpRouteDnsUrl(routeId), {
+    ...options,
+    method: "POST",
+  });
+  const data: verifyHttpRouteDnsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as verifyHttpRouteDnsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as verifyHttpRouteDnsResponse;
+};
+
+export type syncHttpRouteTlsResponse200 = {
+  data: HttpRoute;
+  status: 200;
+};
+
+export type syncHttpRouteTlsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type syncHttpRouteTlsResponseSuccess = syncHttpRouteTlsResponse200 & {
+  headers: Headers;
+};
+export type syncHttpRouteTlsResponseError = syncHttpRouteTlsResponseDefault & {
+  headers: Headers;
+};
+
+export type syncHttpRouteTlsResponse =
+  | syncHttpRouteTlsResponseSuccess
+  | syncHttpRouteTlsResponseError;
+
+export const getSyncHttpRouteTlsUrl = (routeId: string) => {
+  return `https://run.leaflow.cloud/api/v1/http-routes/${encodeURIComponent(String(routeId))}:sync-tls`;
+};
+
+/**
+ * @summary Synchronize a custom TLS certificate from Vault for an HTTP route
+ */
+export const syncHttpRouteTls = async (
+  routeId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<syncHttpRouteTlsResponse> => {
+  const res = await (fetchFn ?? fetch)(getSyncHttpRouteTlsUrl(routeId), {
+    ...options,
+    method: "POST",
+  });
+  const data: syncHttpRouteTlsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as syncHttpRouteTlsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as syncHttpRouteTlsResponse;
+};
+
+export type listAccessLogsResponse200 = {
+  data: AccessLogListResponse;
+  status: 200;
+};
+
+export type listAccessLogsResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type listAccessLogsResponseSuccess = listAccessLogsResponse200 & {
+  headers: Headers;
+};
+export type listAccessLogsResponseError = listAccessLogsResponseDefault & {
+  headers: Headers;
+};
+
+export type listAccessLogsResponse = listAccessLogsResponseSuccess | listAccessLogsResponseError;
+
+export const getListAccessLogsUrl = (params?: ListAccessLogsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `https://run.leaflow.cloud/api/v1/access-logs?${stringifiedParams}`
+    : `https://run.leaflow.cloud/api/v1/access-logs`;
+};
+
+/**
+ * @summary Query sanitized HTTP edge access logs
+ */
+export const listAccessLogs = async (
+  params?: ListAccessLogsParams,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<listAccessLogsResponse> => {
+  const res = await (fetchFn ?? fetch)(getListAccessLogsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+  const data: listAccessLogsResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as listAccessLogsResponse["data"];
+  return { data, status: res.status, headers: res.headers } as listAccessLogsResponse;
 };

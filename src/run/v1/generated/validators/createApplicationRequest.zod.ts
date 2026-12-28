@@ -38,7 +38,7 @@ export const createApplicationRequestDesiredReplicasDefault = 1;
 export const createApplicationRequestDesiredReplicasMin = 0;
 export const createApplicationRequestDesiredReplicasMax = 50;
 
-export const createApplicationRequestNetworkModeDefault = `managed`;
+export const createApplicationRequestNetworkModeDefault = `shared`;
 export const createApplicationRequestExposeDomainDefault = true;
 export const createApplicationRequestInitialStateDefault = `running`;
 export const createApplicationRequestRestartPolicyDefault = `always`;
@@ -67,9 +67,9 @@ export const CreateApplicationRequest = zod.strictObject({
     .min(createApplicationRequestDesiredReplicasMin)
     .max(createApplicationRequestDesiredReplicasMax)
     .default(createApplicationRequestDesiredReplicasDefault),
-  network_mode: zod.enum(["managed", "vpc"]).default(createApplicationRequestNetworkModeDefault),
-  vpc_subnet_id: zod.uuid().optional(),
-  elastic_ip_id: zod.string().optional(),
+  network_mode: zod.enum(["shared", "private"]).default(createApplicationRequestNetworkModeDefault),
+  subnet_id: zod.uuid().optional(),
+  floating_ip_id: zod.string().optional(),
   security_group_ids: zod.array(zod.string()).optional(),
   expose_domain: zod.boolean().default(createApplicationRequestExposeDomainDefault),
   initial_state: zod

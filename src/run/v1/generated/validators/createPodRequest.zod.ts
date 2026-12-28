@@ -35,7 +35,7 @@ export const createPodRequestContainerPortMax = 65535;
 
 export const createPodRequestRestartPolicyDefault = `always`;
 export const createPodRequestOnExitDefault = `keep`;
-export const createPodRequestNetworkModeDefault = `managed`;
+export const createPodRequestNetworkModeDefault = `shared`;
 export const createPodRequestExposeDomainDefault = true;
 export const createPodRequestInitialStateDefault = `running`;
 
@@ -64,9 +64,9 @@ export const CreatePodRequest = zod.strictObject({
   startup_probe: Probe.optional(),
   readiness_probe: Probe.optional(),
   liveness_probe: Probe.optional(),
-  network_mode: zod.enum(["managed", "vpc"]).default(createPodRequestNetworkModeDefault),
-  vpc_subnet_id: zod.uuid().optional(),
-  elastic_ip_id: zod.string().optional(),
+  network_mode: zod.enum(["shared", "private"]).default(createPodRequestNetworkModeDefault),
+  subnet_id: zod.uuid().optional(),
+  floating_ip_id: zod.string().optional(),
   security_group_ids: zod.array(zod.string()).optional(),
   expose_domain: zod.boolean().default(createPodRequestExposeDomainDefault),
   initial_state: zod.enum(["running", "stopped"]).default(createPodRequestInitialStateDefault),

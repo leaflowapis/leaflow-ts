@@ -34,7 +34,7 @@ export const createAgentRequestWorkspaceModeDefault = `shared`;
 export const createAgentRequestA2aWorkspaceModeDefault = `per_session`;
 export const createAgentRequestAutomationsEnabledDefault = true;
 export const createAgentRequestStorageModeDefault = `cloud_disk`;
-export const createAgentRequestNetworkModeDefault = `managed`;
+export const createAgentRequestNetworkModeDefault = `shared`;
 export const createAgentRequestA2aEnabledDefault = true;
 export const createAgentRequestCardVisibilityDefault = `authenticated`;
 export const createAgentRequestInitialStateDefault = `running`;
@@ -71,9 +71,9 @@ export const CreateAgentRequest = zod.strictObject({
   storage_mode: zod.enum(["cloud_disk", "ephemeral"]).default(createAgentRequestStorageModeDefault),
   data_volume_id: zod.string().optional(),
   extra_mounts: zod.array(VolumeMount).optional(),
-  network_mode: zod.enum(["managed", "vpc"]).default(createAgentRequestNetworkModeDefault),
-  vpc_subnet_id: zod.uuid().optional(),
-  elastic_ip_id: zod.string().optional(),
+  network_mode: zod.enum(["shared", "private"]).default(createAgentRequestNetworkModeDefault),
+  subnet_id: zod.uuid().optional(),
+  floating_ip_id: zod.string().optional(),
   security_group_ids: zod.array(zod.string()).optional(),
   a2a_enabled: zod.boolean().default(createAgentRequestA2aEnabledDefault),
   card_visibility: zod

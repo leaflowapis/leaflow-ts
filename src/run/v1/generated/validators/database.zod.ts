@@ -46,15 +46,15 @@ export const Database = zod.strictObject({
   cluster_term: zod.int(),
   active_operation: zod.string().optional(),
   replication_degraded: zod.boolean(),
-  vpc_vip_address: zod.string().optional(),
+  private_vip_address: zod.string().optional(),
   placement_satisfied: zod.boolean(),
   data_volume_id: zod.uuid().optional(),
   data_volume_type_id: zod.string().optional(),
   volume_type_id: zod.uuid().nullish(),
   volume_size_gib: zod.int().optional(),
   volume_iops: zod.int().optional(),
-  network_mode: zod.enum(["managed", "vpc"]),
-  vpc_subnet_id: zod.uuid().nullish(),
+  network_mode: zod.enum(["shared", "private"]),
+  subnet_id: zod.uuid().nullish(),
   security_group_ids: zod.array(zod.string()).optional(),
   public_access: zod.boolean(),
   ro_public_access: zod.boolean(),
@@ -77,6 +77,7 @@ export const Database = zod.strictObject({
   latest_operation_started_at: zod.iso.datetime({ offset: true }).nullish(),
   created_at: zod.iso.datetime({ offset: true }),
   updated_at: zod.iso.datetime({ offset: true }),
+  ro_private_vip_address: zod.string().optional(),
 });
 
 export type Database = zod.input<typeof Database>;
