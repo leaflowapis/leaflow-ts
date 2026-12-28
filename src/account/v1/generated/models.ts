@@ -123,24 +123,6 @@ export interface ProjectRestrictionResource {
   reason: string;
 }
 
-export type ProjectTraitResourceEffect =
-  (typeof ProjectTraitResourceEffect)[keyof typeof ProjectTraitResourceEffect];
-
-export const ProjectTraitResourceEffect = {
-  NoWrite: "NoWrite",
-  NoAccess: "NoAccess",
-} as const;
-
-/**
- * @deprecated
- */
-export interface ProjectTraitResource {
-  key: string;
-  value: string;
-  effect: ProjectTraitResourceEffect;
-  reason: string;
-}
-
 /**
  * `active` until deletion is requested; `deleting` while the resources under the project are being removed, when `deletion_requested_at` is set; `deleted` once removal has finished, when `deleted_at` is set
  */
@@ -153,9 +135,7 @@ export const ProjectStatus = {
 } as const;
 
 export interface ProjectResource {
-  restrictions?: ProjectRestrictionResource[];
-  /** @deprecated */
-  traits: ProjectTraitResource[];
+  restrictions: ProjectRestrictionResource[];
   /** @nullable */
   deletion_requested_at: string | null;
   created_at: string;

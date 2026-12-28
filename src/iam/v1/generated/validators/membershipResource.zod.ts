@@ -15,11 +15,9 @@
 import * as zod from "zod";
 import { GrantResource } from "./grantResource.zod.js";
 import { ProjectRestrictionResource } from "./projectRestrictionResource.zod.js";
-import { ProjectTraitResource } from "./projectTraitResource.zod.js";
 
 export const MembershipResource = zod.strictObject({
-  restrictions: zod.array(ProjectRestrictionResource).optional(),
-  traits: zod.array(ProjectTraitResource),
+  restrictions: zod.array(ProjectRestrictionResource),
   deleted_at: zod.iso.datetime({ offset: true }).nullable(),
   deletion_requested_at: zod.iso.datetime({ offset: true }).nullable(),
   grant: GrantResource,

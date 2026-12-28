@@ -50,13 +50,11 @@
 import * as zod from "zod";
 import { ProjectRestrictionResource } from "./projectRestrictionResource.zod.js";
 import { ProjectStatus } from "./projectStatus.zod.js";
-import { ProjectTraitResource } from "./projectTraitResource.zod.js";
 
 export const projectResourceSlugMax = 36;
 
 export const ProjectResource = zod.strictObject({
-  restrictions: zod.array(ProjectRestrictionResource).optional(),
-  traits: zod.array(ProjectTraitResource),
+  restrictions: zod.array(ProjectRestrictionResource),
   deletion_requested_at: zod.iso.datetime({ offset: true }).nullable(),
   created_at: zod.iso.datetime({ offset: true }),
   created_by: zod.string(),
