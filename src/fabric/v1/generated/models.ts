@@ -1003,6 +1003,7 @@ export interface Port {
    * @nullable
    */
   qos_bandwidth_mbps: number | null;
+  /** Security groups attached to the port. Platform service-entry ports, such as load-balancer VIP ports, expose an empty list and are immutable through ordinary port operations. */
   security_group_ids: SecurityGroupId[];
   addresses: PortAddress[];
   /** Floating IPv4 addresses currently associated with addresses on this port. */

@@ -55,7 +55,12 @@ export const Database = zod.strictObject({
   volume_iops: zod.int().optional(),
   network_mode: zod.enum(["shared", "private"]),
   subnet_id: zod.uuid().nullish(),
-  security_group_ids: zod.array(zod.string()).optional(),
+  security_group_ids: zod
+    .array(zod.string())
+    .optional()
+    .describe(
+      "User-selected security groups for private networking. Empty when no explicit groups were selected; the network's default security group is applied automatically in that case. Platform-managed system groups are added by the service and are not listed here.",
+    ),
   public_access: zod.boolean(),
   ro_public_access: zod.boolean(),
   ro_fallback_to_primary: zod.boolean(),

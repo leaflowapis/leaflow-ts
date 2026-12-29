@@ -62,7 +62,11 @@ export const Port = zod
     name: zod.string(),
     mac_address: zod.string().nullable(),
     qos_bandwidth_mbps: zod.int().min(portQosBandwidthMbpsMin).nullable(),
-    security_group_ids: zod.array(SecurityGroupId),
+    security_group_ids: zod
+      .array(SecurityGroupId)
+      .describe(
+        "Security groups attached to the port. Platform service-entry ports, such as load-balancer VIP ports, expose an empty list and are immutable through ordinary port operations.",
+      ),
     addresses: zod.array(PortAddress),
     floating_ip_addresses: zod
       .array(Ipv4HostAddress)

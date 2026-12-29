@@ -36,7 +36,12 @@ export const PatchDatabaseRequest = zod.strictObject({
   tls_mode: zod.enum(["required", "preferred", "disabled"]).optional(),
   network_mode: zod.enum(["shared", "private"]).optional(),
   subnet_id: zod.string().nullish(),
-  security_group_ids: zod.array(zod.string()).nullish(),
+  security_group_ids: zod
+    .array(zod.string())
+    .nullish()
+    .describe(
+      "Optional replacement for user-selected security groups. Omit to keep the current selection; pass an empty list to restore the target network's default security group. Only valid when `network_mode` is `private`; platform-managed system groups are appended by the service.",
+    ),
   public_access: zod.boolean().optional(),
   ro_public_access: zod.boolean().optional(),
   ro_fallback_to_primary: zod.boolean().optional(),

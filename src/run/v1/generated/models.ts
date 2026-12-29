@@ -1852,6 +1852,7 @@ export interface Database {
   network_mode: DatabaseNetworkMode;
   /** @nullable */
   subnet_id?: string | null;
+  /** User-selected security groups for private networking. Empty when no explicit groups were selected; the network's default security group is applied automatically in that case. Platform-managed system groups are added by the service and are not listed here. */
   security_group_ids?: string[];
   public_access: boolean;
   ro_public_access: boolean;
@@ -1964,6 +1965,7 @@ export interface CreateDatabaseRequest {
   tls_mode?: CreateDatabaseRequestTlsMode;
   network_mode: CreateDatabaseRequestNetworkMode;
   subnet_id?: string;
+  /** Optional security groups for private networking. Only valid when `network_mode` is `private`. When omitted or empty, the network's default security group is applied automatically; platform-managed system groups are appended by the service. */
   security_group_ids?: string[];
   public_access?: boolean;
   ro_public_access?: boolean;
@@ -2030,7 +2032,10 @@ export interface PatchDatabaseRequest {
   network_mode?: PatchDatabaseRequestNetworkMode;
   /** @nullable */
   subnet_id?: string | null;
-  /** @nullable */
+  /**
+   * Optional replacement for user-selected security groups. Omit to keep the current selection; pass an empty list to restore the target network's default security group. Only valid when `network_mode` is `private`; platform-managed system groups are appended by the service.
+   * @nullable
+   */
   security_group_ids?: string[] | null;
   public_access?: boolean;
   ro_public_access?: boolean;

@@ -53,7 +53,12 @@ export const CreateDatabaseRequest = zod.strictObject({
     .default(createDatabaseRequestTlsModeDefault),
   network_mode: zod.enum(["shared", "private"]),
   subnet_id: zod.string().optional(),
-  security_group_ids: zod.array(zod.string()).optional(),
+  security_group_ids: zod
+    .array(zod.string())
+    .optional()
+    .describe(
+      "Optional security groups for private networking. Only valid when `network_mode` is `private`. When omitted or empty, the network's default security group is applied automatically; platform-managed system groups are appended by the service.",
+    ),
   public_access: zod.boolean().default(createDatabaseRequestPublicAccessDefault),
   ro_public_access: zod.boolean().default(createDatabaseRequestRoPublicAccessDefault),
   ro_fallback_to_primary: zod.boolean().default(createDatabaseRequestRoFallbackToPrimaryDefault),

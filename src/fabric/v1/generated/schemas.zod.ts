@@ -1147,6 +1147,8 @@ export const DeletePortAddressParams = zod.strictObject({
 /**
  * Declaratively replaces the complete set of security groups attached to the port (one to five groups belonging
  * to the port's network). Refused with 409 `FABRIC_RESOURCE_CONTROLLED` when `controller_type` is non-null.
+ * Platform service-entry ports, such as load-balancer VIP ports, are immutable through ordinary port operations
+ * and are refused with 409 `FABRIC_SYSTEM_PORT_IMMUTABLE`.
  * @summary Replace security groups on a port
  */
 export const replacePortSecurityGroupsPathPortIdMin = 31;
@@ -1329,9 +1331,9 @@ export const ListSecurityGroupRulesQueryParams = zod.strictObject({
 });
 
 /**
- * Adds an immutable firewall rule to the security group. Duplicate semantic rules are refused (`0.0.0.0/0`, `::/0`,
- * and an omitted remote prefix are equivalent). Refused with 409 `FABRIC_RESOURCE_CONTROLLED` when the security
- * group has a non-null `controller_type`.
+ * Adds an immutable firewall rule to the security group. Rule creation is idempotent: repeating a request with
+ * the same rule attributes returns the existing rule without creating a duplicate. Refused with 409
+ * `FABRIC_RESOURCE_CONTROLLED` when the security group has a non-null `controller_type`.
  * @summary Create a security group rule
  */
 export const createSecurityGroupRulePathSecurityGroupIdMin = 29;

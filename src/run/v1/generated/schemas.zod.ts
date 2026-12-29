@@ -1248,6 +1248,9 @@ export const GetDatabaseQueryParams = zod.strictObject({
 });
 
 /**
+ * Updates mutable settings of a managed database. Changes are applied atomically; the returned database reflects
+ * the committed state. Disabling public access releases the current public endpoint; enabling public access
+ * allocates a new public endpoint.
  * @summary Update a managed database
  */
 export const UpdateDatabaseParams = zod.strictObject({
