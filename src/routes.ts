@@ -17137,6 +17137,15 @@ export const routes = [
   {
     service: "run",
     contract: "run",
+    method: "POST",
+    path: "/api/v1/databases/{databaseId}/nodes/{nodeId}:rebuild",
+    operationId: "rebuild-database-node",
+    securityScheme: "ScopedToken",
+    upstreamUrl: "https://run.leaflow.cloud",
+  },
+  {
+    service: "run",
+    contract: "run",
     method: "GET",
     path: "/api/v1/databases/{databaseId}/logical-databases",
     operationId: "list-logical-databases",

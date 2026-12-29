@@ -38,6 +38,7 @@ export const DatabaseNode = zod.strictObject({
     .optional(),
   replication_lag_bytes: zod.int().optional(),
   replication_lag_ms: zod.int().optional(),
+  last_error: zod.string().optional(),
   last_health_at: zod.iso.datetime({ offset: true }).nullish(),
 });
 

@@ -1392,6 +1392,15 @@ export const RemoveDatabaseNodeParams = zod.strictObject({
 });
 
 /**
+ * Idempotently requests a rebuild of a standby or read_replica node from the current primary. Increments the node rebuild generation and returns immediately while the controller reconciles the Pod, engine clone, and replication configuration.
+ * @summary Rebuild and rejoin a standby or read replica node
+ */
+export const RebuildDatabaseNodeParams = zod.strictObject({
+  databaseId: zod.string().describe("databaseId identifier."),
+  nodeId: zod.string().describe("nodeId identifier."),
+});
+
+/**
  * @summary List logical databases
  */
 export const ListLogicalDatabasesParams = zod.strictObject({

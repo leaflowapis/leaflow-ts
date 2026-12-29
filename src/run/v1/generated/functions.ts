@@ -7201,6 +7201,53 @@ export const removeDatabaseNode = async (
   return { data, status: res.status, headers: res.headers } as removeDatabaseNodeResponse;
 };
 
+export type rebuildDatabaseNodeResponse202 = {
+  data: DatabaseNode;
+  status: 202;
+};
+
+export type rebuildDatabaseNodeResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type rebuildDatabaseNodeResponseSuccess = rebuildDatabaseNodeResponse202 & {
+  headers: Headers;
+};
+export type rebuildDatabaseNodeResponseError = rebuildDatabaseNodeResponseDefault & {
+  headers: Headers;
+};
+
+export type rebuildDatabaseNodeResponse =
+  | rebuildDatabaseNodeResponseSuccess
+  | rebuildDatabaseNodeResponseError;
+
+export const getRebuildDatabaseNodeUrl = (databaseId: string, nodeId: string) => {
+  return `https://run.leaflow.cloud/api/v1/databases/${encodeURIComponent(String(databaseId))}/nodes/${encodeURIComponent(String(nodeId))}:rebuild`;
+};
+
+/**
+ * Idempotently requests a rebuild of a standby or read_replica node from the current primary. Increments the node rebuild generation and returns immediately while the controller reconciles the Pod, engine clone, and replication configuration.
+ * @summary Rebuild and rejoin a standby or read replica node
+ */
+export const rebuildDatabaseNode = async (
+  databaseId: string,
+  nodeId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<rebuildDatabaseNodeResponse> => {
+  const res = await (fetchFn ?? fetch)(getRebuildDatabaseNodeUrl(databaseId, nodeId), {
+    ...options,
+    method: "POST",
+  });
+  const data: rebuildDatabaseNodeResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    {},
+  )) as rebuildDatabaseNodeResponse["data"];
+  return { data, status: res.status, headers: res.headers } as rebuildDatabaseNodeResponse;
+};
+
 export type listLogicalDatabasesResponse200 = {
   data: LogicalDatabaseList;
   status: 200;

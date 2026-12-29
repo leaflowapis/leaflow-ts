@@ -1765,6 +1765,7 @@ export interface DatabaseNode {
   replication_state?: DatabaseNodeReplicationState;
   replication_lag_bytes?: number;
   replication_lag_ms?: number;
+  last_error?: string;
   /** @nullable */
   last_health_at?: string | null;
   [key: string]: unknown;
