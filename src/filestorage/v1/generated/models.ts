@@ -10,6 +10,45 @@
  * - Private mount targets are provisioned via PrivateLink (`net_`, `subnet_`).
  * OpenAPI spec version: 1.0.0
  */
+/**
+ * File Store access point TypeID. UUID text is not accepted.
+ * @minLength 31
+ * @maxLength 31
+ * @pattern ^fsap_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
+ */
+export type AccessPointId = string;
+
+export interface IssueMountSessionBody {
+  access_point_id: AccessPointId;
+  /**
+   * Workload reference for auditing. Authorization comes from the authenticated caller.
+   * @minLength 1
+   * @maxLength 256
+   */
+  subject: string;
+  read_only: boolean;
+  /**
+   * PEM encoded P-256 PKCS#10 signing request.
+   * @maxLength 8192
+   */
+  certificate_request: string;
+  /** Supply only when renewing a session. */
+  session_id?: string;
+}
+
+export interface MountSession {
+  id: string;
+  binding_id: string;
+  binding_revision: number;
+  sequence: number;
+  address: string;
+  server_name: string;
+  export_path: string;
+  certificate: string;
+  renew_at: string;
+  expires_at: string;
+}
+
 export type CreateFileSessionBodyOperation =
   (typeof CreateFileSessionBodyOperation)[keyof typeof CreateFileSessionBodyOperation];
 
@@ -56,14 +95,6 @@ export type FileSystemId = string;
  * @pattern ^fsmt_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
  */
 export type MountTargetId = string;
-
-/**
- * File Store access point TypeID. UUID text is not accepted.
- * @minLength 31
- * @maxLength 31
- * @pattern ^fsap_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$
- */
-export type AccessPointId = string;
 
 /**
  * Canonical Fabric network TypeID.

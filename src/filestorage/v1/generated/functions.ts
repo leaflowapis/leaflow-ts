@@ -25,9 +25,11 @@ import type {
   FileSystemId,
   FileSystemListResponseBody,
   FileSystemResource,
+  IssueMountSessionBody,
   ListAccessPointsParams,
   ListFileSystemsParams,
   ListMountTargetsParams,
+  MountSession,
   MountTargetId,
   MountTargetListResponseBody,
   MountTargetResource,
@@ -877,4 +879,122 @@ export const createFileSession = async (
     {},
   )) as createFileSessionResponse["data"];
   return { data, status: res.status, headers: res.headers } as createFileSessionResponse;
+};
+
+export type issueMountSessionResponse200 = {
+  data: MountSession;
+  status: 200;
+};
+
+export type issueMountSessionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type issueMountSessionResponseSuccess = issueMountSessionResponse200 & {
+  headers: Headers;
+};
+export type issueMountSessionResponseError = issueMountSessionResponseDefault & {
+  headers: Headers;
+};
+
+export type issueMountSessionResponse =
+  | issueMountSessionResponseSuccess
+  | issueMountSessionResponseError;
+
+export const getIssueMountSessionUrl = (
+  fileSystemId: FileSystemId,
+  mountTargetId: MountTargetId,
+) => {
+  return `https://filestorage.leaflow.cloud/api/v1/file-systems/${encodeURIComponent(String(fileSystemId))}/mount-targets/${encodeURIComponent(String(mountTargetId))}/mount-sessions`;
+};
+
+/**
+ * Submit a fresh certificate request for one access point. Keep the private key on the mounting device. Renewal retains the original access scope.
+ * @summary Authorize or renew an NFS mount session
+ */
+export const issueMountSession = async (
+  fileSystemId: FileSystemId,
+  mountTargetId: MountTargetId,
+  issueMountSessionBody: IssueMountSessionBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<issueMountSessionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getIssueMountSessionUrl(fileSystemId, mountTargetId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(issueMountSessionBody),
+  });
+  const data: issueMountSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as issueMountSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as issueMountSessionResponse;
+};
+
+export type revokeMountSessionResponse202 = {
+  data: void;
+  status: 202;
+};
+
+export type revokeMountSessionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 202>;
+};
+
+export type revokeMountSessionResponseSuccess = revokeMountSessionResponse202 & {
+  headers: Headers;
+};
+export type revokeMountSessionResponseError = revokeMountSessionResponseDefault & {
+  headers: Headers;
+};
+
+export type revokeMountSessionResponse =
+  | revokeMountSessionResponseSuccess
+  | revokeMountSessionResponseError;
+
+export const getRevokeMountSessionUrl = (mountSessionId: string) => {
+  return `https://filestorage.leaflow.cloud/api/v1/mount-sessions/${encodeURIComponent(String(mountSessionId))}`;
+};
+
+/**
+ * Stop renewals and request termination of open connections.
+ * @summary Revoke an NFS mount session
+ */
+export const revokeMountSession = async (
+  mountSessionId: string,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<revokeMountSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getRevokeMountSessionUrl(mountSessionId), {
+    ...options,
+    method: "DELETE",
+  });
+  const data: revokeMountSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "202": "json", default: "json" },
+    undefined,
+  )) as revokeMountSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as revokeMountSessionResponse;
 };

@@ -20,6 +20,8 @@ import { CreateFileSystemRequestBody } from "./validators/createFileSystemReques
 
 import { CreateMountTargetRequestBody } from "./validators/createMountTargetRequestBody.zod.js";
 
+import { IssueMountSessionBody } from "./validators/issueMountSessionBody.zod.js";
+
 import { UpdateFileSystemRequestBody } from "./validators/updateFileSystemRequestBody.zod.js";
 
 /**
@@ -419,3 +421,45 @@ export const CreateFileSessionParams = zod.strictObject({
 });
 
 export const CreateFileSessionBodySchema = CreateFileSessionBody;
+
+/**
+ * Submit a fresh certificate request for one access point. Keep the private key on the mounting device. Renewal retains the original access scope.
+ * @summary Authorize or renew an NFS mount session
+ */
+export const issueMountSessionPathFileSystemIdMin = 29;
+export const issueMountSessionPathFileSystemIdMax = 29;
+
+export const issueMountSessionPathFileSystemIdRegExp = new RegExp(
+  "^fs_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const issueMountSessionPathMountTargetIdMin = 31;
+export const issueMountSessionPathMountTargetIdMax = 31;
+
+export const issueMountSessionPathMountTargetIdRegExp = new RegExp(
+  "^fsmt_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const IssueMountSessionParams = zod.strictObject({
+  fileSystemId: zod
+    .string()
+    .min(issueMountSessionPathFileSystemIdMin)
+    .max(issueMountSessionPathFileSystemIdMax)
+    .regex(issueMountSessionPathFileSystemIdRegExp)
+    .describe("File system TypeID."),
+  mountTargetId: zod
+    .string()
+    .min(issueMountSessionPathMountTargetIdMin)
+    .max(issueMountSessionPathMountTargetIdMax)
+    .regex(issueMountSessionPathMountTargetIdRegExp)
+    .describe("Mount target TypeID."),
+});
+
+export const IssueMountSessionBodySchema = IssueMountSessionBody;
+
+/**
+ * Stop renewals and request termination of open connections.
+ * @summary Revoke an NFS mount session
+ */
+export const RevokeMountSessionParams = zod.strictObject({
+  mountSessionId: zod.string().describe("Mount session TypeID."),
+});
