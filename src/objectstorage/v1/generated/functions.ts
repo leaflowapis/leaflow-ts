@@ -22,6 +22,7 @@ import type {
   CreateBucketRequestBody,
   CreatedAccessKeyResource,
   Error,
+  FileSession,
   ListAccessKeysParams,
   ListBucketsParams,
   UpdateAccessKeyRequestBody,
@@ -343,6 +344,144 @@ export const deleteBucket = async (
     undefined,
   )) as deleteBucketResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteBucketResponse;
+};
+
+export type createFileReadSessionResponse200 = {
+  data: FileSession;
+  status: 200;
+};
+
+export type createFileReadSessionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type createFileReadSessionResponseSuccess = createFileReadSessionResponse200 & {
+  headers: Headers;
+};
+export type createFileReadSessionResponseError = createFileReadSessionResponseDefault & {
+  headers: Headers;
+};
+
+export type createFileReadSessionResponse =
+  | createFileReadSessionResponseSuccess
+  | createFileReadSessionResponseError;
+
+export const getCreateFileReadSessionUrl = (bucketId: BucketId) => {
+  return `https://objectstorage.leaflow.cloud/api/v1/buckets/${encodeURIComponent(String(bucketId))}/file-sessions/read`;
+};
+
+/**
+ * Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+ * @summary Authorize regional object read operations
+ */
+export const createFileReadSession = async (
+  bucketId: BucketId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createFileReadSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getCreateFileReadSessionUrl(bucketId), {
+    ...options,
+    method: "POST",
+  });
+  const data: createFileReadSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as createFileReadSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createFileReadSessionResponse;
+};
+
+export type createFileWriteSessionResponse200 = {
+  data: FileSession;
+  status: 200;
+};
+
+export type createFileWriteSessionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type createFileWriteSessionResponseSuccess = createFileWriteSessionResponse200 & {
+  headers: Headers;
+};
+export type createFileWriteSessionResponseError = createFileWriteSessionResponseDefault & {
+  headers: Headers;
+};
+
+export type createFileWriteSessionResponse =
+  | createFileWriteSessionResponseSuccess
+  | createFileWriteSessionResponseError;
+
+export const getCreateFileWriteSessionUrl = (bucketId: BucketId) => {
+  return `https://objectstorage.leaflow.cloud/api/v1/buckets/${encodeURIComponent(String(bucketId))}/file-sessions/write`;
+};
+
+/**
+ * Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+ * @summary Authorize regional object write operations
+ */
+export const createFileWriteSession = async (
+  bucketId: BucketId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createFileWriteSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getCreateFileWriteSessionUrl(bucketId), {
+    ...options,
+    method: "POST",
+  });
+  const data: createFileWriteSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as createFileWriteSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createFileWriteSessionResponse;
+};
+
+export type createFileDeleteSessionResponse200 = {
+  data: FileSession;
+  status: 200;
+};
+
+export type createFileDeleteSessionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type createFileDeleteSessionResponseSuccess = createFileDeleteSessionResponse200 & {
+  headers: Headers;
+};
+export type createFileDeleteSessionResponseError = createFileDeleteSessionResponseDefault & {
+  headers: Headers;
+};
+
+export type createFileDeleteSessionResponse =
+  | createFileDeleteSessionResponseSuccess
+  | createFileDeleteSessionResponseError;
+
+export const getCreateFileDeleteSessionUrl = (bucketId: BucketId) => {
+  return `https://objectstorage.leaflow.cloud/api/v1/buckets/${encodeURIComponent(String(bucketId))}/file-sessions/delete`;
+};
+
+/**
+ * Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+ * @summary Authorize regional object delete operations
+ */
+export const createFileDeleteSession = async (
+  bucketId: BucketId,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createFileDeleteSessionResponse> => {
+  const res = await (fetchFn ?? fetch)(getCreateFileDeleteSessionUrl(bucketId), {
+    ...options,
+    method: "POST",
+  });
+  const data: createFileDeleteSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as createFileDeleteSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createFileDeleteSessionResponse;
 };
 
 export type listAccessKeysResponse200 = {

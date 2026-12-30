@@ -130,6 +130,66 @@ export const DeleteBucketParams = zod.strictObject({
 });
 
 /**
+ * Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+ * @summary Authorize regional object read operations
+ */
+export const createFileReadSessionPathBucketIdMin = 30;
+export const createFileReadSessionPathBucketIdMax = 30;
+
+export const createFileReadSessionPathBucketIdRegExp = new RegExp(
+  "^bkt_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateFileReadSessionParams = zod.strictObject({
+  bucketId: zod
+    .string()
+    .min(createFileReadSessionPathBucketIdMin)
+    .max(createFileReadSessionPathBucketIdMax)
+    .regex(createFileReadSessionPathBucketIdRegExp)
+    .describe("Bucket TypeID."),
+});
+
+/**
+ * Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+ * @summary Authorize regional object write operations
+ */
+export const createFileWriteSessionPathBucketIdMin = 30;
+export const createFileWriteSessionPathBucketIdMax = 30;
+
+export const createFileWriteSessionPathBucketIdRegExp = new RegExp(
+  "^bkt_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateFileWriteSessionParams = zod.strictObject({
+  bucketId: zod
+    .string()
+    .min(createFileWriteSessionPathBucketIdMin)
+    .max(createFileWriteSessionPathBucketIdMax)
+    .regex(createFileWriteSessionPathBucketIdRegExp)
+    .describe("Bucket TypeID."),
+});
+
+/**
+ * Issues a short-lived credential for one bucket. Send it only to the returned regional endpoint.
+ * @summary Authorize regional object delete operations
+ */
+export const createFileDeleteSessionPathBucketIdMin = 30;
+export const createFileDeleteSessionPathBucketIdMax = 30;
+
+export const createFileDeleteSessionPathBucketIdRegExp = new RegExp(
+  "^bkt_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateFileDeleteSessionParams = zod.strictObject({
+  bucketId: zod
+    .string()
+    .min(createFileDeleteSessionPathBucketIdMin)
+    .max(createFileDeleteSessionPathBucketIdMax)
+    .regex(createFileDeleteSessionPathBucketIdRegExp)
+    .describe("Bucket TypeID."),
+});
+
+/**
  * Lists multi-region S3 access keys belonging to the current project. Secret keys are never returned after creation.
  * @summary List access keys
  */

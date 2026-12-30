@@ -18,6 +18,18 @@
 export type RegionId = string;
 
 /**
+ * Short-lived authorization for the regional file endpoint.
+ */
+export interface FileSession {
+  /** HTTPS regional file endpoint. */
+  endpoint: string;
+  /** Bearer credential for the requested operations. */
+  token: string;
+  /** Expiration time. */
+  expires_at: string;
+}
+
+/**
  * Object Store Bucket TypeID. UUID text is not accepted.
  * @minLength 30
  * @maxLength 30
