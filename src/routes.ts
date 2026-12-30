@@ -4448,6 +4448,15 @@ export const routes = [
     upstreamUrl: "https://filestorage.leaflow.cloud",
   },
   {
+    service: "filestorage",
+    contract: "filestorage",
+    method: "POST",
+    path: "/api/v1/file-systems/{fileSystemId}/access-points/{accessPointId}/file-sessions",
+    operationId: "create-file-session",
+    securityScheme: "ScopedToken",
+    upstreamUrl: "https://filestorage.leaflow.cloud",
+  },
+  {
     service: "fleet",
     contract: "fleet",
     method: "GET",

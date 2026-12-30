@@ -10,6 +10,29 @@
  * - Private mount targets are provisioned via PrivateLink (`net_`, `subnet_`).
  * OpenAPI spec version: 1.0.0
  */
+export type CreateFileSessionBodyOperation =
+  (typeof CreateFileSessionBodyOperation)[keyof typeof CreateFileSessionBodyOperation];
+
+export const CreateFileSessionBodyOperation = {
+  browse: "browse",
+  download: "download",
+  write: "write",
+  delete: "delete",
+} as const;
+
+export interface CreateFileSessionBody {
+  operation: CreateFileSessionBodyOperation;
+}
+
+export interface FileSession {
+  endpoint: string;
+  token: string;
+  /** Current reference amount for one GiB of public download traffic. */
+  reference_price?: string;
+  currency?: string;
+  expires_at: string;
+}
+
 /**
  * Canonical Region TypeID from Location. UUID text is not accepted.
  * @minLength 33

@@ -14,6 +14,8 @@ import * as zod from "zod";
 
 import { CreateAccessPointRequestBody } from "./validators/createAccessPointRequestBody.zod.js";
 
+import { CreateFileSessionBody } from "./validators/createFileSessionBody.zod.js";
+
 import { CreateFileSystemRequestBody } from "./validators/createFileSystemRequestBody.zod.js";
 
 import { CreateMountTargetRequestBody } from "./validators/createMountTargetRequestBody.zod.js";
@@ -383,3 +385,37 @@ export const DeleteAccessPointParams = zod.strictObject({
     .regex(deleteAccessPointPathAccessPointIdRegExp)
     .describe("Access point TypeID."),
 });
+
+/**
+ * Authorizes a single operation class at the regional HTTPS gateway for this access point.
+ * @summary Create a short-lived file access session
+ */
+export const createFileSessionPathFileSystemIdMin = 29;
+export const createFileSessionPathFileSystemIdMax = 29;
+
+export const createFileSessionPathFileSystemIdRegExp = new RegExp(
+  "^fs_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+export const createFileSessionPathAccessPointIdMin = 31;
+export const createFileSessionPathAccessPointIdMax = 31;
+
+export const createFileSessionPathAccessPointIdRegExp = new RegExp(
+  "^fsap_[0-7][0123456789abcdefghjkmnpqrstvwxyz]{25}$",
+);
+
+export const CreateFileSessionParams = zod.strictObject({
+  fileSystemId: zod
+    .string()
+    .min(createFileSessionPathFileSystemIdMin)
+    .max(createFileSessionPathFileSystemIdMax)
+    .regex(createFileSessionPathFileSystemIdRegExp)
+    .describe("File system TypeID."),
+  accessPointId: zod
+    .string()
+    .min(createFileSessionPathAccessPointIdMin)
+    .max(createFileSessionPathAccessPointIdMax)
+    .regex(createFileSessionPathAccessPointIdRegExp)
+    .describe("Access point TypeID."),
+});
+
+export const CreateFileSessionBodySchema = CreateFileSessionBody;

@@ -17,9 +17,11 @@ import type {
   AccessPointListResponseBody,
   AccessPointResource,
   CreateAccessPointRequestBody,
+  CreateFileSessionBody,
   CreateFileSystemRequestBody,
   CreateMountTargetRequestBody,
   Error,
+  FileSession,
   FileSystemId,
   FileSystemListResponseBody,
   FileSystemResource,
@@ -803,4 +805,76 @@ export const deleteAccessPoint = async (
     undefined,
   )) as deleteAccessPointResponse["data"];
   return { data, status: res.status, headers: res.headers } as deleteAccessPointResponse;
+};
+
+export type createFileSessionResponse200 = {
+  data: FileSession;
+  status: 200;
+};
+
+export type createFileSessionResponseDefault = {
+  data: Error;
+  status: Exclude<HTTPStatusCodes, 200>;
+};
+
+export type createFileSessionResponseSuccess = createFileSessionResponse200 & {
+  headers: Headers;
+};
+export type createFileSessionResponseError = createFileSessionResponseDefault & {
+  headers: Headers;
+};
+
+export type createFileSessionResponse =
+  | createFileSessionResponseSuccess
+  | createFileSessionResponseError;
+
+export const getCreateFileSessionUrl = (
+  fileSystemId: FileSystemId,
+  accessPointId: AccessPointId,
+) => {
+  return `https://filestorage.leaflow.cloud/api/v1/file-systems/${encodeURIComponent(String(fileSystemId))}/access-points/${encodeURIComponent(String(accessPointId))}/file-sessions`;
+};
+
+/**
+ * Authorizes a single operation class at the regional HTTPS gateway for this access point.
+ * @summary Create a short-lived file access session
+ */
+export const createFileSession = async (
+  fileSystemId: FileSystemId,
+  accessPointId: AccessPointId,
+  createFileSessionBody: CreateFileSessionBody,
+  options?: RequestInit,
+  fetchFn?: typeof globalThis.fetch,
+): Promise<createFileSessionResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await (fetchFn ?? fetch)(getCreateFileSessionUrl(fileSystemId, accessPointId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(createFileSessionBody),
+  });
+  const data: createFileSessionResponse["data"] = (await decodeResponse(
+    res,
+    { "200": "json", default: "json" },
+    {},
+  )) as createFileSessionResponse["data"];
+  return { data, status: res.status, headers: res.headers } as createFileSessionResponse;
 };
