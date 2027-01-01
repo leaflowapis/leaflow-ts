@@ -1083,14 +1083,17 @@ export const PortForwardLbStrategy = {
   wrr: "wrr",
 } as const;
 
+/**
+ * A forwarding rule. Poll by ID while pending or allocated. Use public_endpoint once the listener is active.
+ */
 export interface PortForward {
   id: string;
   project_id: string;
   owner_resource_id: string;
   region_code: string;
-  ip_pool_id: string;
-  public_ip: string;
-  public_port: number;
+  public_ip?: string;
+  public_port?: number;
+  /** Public host and port, available after the first successful activation. */
   public_endpoint?: string;
   target_port: number;
   allowed_cidrs?: string[];
@@ -1100,6 +1103,7 @@ export interface PortForward {
   ready_endpoint_count: number;
   draining_endpoint_count: number;
   enabled: boolean;
+  /** Pending while synchronizing, allocated while awaiting first activation, active once applied, or suspended. */
   status: string;
   bytes_in: number;
   bytes_out: number;
@@ -1113,20 +1117,13 @@ export interface PortForwardListResponse {
   [key: string]: unknown;
 }
 
-/**
- * Target resource type when used through the collection endpoint.
- */
 export type CreatePortForwardRequestTargetType =
   (typeof CreatePortForwardRequestTargetType)[keyof typeof CreatePortForwardRequestTargetType];
 
 export const CreatePortForwardRequestTargetType = {
   agent: "agent",
   application: "application",
-  app: "app",
-  service: "service",
   pod: "pod",
-  replica: "replica",
-  container: "container",
 } as const;
 
 export type CreatePortForwardRequestLbStrategy =
@@ -1138,24 +1135,17 @@ export const CreatePortForwardRequestLbStrategy = {
 } as const;
 
 export interface CreatePortForwardRequest {
-  /** Target resource type when used through the collection endpoint. */
-  target_type?: CreatePortForwardRequestTargetType;
-  /** Target resource identifier when used through the collection endpoint. */
-  target_id?: string;
-  /** Optional IP pool identifier. */
-  ip_pool_id?: string;
+  target_type: CreatePortForwardRequestTargetType;
+  /** @minLength 1 */
+  target_id: string;
   /**
    * @minimum 1
    * @maximum 65535
    */
   target_port: number;
+  allowed_cidrs?: string[];
+  tcp_only?: boolean;
   lb_strategy?: CreatePortForwardRequestLbStrategy;
-  /**
-   * @minimum 1
-   * @maximum 65535
-   */
-  preferred_port?: number;
-  [key: string]: unknown;
 }
 
 export type BindPortForwardRequestLbStrategy =
@@ -1167,20 +1157,14 @@ export const BindPortForwardRequestLbStrategy = {
 } as const;
 
 export interface BindPortForwardRequest {
-  /** Optional IP pool identifier. */
-  ip_pool_id?: string;
   /**
    * @minimum 1
    * @maximum 65535
    */
   target_port?: number;
+  allowed_cidrs?: string[];
+  tcp_only?: boolean;
   lb_strategy?: BindPortForwardRequestLbStrategy;
-  /**
-   * @minimum 1
-   * @maximum 65535
-   */
-  preferred_port?: number;
-  [key: string]: unknown;
 }
 
 export type MCPServerType = (typeof MCPServerType)[keyof typeof MCPServerType];
@@ -2454,7 +2438,6 @@ export interface UpdatePortForwardRequest {
   target_port?: number;
   allowed_cidrs?: string[];
   enabled?: boolean;
-  [key: string]: unknown;
 }
 
 export interface AccessLogEntry {

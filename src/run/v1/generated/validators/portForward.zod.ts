@@ -19,29 +19,39 @@
  */
 import * as zod from "zod";
 
-export const PortForward = zod.strictObject({
-  id: zod.string(),
-  project_id: zod.string(),
-  owner_resource_id: zod.string(),
-  region_code: zod.string(),
-  ip_pool_id: zod.string(),
-  public_ip: zod.string(),
-  public_port: zod.int(),
-  public_endpoint: zod.string().optional(),
-  target_port: zod.int(),
-  allowed_cidrs: zod.array(zod.string()).optional(),
-  tcp_only: zod.boolean().optional(),
-  lb_strategy: zod.enum(["p2c", "wrr"]),
-  endpoint_count: zod.int(),
-  ready_endpoint_count: zod.int(),
-  draining_endpoint_count: zod.int(),
-  enabled: zod.boolean(),
-  status: zod.string(),
-  bytes_in: zod.int(),
-  bytes_out: zod.int(),
-  created_at: zod.iso.datetime({ offset: true }),
-  updated_at: zod.iso.datetime({ offset: true }),
-});
+export const PortForward = zod
+  .strictObject({
+    id: zod.string(),
+    project_id: zod.string(),
+    owner_resource_id: zod.string(),
+    region_code: zod.string(),
+    public_ip: zod.string().optional(),
+    public_port: zod.int().optional(),
+    public_endpoint: zod
+      .string()
+      .optional()
+      .describe("Public host and port, available after the first successful activation."),
+    target_port: zod.int(),
+    allowed_cidrs: zod.array(zod.string()).optional(),
+    tcp_only: zod.boolean().optional(),
+    lb_strategy: zod.enum(["p2c", "wrr"]),
+    endpoint_count: zod.int(),
+    ready_endpoint_count: zod.int(),
+    draining_endpoint_count: zod.int(),
+    enabled: zod.boolean(),
+    status: zod
+      .string()
+      .describe(
+        "Pending while synchronizing, allocated while awaiting first activation, active once applied, or suspended.",
+      ),
+    bytes_in: zod.int(),
+    bytes_out: zod.int(),
+    created_at: zod.iso.datetime({ offset: true }),
+    updated_at: zod.iso.datetime({ offset: true }),
+  })
+  .describe(
+    "A forwarding rule. Poll by ID while pending or allocated. Use public_endpoint once the listener is active.",
+  );
 
 export type PortForward = zod.input<typeof PortForward>;
 export type PortForwardOutput = zod.output<typeof PortForward>;

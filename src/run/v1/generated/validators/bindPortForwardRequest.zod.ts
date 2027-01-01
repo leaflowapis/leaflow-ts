@@ -21,14 +21,14 @@ import * as zod from "zod";
 
 export const bindPortForwardRequestTargetPortMax = 65535;
 
+export const bindPortForwardRequestTcpOnlyDefault = false;
 export const bindPortForwardRequestLbStrategyDefault = `p2c`;
-export const bindPortForwardRequestPreferredPortMax = 65535;
 
 export const BindPortForwardRequest = zod.strictObject({
-  ip_pool_id: zod.string().optional().describe("Optional IP pool identifier."),
   target_port: zod.int().min(1).max(bindPortForwardRequestTargetPortMax).optional(),
+  allowed_cidrs: zod.array(zod.string()).optional(),
+  tcp_only: zod.boolean().default(bindPortForwardRequestTcpOnlyDefault),
   lb_strategy: zod.enum(["p2c", "wrr"]).default(bindPortForwardRequestLbStrategyDefault),
-  preferred_port: zod.int().min(1).max(bindPortForwardRequestPreferredPortMax).optional(),
 });
 
 export type BindPortForwardRequest = zod.input<typeof BindPortForwardRequest>;

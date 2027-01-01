@@ -21,22 +21,16 @@ import * as zod from "zod";
 
 export const createPortForwardRequestTargetPortMax = 65535;
 
+export const createPortForwardRequestTcpOnlyDefault = false;
 export const createPortForwardRequestLbStrategyDefault = `p2c`;
-export const createPortForwardRequestPreferredPortMax = 65535;
 
 export const CreatePortForwardRequest = zod.strictObject({
-  target_type: zod
-    .enum(["agent", "application", "app", "service", "pod", "replica", "container"])
-    .optional()
-    .describe("Target resource type when used through the collection endpoint."),
-  target_id: zod
-    .string()
-    .optional()
-    .describe("Target resource identifier when used through the collection endpoint."),
-  ip_pool_id: zod.string().optional().describe("Optional IP pool identifier."),
+  target_type: zod.enum(["agent", "application", "pod"]),
+  target_id: zod.string().min(1),
   target_port: zod.int().min(1).max(createPortForwardRequestTargetPortMax),
+  allowed_cidrs: zod.array(zod.string()).optional(),
+  tcp_only: zod.boolean().default(createPortForwardRequestTcpOnlyDefault),
   lb_strategy: zod.enum(["p2c", "wrr"]).default(createPortForwardRequestLbStrategyDefault),
-  preferred_port: zod.int().min(1).max(createPortForwardRequestPreferredPortMax).optional(),
 });
 
 export type CreatePortForwardRequest = zod.input<typeof CreatePortForwardRequest>;
