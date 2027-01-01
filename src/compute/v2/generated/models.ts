@@ -3,8 +3,8 @@
  * Do not edit manually.
  * Leaflow Compute API
  * Virtual machine instances, instance families and types, launch templates, public and private images, and compute
- * quotas. Block storage volumes live in the Block Storage API, virtual networks/ports/floating IPs/PrivateLink live
- * in the Fabric API, and canonical regions/availability zones live in the Location API.
+ * quotas. Use Fabric to manage networks, ports and floating IPs, Block Storage for volumes, PrivateLink for private
+ * endpoints, and Location for regions and availability zones.
  *
  * ## Authentication
  *
@@ -16,8 +16,7 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing
  *   Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them
- *   from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with
- *   `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource
+ *   from Billing with the `BillingComponent` the catalogs declare. Complete the Checkout Session in Billing. A resource
  *   whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409
  *   `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
@@ -683,7 +682,7 @@ export interface Instance {
   image?: ImageSummary | null;
   instance_type_id: InstanceTypeId;
   /**
-   * IPv6 address of the primary network interface; null when no IPv6 address is assigned. Assigned automatically to both existing and newly created interfaces when an IPv6 CIDR block is associated with the virtual private cloud. Disassociating the block removes this address and preserves the IPv4 configuration. The guest operating system must support IPv6 automatic configuration to use it.
+   * IPv6 address of the primary port; null when no IPv6 address is assigned. When the network has an active IPv6 prefix, Fabric assigns an address from the subnet’s /64 to each port. Detaching the prefix removes the IPv6 address and preserves the IPv4 configuration. The guest operating system must support IPv6 automatic configuration to use it.
    * @nullable
    */
   ipv6_address: string | null;
@@ -732,7 +731,7 @@ export interface Instance {
    */
   order_item_id: string | null;
   /**
-   * The Billing subscription the instance renews under, with the volumes and elastic IP bought with it or for it.
+   * The Billing subscription the instance renews under, with the volumes and floating IP bought with it or for it.
    * Read it in Billing for the term end, automatic renewal and renewal. It may still be pending; its presence
    * does not imply delivery or metering. Null when no subscription is associated.
    * @nullable
@@ -967,7 +966,7 @@ export interface ExistingFloatingIp {
 }
 
 /**
- * `new` buys a floating IP in the instance's order; `existing` associates one you already hold. One address is associated with one port, so either creates only one instance.
+ * `new` buys a separate floating IP for each instance. `existing` associates the specified floating IP with the primary port and requires `count=1`.
  */
 export type InstanceFloatingIp = NewFloatingIp | ExistingFloatingIp;
 
@@ -1007,9 +1006,9 @@ export interface SuppliedPassword {
 export type PasswordChoice = GeneratedPassword | SuppliedPassword;
 
 /**
- * Every part a launch template can describe may come from `launch_template` instead: a part given here overrides the template's, and `data_volumes`, when given, replaces the template's list. After that the instance type, the boot volume and the network interface are required, each refused with 422 `INSTANCE_CREATE_INVALID` naming the field when neither gives it.
+ * Every part a launch template can describe may come from `launch_template` instead: a part given here overrides the template's, and `data_volumes`, when given, replaces the template's list. After that the instance type, the boot volume and the port are required, each refused with 422 `INSTANCE_CREATE_INVALID` naming the field when neither gives it.
  *
- * Every newly purchased component (compute capacity, boot volume, data volume and elastic IP network) requires its own `billing.price_id` from that component's Billing plan. Billing checks subscription compatibility; price IDs are never inherited between components.
+ * Every newly purchased component (compute capacity, boot volume, data volume and floating IP) requires its own `billing.price_id` from that component's Billing plan. Billing checks subscription compatibility; price IDs are never inherited between components.
  */
 export interface CreateInstanceRequestBody {
   launch_template?: LaunchTemplateReference;
@@ -1164,10 +1163,10 @@ export interface ResizeInstanceRequestBody {
  */
 export interface ResizeInstanceResponseBody {
   instance: Instance;
-  /** The Billing Checkout Session of the purchase. With deferred checkout, the customer completes it in Billing. */
+  /** The Checkout Session to complete in Billing. */
   checkout_session_id: string;
   /**
-   * The order created when checkout completes, at once for automatic checkout; null until then.
+   * The Billing order ID, null until checkout completes.
    * @nullable
    */
   order_id: string | null;
@@ -1307,10 +1306,10 @@ export interface CreateInstanceResponseBody {
    * @maxItems 20
    */
   instances: Instance[];
-  /** The Billing Checkout Session of this purchase. With deferred checkout, the customer completes it in Billing. */
+  /** The Checkout Session to complete in Billing. */
   checkout_session_id: string;
   /**
-   * The order created when checkout completes, at once for automatic checkout; null until then.
+   * The Billing order ID, null until checkout completes.
    * @nullable
    */
   order_id: string | null;
@@ -1652,10 +1651,10 @@ export interface UpdatePrivateImageRequestBody {
  */
 export interface CreatePrivateImageResponseBody {
   private_image: PrivateImageResource;
-  /** The Billing Checkout Session of this purchase. With deferred checkout, the customer completes it in Billing. */
+  /** The Checkout Session to complete in Billing. */
   checkout_session_id: string;
   /**
-   * The order created when checkout completes, at once for automatic checkout; null until then.
+   * The Billing order ID, null until checkout completes.
    * @nullable
    */
   order_id: string | null;

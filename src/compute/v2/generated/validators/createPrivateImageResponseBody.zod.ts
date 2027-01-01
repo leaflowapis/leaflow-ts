@@ -3,8 +3,8 @@
  * Do not edit manually.
  * Leaflow Compute API
  * Virtual machine instances, instance families and types, launch templates, public and private images, and compute
- * quotas. Block storage volumes live in the Block Storage API, virtual networks/ports/floating IPs/PrivateLink live
- * in the Fabric API, and canonical regions/availability zones live in the Location API.
+ * quotas. Use Fabric to manage networks, ports and floating IPs, Block Storage for volumes, PrivateLink for private
+ * endpoints, and Location for regions and availability zones.
  *
  * ## Authentication
  *
@@ -16,8 +16,7 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing
  *   Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them
- *   from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with
- *   `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource
+ *   from Billing with the `BillingComponent` the catalogs declare. Complete the Checkout Session in Billing. A resource
  *   whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409
  *   `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
@@ -42,17 +41,11 @@ import { PrivateImageResource } from "./privateImageResource.zod.js";
 export const CreatePrivateImageResponseBody = zod
   .strictObject({
     private_image: PrivateImageResource,
-    checkout_session_id: zod
-      .uuid()
-      .describe(
-        "The Billing Checkout Session of this purchase. With deferred checkout, the customer completes it in Billing.",
-      ),
+    checkout_session_id: zod.uuid().describe("The Checkout Session to complete in Billing."),
     order_id: zod
       .uuid()
       .nullable()
-      .describe(
-        "The order created when checkout completes, at once for automatic checkout; null until then.",
-      ),
+      .describe("The Billing order ID, null until checkout completes."),
   })
   .describe(
     "The new private image, `pending` until its order is accepted, and its Checkout Session.",

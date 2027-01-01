@@ -3,8 +3,8 @@
  * Do not edit manually.
  * Leaflow Compute API
  * Virtual machine instances, instance families and types, launch templates, public and private images, and compute
- * quotas. Block storage volumes live in the Block Storage API, virtual networks/ports/floating IPs/PrivateLink live
- * in the Fabric API, and canonical regions/availability zones live in the Location API.
+ * quotas. Use Fabric to manage networks, ports and floating IPs, Block Storage for volumes, PrivateLink for private
+ * endpoints, and Location for regions and availability zones.
  *
  * ## Authentication
  *
@@ -16,8 +16,7 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing
  *   Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them
- *   from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with
- *   `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource
+ *   from Billing with the `BillingComponent` the catalogs declare. Complete the Checkout Session in Billing. A resource
  *   whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409
  *   `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
@@ -105,7 +104,7 @@ export const CreateInstanceRequestBody = zod
       ),
   })
   .describe(
-    "Every part a launch template can describe may come from `launch_template` instead: a part given here overrides the template's, and `data_volumes`, when given, replaces the template's list. After that the instance type, the boot volume and the network interface are required, each refused with 422 `INSTANCE_CREATE_INVALID` naming the field when neither gives it.\n\nEvery newly purchased component (compute capacity, boot volume, data volume and elastic IP network) requires its own `billing.price_id` from that component's Billing plan. Billing checks subscription compatibility; price IDs are never inherited between components.",
+    "Every part a launch template can describe may come from `launch_template` instead: a part given here overrides the template's, and `data_volumes`, when given, replaces the template's list. After that the instance type, the boot volume and the port are required, each refused with 422 `INSTANCE_CREATE_INVALID` naming the field when neither gives it.\n\nEvery newly purchased component (compute capacity, boot volume, data volume and floating IP) requires its own `billing.price_id` from that component's Billing plan. Billing checks subscription compatibility; price IDs are never inherited between components.",
   );
 
 export type CreateInstanceRequestBody = zod.input<typeof CreateInstanceRequestBody>;

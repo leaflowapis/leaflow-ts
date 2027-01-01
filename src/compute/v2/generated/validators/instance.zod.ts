@@ -3,8 +3,8 @@
  * Do not edit manually.
  * Leaflow Compute API
  * Virtual machine instances, instance families and types, launch templates, public and private images, and compute
- * quotas. Block storage volumes live in the Block Storage API, virtual networks/ports/floating IPs/PrivateLink live
- * in the Fabric API, and canonical regions/availability zones live in the Location API.
+ * quotas. Use Fabric to manage networks, ports and floating IPs, Block Storage for volumes, PrivateLink for private
+ * endpoints, and Location for regions and availability zones.
  *
  * ## Authentication
  *
@@ -16,8 +16,7 @@
  *
  * - **Purchases.** A purchase returns the new resources `pending`, with the `checkout_session_id` of its Billing
  *   Checkout Session and, once checkout completes, its `order_id`. Compute returns no prices or amounts; read them
- *   from Billing with the `BillingComponent` the catalogs declare. Omit `checkout` to pay within the request; with
- *   `checkout.mode` set to `deferred`, nothing is created until the customer completes checkout in Billing. A resource
+ *   from Billing with the `BillingComponent` the catalogs declare. Complete the Checkout Session in Billing. A resource
  *   whose purchase fails ends `failed` with `failure_reason`, and a charge already taken is refunded.
  * - **Quotas.** A request that adds to what a project holds in a region is refused with 409
  *   `COMPUTE_PROJECT_QUOTA_EXCEEDED` when it would exceed the project's quota; read the limits with `list-quotas`.
@@ -90,7 +89,7 @@ export const Instance = zod.strictObject({
     .string()
     .nullable()
     .describe(
-      "IPv6 address of the primary network interface; null when no IPv6 address is assigned. Assigned automatically to both existing and newly created interfaces when an IPv6 CIDR block is associated with the virtual private cloud. Disassociating the block removes this address and preserves the IPv4 configuration. The guest operating system must support IPv6 automatic configuration to use it.",
+      "IPv6 address of the primary port; null when no IPv6 address is assigned. When the network has an active IPv6 prefix, Fabric assigns an address from the subnet’s /64 to each port. Detaching the prefix removes the IPv6 address and preserves the IPv4 configuration. The guest operating system must support IPv6 automatic configuration to use it.",
     ),
   labels: zod
     .record(zod.string(), zod.string().max(instanceLabelsMaxOne))
@@ -175,7 +174,7 @@ export const Instance = zod.strictObject({
     .uuid()
     .nullable()
     .describe(
-      "The Billing subscription the instance renews under, with the volumes and elastic IP bought with it or for it.\nRead it in Billing for the term end, automatic renewal and renewal. It may still be pending; its presence\ndoes not imply delivery or metering. Null when no subscription is associated.",
+      "The Billing subscription the instance renews under, with the volumes and floating IP bought with it or for it.\nRead it in Billing for the term end, automatic renewal and renewal. It may still be pending; its presence\ndoes not imply delivery or metering. Null when no subscription is associated.",
     ),
   subscription_item_id: zod
     .uuid()
