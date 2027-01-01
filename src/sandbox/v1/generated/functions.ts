@@ -10,15 +10,22 @@
  * Every management request carries a project-scoped bearer token (`bearerAuth`). Neither the path
  * nor headers carry a `project_id`; the current project is determined by the token.
  *
- * For direct programmatic sandbox creation and execution via the E2B-compatible regional API
- * endpoint (`e2b_api_url` on each `Region`), create a project API key via `POST /api/v1/api-keys`
- * and pass it as `X-API-Key`.
+ * ## Regional runtime
+ *
+ * The regional runtime supports a subset of the E2B API. Choose a region from `GET /api/v1/regions`
+ * and pass its `id` as `region_id` to `POST /api/v1/api-keys`. A key belongs to one project and
+ * one region. To use another region, create a separate key.
+ *
+ * For E2B clients, set `E2B_API_KEY` to the returned `secret` and `E2B_DOMAIN` to the matching
+ * region's `domain`. For direct HTTP calls, send `X-API-Key` to that region's `endpoint`.
+ * If the region or its address is missing, refresh the region list before connecting.
+ * Do not send the project bearer token to the runtime.
  *
  * ## Resource Identifiers
  *
  * - Sandboxes use DNS-safe lowercase identifiers (`sbx-<26-char-crockford-base32>`) so hostnames
  *   such as `{port}-{sandboxId}.{sandboxDomain}` remain RFC 1123 and wildcard-TLS compliant.
- * - Regions use Compute region identifiers (`region_...`).
+ * - Regions use Sandbox region identifiers (`region_...`).
  * - Templates use `sbxtpl_...` identifiers and API keys use `sbxkey_...` identifiers.
  * OpenAPI spec version: 1.0.0
  */
@@ -33,11 +40,8 @@ import type {
   CreateSandboxRequest,
   CreateTemplateHeaders,
   CreateTemplateRequest,
-  EnableSandboxRequest,
   EnablementResource,
   Error,
-  ExecSandboxRequest,
-  ExecSandboxResponse,
   ExtendSandboxRequest,
   GetTemplateBuildParams,
   GetUsageSummaryParams,
@@ -259,34 +263,12 @@ export const getEnableSandboxUrl = () => {
  * @summary Enable Sandbox for the current project
  */
 export const enableSandbox = async (
-  enableSandboxRequest?: EnableSandboxRequest,
   options?: RequestInit,
   fetchFn?: typeof globalThis.fetch,
 ): Promise<enableSandboxResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   const res = await (fetchFn ?? fetch)(getEnableSandboxUrl(), {
     ...options,
     method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(enableSandboxRequest),
   });
   const data: enableSandboxResponse["data"] = (await decodeResponse(
     res,
@@ -749,8 +731,8 @@ export const getIssueSandboxAccessTokenUrl = (sandboxId: string) => {
 };
 
 /**
- * Mints a short-lived signed ticket bound to this project, region, sandbox, and optional port
- * allow-list for direct browser or client access to exposed sandbox services.
+ * Mints a short-lived signed ticket bound to this project, region, sandbox, and a single purpose.
+ * Send only this ticket to the regional endpoint. Port restrictions apply to traffic tickets.
  * @summary Issue a short-lived sandbox data-plane access token
  */
 export const issueSandboxAccessToken = async (
@@ -790,76 +772,6 @@ export const issueSandboxAccessToken = async (
     {},
   )) as issueSandboxAccessTokenResponse["data"];
   return { data, status: res.status, headers: res.headers } as issueSandboxAccessTokenResponse;
-};
-
-export type execSandboxCommandResponse200 = {
-  data: ExecSandboxResponse;
-  status: 200;
-};
-
-export type execSandboxCommandResponseDefault = {
-  data: Error;
-  status: Exclude<HTTPStatusCodes, 200>;
-};
-
-export type execSandboxCommandResponseSuccess = execSandboxCommandResponse200 & {
-  headers: Headers;
-};
-export type execSandboxCommandResponseError = execSandboxCommandResponseDefault & {
-  headers: Headers;
-};
-
-export type execSandboxCommandResponse =
-  | execSandboxCommandResponseSuccess
-  | execSandboxCommandResponseError;
-
-export const getExecSandboxCommandUrl = (sandboxId: string) => {
-  return `https://sandbox.leaflow.cloud/api/v1/sandboxes/${encodeURIComponent(String(sandboxId))}:exec`;
-};
-
-/**
- * Convenience endpoint for quick console verification and non-interactive commands. Execution
- * timeout is capped at 60 seconds and combined stdout/stderr output is truncated at 1 MiB.
- * Command arguments and output are never written to audit or service logs.
- * @summary Execute a bounded non-interactive command inside a running sandbox
- */
-export const execSandboxCommand = async (
-  sandboxId: string,
-  execSandboxRequest: ExecSandboxRequest,
-  options?: RequestInit,
-  fetchFn?: typeof globalThis.fetch,
-): Promise<execSandboxCommandResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  const res = await (fetchFn ?? fetch)(getExecSandboxCommandUrl(sandboxId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(execSandboxRequest),
-  });
-  const data: execSandboxCommandResponse["data"] = (await decodeResponse(
-    res,
-    { "200": "json", default: "json" },
-    {},
-  )) as execSandboxCommandResponse["data"];
-  return { data, status: res.status, headers: res.headers } as execSandboxCommandResponse;
 };
 
 export type listTemplatesResponse200 = {
@@ -1290,6 +1202,7 @@ export const getListApiKeysUrl = (params?: ListApiKeysParams) => {
 };
 
 /**
+ * Filter by `region_id` to list keys for one region. Omit it to include all regions.
  * @summary List project Sandbox API keys
  */
 export const listApiKeys = async (
@@ -1333,9 +1246,9 @@ export const getCreateApiKeyUrl = () => {
 };
 
 /**
- * Creates a new API key for the E2B-compatible regional API. The plaintext `secret` is
- * returned only once in this creation response and cannot be retrieved again.
- * @summary Create a project Sandbox API key
+ * Use the selected region's `id` from `GET /api/v1/regions`. Save the returned `secret`
+ * at creation time. For E2B clients, pair it with the same region's `domain` as `E2B_DOMAIN`.
+ * @summary Create a Sandbox API key for one region
  */
 export const createApiKey = async (
   createApiKeyRequest: CreateApiKeyRequest,

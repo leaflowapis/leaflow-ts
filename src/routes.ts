@@ -17641,15 +17641,6 @@ export const routes = [
   {
     service: "sandbox",
     contract: "sandbox",
-    method: "POST",
-    path: "/api/v1/sandboxes/{sandboxId}:exec",
-    operationId: "exec-sandbox-command",
-    securityScheme: "ScopedToken",
-    upstreamUrl: "https://sandbox.leaflow.cloud",
-  },
-  {
-    service: "sandbox",
-    contract: "sandbox",
     method: "GET",
     path: "/api/v1/templates",
     operationId: "list-templates",

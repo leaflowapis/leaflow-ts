@@ -10,15 +10,22 @@
  * Every management request carries a project-scoped bearer token (`bearerAuth`). Neither the path
  * nor headers carry a `project_id`; the current project is determined by the token.
  *
- * For direct programmatic sandbox creation and execution via the E2B-compatible regional API
- * endpoint (`e2b_api_url` on each `Region`), create a project API key via `POST /api/v1/api-keys`
- * and pass it as `X-API-Key`.
+ * ## Regional runtime
+ *
+ * The regional runtime supports a subset of the E2B API. Choose a region from `GET /api/v1/regions`
+ * and pass its `id` as `region_id` to `POST /api/v1/api-keys`. A key belongs to one project and
+ * one region. To use another region, create a separate key.
+ *
+ * For E2B clients, set `E2B_API_KEY` to the returned `secret` and `E2B_DOMAIN` to the matching
+ * region's `domain`. For direct HTTP calls, send `X-API-Key` to that region's `endpoint`.
+ * If the region or its address is missing, refresh the region list before connecting.
+ * Do not send the project bearer token to the runtime.
  *
  * ## Resource Identifiers
  *
  * - Sandboxes use DNS-safe lowercase identifiers (`sbx-<26-char-crockford-base32>`) so hostnames
  *   such as `{port}-{sandboxId}.{sandboxDomain}` remain RFC 1123 and wildcard-TLS compliant.
- * - Regions use Compute region identifiers (`region_...`).
+ * - Regions use Sandbox region identifiers (`region_...`).
  * - Templates use `sbxtpl_...` identifiers and API keys use `sbxkey_...` identifiers.
  * OpenAPI spec version: 1.0.0
  */
@@ -26,21 +33,21 @@ export type RegionStatus = (typeof RegionStatus)[keyof typeof RegionStatus];
 
 export const RegionStatus = {
   available: "available",
-  maintenance: "maintenance",
+  draining: "draining",
   unavailable: "unavailable",
 } as const;
 
 export interface Region {
-  /** Compute region identifier (`region_...`). */
+  /** Region identifier (`region_...`) used when creating a Sandbox API key. */
   id: string;
   code: string;
   name: string;
   country_code: string;
   status: RegionStatus;
-  /** Base URL for E2B SDK and direct regional sandbox API calls. */
-  e2b_api_url: string;
-  /** Dedicated domain used for exposed sandbox ports (`{port}-{sandboxId}.{sandbox_domain}`). */
-  sandbox_domain: string;
+  /** Regional runtime base URL (`https://api.{domain}`) for direct HTTP requests. */
+  endpoint?: string;
+  /** Bare host for `E2B_DOMAIN` and exposed ports (`{port}-{sandboxId}.{domain}`). */
+  domain?: string;
   /** @minimum 60 */
   default_idle_timeout_seconds: number;
   /** @minimum 60 */
@@ -122,11 +129,6 @@ export interface EnablementResource {
   enablement: Enablement;
 }
 
-export interface EnableSandboxRequest {
-  return_url?: string;
-  cancel_url?: string;
-}
-
 export type SandboxStatus = (typeof SandboxStatus)[keyof typeof SandboxStatus];
 
 export const SandboxStatus = {
@@ -138,20 +140,6 @@ export const SandboxStatus = {
   stopping: "stopping",
   stopped: "stopped",
   failed: "failed",
-} as const;
-
-export type SandboxStopReason = (typeof SandboxStopReason)[keyof typeof SandboxStopReason];
-
-export const SandboxStopReason = {
-  user_killed: "user_killed",
-  timeout: "timeout",
-  idle_timeout: "idle_timeout",
-  max_lifetime: "max_lifetime",
-  quota_exceeded: "quota_exceeded",
-  billing_suspended: "billing_suspended",
-  admin_terminated: "admin_terminated",
-  node_failed: "node_failed",
-  create_failed: "create_failed",
 } as const;
 
 export type EgressPolicy = (typeof EgressPolicy)[keyof typeof EgressPolicy];
@@ -172,7 +160,16 @@ export interface Sandbox {
   template_id: string;
   template_alias: string;
   status: SandboxStatus;
-  stop_reason: SandboxStopReason | null;
+  /**
+   * Why the sandbox stopped. Common values include `user_killed`, `timeout`,
+   * `idle_timeout`, `max_lifetime`, `quota_exceeded`, `billing_suspended`,
+   * `billing_terminated`, `admin_terminated`, `project_deleted`, `reconciled`,
+   * `node_failed`, `create_failed`, `template_build_missing`, and `no_capacity`.
+   * Operator terminations may include a detail suffix, for example
+   * `admin_terminated:<reason>`.
+   * @nullable
+   */
+  stop_reason: string | null;
   /** @minimum 1 */
   vcpu: number;
   /** @minimum 128 */
@@ -180,14 +177,14 @@ export interface Sandbox {
   /** @minimum 1 */
   disk_gib: number;
   /**
-   * TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<sandbox_domain>), snapshotted from the template at creation time.
+   * TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<domain>), snapshotted from the template at creation time.
    * @items.minimum 1
    * @items.maximum 65535
    */
   exposed_ports?: number[];
   egress_policy: EgressPolicy;
-  sandbox_domain: string;
-  e2b_api_url: string;
+  domain?: string;
+  endpoint?: string;
   metadata: SandboxMetadata;
   /** @minimum 10 */
   timeout_seconds: number;
@@ -251,6 +248,18 @@ export interface CreateSandboxRequest {
    */
   template: string;
   /**
+   * Online vCPUs. Defaults to the template value. A fixed template accepts only its default.
+   * @minimum 1
+   * @maximum 32
+   */
+  vcpu?: number;
+  /**
+   * Total memory in MiB. Defaults to the template value and can grow in 128 MiB steps up to the template maximum.
+   * @minimum 256
+   * @maximum 65536
+   */
+  memory_mib?: number;
+  /**
    * @minimum 10
    * @maximum 86400
    */
@@ -268,6 +277,20 @@ export interface CreateSandboxRequest {
 
 export interface ResumeSandboxRequest {
   /**
+   * Online vCPUs after resume. Defaults to the paused count, subject to the project limit.
+   * @minimum 1
+   * @maximum 32
+   */
+  vcpu?: number;
+  /**
+   * Target memory in MiB. A memory restore may retain more than requested. The response reports the effective size.
+   * @minimum 256
+   * @maximum 65536
+   */
+  memory_mib?: number;
+  /** Restore the saved process state when available. Set false to boot from the saved filesystem and discard process state. */
+  memory?: boolean;
+  /**
    * @minimum 10
    * @maximum 86400
    */
@@ -282,7 +305,21 @@ export interface ExtendSandboxRequest {
   timeout_seconds: number;
 }
 
+/**
+ * Authorize application traffic, read-only file access or command execution.
+ */
+export type IssueSandboxAccessTokenRequestPurpose =
+  (typeof IssueSandboxAccessTokenRequestPurpose)[keyof typeof IssueSandboxAccessTokenRequestPurpose];
+
+export const IssueSandboxAccessTokenRequestPurpose = {
+  traffic: "traffic",
+  files: "files",
+  exec: "exec",
+} as const;
+
 export interface IssueSandboxAccessTokenRequest {
+  /** Authorize application traffic, read-only file access or command execution. */
+  purpose?: IssueSandboxAccessTokenRequestPurpose;
   /**
    * @maxItems 16
    * @items.minimum 1
@@ -297,6 +334,8 @@ export interface IssueSandboxAccessTokenRequest {
 }
 
 export interface SandboxAccessToken {
+  /** Regional runtime API origin for this sandbox. */
+  endpoint?: string;
   token: string;
   expires_at: string;
   ports: number[];
@@ -306,35 +345,6 @@ export interface SandboxAccessToken {
 
 export interface SandboxAccessTokenResource {
   access_token: SandboxAccessToken;
-}
-
-export interface ExecSandboxRequest {
-  /**
-   * @minLength 1
-   * @maxLength 8192
-   */
-  command: string;
-  /** @maxLength 512 */
-  cwd?: string;
-  /**
-   * Optional POSIX username to execute the command as (e.g., user or root). Defaults to user when omitted.
-   * @maxLength 32
-   * @pattern ^[a-z_][a-z0-9_-]{0,31}$
-   */
-  user?: string;
-  /**
-   * @minimum 1
-   * @maximum 60
-   */
-  timeout_seconds?: number;
-}
-
-export interface ExecSandboxResponse {
-  exit_code: number;
-  stdout: string;
-  stderr: string;
-  duration_ms: number;
-  truncated: boolean;
 }
 
 export type TemplateVisibility = (typeof TemplateVisibility)[keyof typeof TemplateVisibility];
@@ -380,9 +390,31 @@ export interface Template {
   vcpu: number;
   /** @minimum 128 */
   memory_mib: number;
+  /**
+   * Maximum vCPUs, at least vcpu and either 1 or even. Omit for fixed CPU sizing.
+   * @minimum 1
+   * @maximum 32
+   */
+  max_vcpu?: number;
+  /**
+   * Maximum memory in MiB, from memory_mib to four times that value in 128 MiB steps. Omit for fixed memory.
+   * @minimum 256
+   * @maximum 65536
+   */
+  max_memory_mib?: number;
   /** @minimum 1 */
   disk_gib: number;
   exposed_ports: number[];
+  /**
+   * Optional command executed when the sandbox starts.
+   * @nullable
+   */
+  start_command?: string | null;
+  /**
+   * Optional command used to check template readiness.
+   * @nullable
+   */
+  ready_command?: string | null;
   /** @nullable */
   readiness_port: number | null;
   /** @nullable */
@@ -511,6 +543,18 @@ export interface CreateTemplateRequest {
    */
   memory_mib: number;
   /**
+   * Maximum vCPUs, at least vcpu and either 1 or even. Omit for fixed CPU sizing.
+   * @minimum 1
+   * @maximum 16
+   */
+  max_vcpu?: number;
+  /**
+   * Maximum memory in MiB, from memory_mib to four times that value in 128 MiB steps. Omit for fixed memory.
+   * @minimum 256
+   * @maximum 32768
+   */
+  max_memory_mib?: number;
+  /**
    * @minimum 2
    * @maximum 100
    */
@@ -521,6 +565,18 @@ export interface CreateTemplateRequest {
    * @items.maximum 65535
    */
   exposed_ports?: number[];
+  /**
+   * Optional command executed when the sandbox starts.
+   * @maxLength 2048
+   * @nullable
+   */
+  start_command?: string | null;
+  /**
+   * Optional command used to check template readiness.
+   * @maxLength 2048
+   * @nullable
+   */
+  ready_command?: string | null;
   /**
    * @minimum 1
    * @maximum 65535
@@ -560,6 +616,8 @@ export const ApiKeyStatus = {
 export interface ApiKey {
   id: string;
   project_id: string;
+  /** Immutable Region.id for this key. A missing value does not grant cross-region access. */
+  region_id?: string;
   name: string;
   key_prefix: string;
   last_four: string;
@@ -585,6 +643,13 @@ export interface ApiKeyListResponse {
 
 export interface CreateApiKeyRequest {
   /**
+   * Selected Region.id (`region_...`). The binding cannot be changed.
+   * @minLength 1
+   * @maxLength 64
+   * @pattern \S
+   */
+  region_id: string;
+  /**
    * @minLength 1
    * @maxLength 80
    */
@@ -595,7 +660,7 @@ export interface CreateApiKeyRequest {
 
 export interface CreateApiKeyResponse {
   api_key: ApiKey;
-  /** Full API key secret (`sbx_live_...`). Returned only at creation time. */
+  /** One-time secret for `E2B_API_KEY` or the regional `X-API-Key` header. */
   secret: string;
 }
 
@@ -827,7 +892,19 @@ export type GetTemplateBuildParams = {
 };
 
 export type ListApiKeysParams = {
+  /**
+   * Region.id (`region_...`) the key is bound to.
+   * @minLength 1
+   * @maxLength 64
+   * @pattern \S
+   */
+  region_id?: string;
   status?: ApiKeyStatus;
+  /**
+   * Substring search query.
+   * @maxLength 128
+   */
+  q?: QueryParameter;
   /**
    * 1-based page number. Defaults to 1.
    * @minimum 1

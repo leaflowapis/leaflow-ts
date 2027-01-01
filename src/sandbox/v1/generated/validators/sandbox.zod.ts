@@ -10,22 +10,28 @@
  * Every management request carries a project-scoped bearer token (`bearerAuth`). Neither the path
  * nor headers carry a `project_id`; the current project is determined by the token.
  *
- * For direct programmatic sandbox creation and execution via the E2B-compatible regional API
- * endpoint (`e2b_api_url` on each `Region`), create a project API key via `POST /api/v1/api-keys`
- * and pass it as `X-API-Key`.
+ * ## Regional runtime
+ *
+ * The regional runtime supports a subset of the E2B API. Choose a region from `GET /api/v1/regions`
+ * and pass its `id` as `region_id` to `POST /api/v1/api-keys`. A key belongs to one project and
+ * one region. To use another region, create a separate key.
+ *
+ * For E2B clients, set `E2B_API_KEY` to the returned `secret` and `E2B_DOMAIN` to the matching
+ * region's `domain`. For direct HTTP calls, send `X-API-Key` to that region's `endpoint`.
+ * If the region or its address is missing, refresh the region list before connecting.
+ * Do not send the project bearer token to the runtime.
  *
  * ## Resource Identifiers
  *
  * - Sandboxes use DNS-safe lowercase identifiers (`sbx-<26-char-crockford-base32>`) so hostnames
  *   such as `{port}-{sandboxId}.{sandboxDomain}` remain RFC 1123 and wildcard-TLS compliant.
- * - Regions use Compute region identifiers (`region_...`).
+ * - Regions use Sandbox region identifiers (`region_...`).
  * - Templates use `sbxtpl_...` identifiers and API keys use `sbxkey_...` identifiers.
  * OpenAPI spec version: 1.0.0
  */
 import * as zod from "zod";
 import { EgressPolicy } from "./egressPolicy.zod.js";
 import { SandboxStatus } from "./sandboxStatus.zod.js";
-import { SandboxStopReason } from "./sandboxStopReason.zod.js";
 
 export const sandboxIdRegExp = new RegExp("^sbx-[0-9a-hjkmnp-tv-z]{26}$");
 
@@ -45,7 +51,12 @@ export const Sandbox = zod.strictObject({
   template_id: zod.string(),
   template_alias: zod.string(),
   status: SandboxStatus,
-  stop_reason: zod.union([SandboxStopReason, zod.null()]),
+  stop_reason: zod
+    .string()
+    .nullable()
+    .describe(
+      "Why the sandbox stopped. Common values include `user_killed`, `timeout`,\n`idle_timeout`, `max_lifetime`, `quota_exceeded`, `billing_suspended`,\n`billing_terminated`, `admin_terminated`, `project_deleted`, `reconciled`,\n`node_failed`, `create_failed`, `template_build_missing`, and `no_capacity`.\nOperator terminations may include a detail suffix, for example\n`admin_terminated:<reason>`.",
+    ),
   vcpu: zod.int().min(1),
   memory_mib: zod.int().min(sandboxMemoryMibMin),
   disk_gib: zod.int().min(1),
@@ -53,11 +64,11 @@ export const Sandbox = zod.strictObject({
     .array(zod.int().min(1).max(sandboxExposedPortsItemMax))
     .optional()
     .describe(
-      "TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<sandbox_domain>), snapshotted from the template at creation time.",
+      "TCP ports exposed on this sandbox's public hostname (https://<port>-<sandbox_id>.<domain>), snapshotted from the template at creation time.",
     ),
   egress_policy: EgressPolicy,
-  sandbox_domain: zod.string(),
-  e2b_api_url: zod.url(),
+  domain: zod.string().optional(),
+  endpoint: zod.url().optional(),
   metadata: zod.record(zod.string(), zod.string()),
   timeout_seconds: zod.int().min(sandboxTimeoutSecondsMin),
   idle_timeout_seconds: zod.int().min(sandboxIdleTimeoutSecondsMin),

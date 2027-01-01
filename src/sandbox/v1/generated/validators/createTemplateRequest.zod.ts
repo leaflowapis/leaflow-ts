@@ -10,15 +10,22 @@
  * Every management request carries a project-scoped bearer token (`bearerAuth`). Neither the path
  * nor headers carry a `project_id`; the current project is determined by the token.
  *
- * For direct programmatic sandbox creation and execution via the E2B-compatible regional API
- * endpoint (`e2b_api_url` on each `Region`), create a project API key via `POST /api/v1/api-keys`
- * and pass it as `X-API-Key`.
+ * ## Regional runtime
+ *
+ * The regional runtime supports a subset of the E2B API. Choose a region from `GET /api/v1/regions`
+ * and pass its `id` as `region_id` to `POST /api/v1/api-keys`. A key belongs to one project and
+ * one region. To use another region, create a separate key.
+ *
+ * For E2B clients, set `E2B_API_KEY` to the returned `secret` and `E2B_DOMAIN` to the matching
+ * region's `domain`. For direct HTTP calls, send `X-API-Key` to that region's `endpoint`.
+ * If the region or its address is missing, refresh the region list before connecting.
+ * Do not send the project bearer token to the runtime.
  *
  * ## Resource Identifiers
  *
  * - Sandboxes use DNS-safe lowercase identifiers (`sbx-<26-char-crockford-base32>`) so hostnames
  *   such as `{port}-{sandboxId}.{sandboxDomain}` remain RFC 1123 and wildcard-TLS compliant.
- * - Regions use Compute region identifiers (`region_...`).
+ * - Regions use Sandbox region identifiers (`region_...`).
  * - Templates use `sbxtpl_...` identifiers and API keys use `sbxkey_...` identifiers.
  * OpenAPI spec version: 1.0.0
  */
@@ -43,12 +50,21 @@ export const createTemplateRequestVcpuMax = 16;
 export const createTemplateRequestMemoryMibMin = 256;
 export const createTemplateRequestMemoryMibMax = 32768;
 
+export const createTemplateRequestMaxVcpuMax = 16;
+
+export const createTemplateRequestMaxMemoryMibMin = 256;
+export const createTemplateRequestMaxMemoryMibMax = 32768;
+
 export const createTemplateRequestDiskGibMin = 2;
 export const createTemplateRequestDiskGibMax = 100;
 
 export const createTemplateRequestExposedPortsItemMax = 65535;
 
 export const createTemplateRequestExposedPortsMax = 16;
+
+export const createTemplateRequestStartCommandMax = 2048;
+
+export const createTemplateRequestReadyCommandMax = 2048;
 
 export const createTemplateRequestReadinessPortMax = 65535;
 
@@ -77,11 +93,35 @@ export const CreateTemplateRequest = zod.strictObject({
     .int()
     .min(createTemplateRequestMemoryMibMin)
     .max(createTemplateRequestMemoryMibMax),
+  max_vcpu: zod
+    .int()
+    .min(1)
+    .max(createTemplateRequestMaxVcpuMax)
+    .optional()
+    .describe("Maximum vCPUs, at least vcpu and either 1 or even. Omit for fixed CPU sizing."),
+  max_memory_mib: zod
+    .int()
+    .min(createTemplateRequestMaxMemoryMibMin)
+    .max(createTemplateRequestMaxMemoryMibMax)
+    .optional()
+    .describe(
+      "Maximum memory in MiB, from memory_mib to four times that value in 128 MiB steps. Omit for fixed memory.",
+    ),
   disk_gib: zod.int().min(createTemplateRequestDiskGibMin).max(createTemplateRequestDiskGibMax),
   exposed_ports: zod
     .array(zod.int().min(1).max(createTemplateRequestExposedPortsItemMax))
     .max(createTemplateRequestExposedPortsMax)
     .optional(),
+  start_command: zod
+    .string()
+    .max(createTemplateRequestStartCommandMax)
+    .nullish()
+    .describe("Optional command executed when the sandbox starts."),
+  ready_command: zod
+    .string()
+    .max(createTemplateRequestReadyCommandMax)
+    .nullish()
+    .describe("Optional command used to check template readiness."),
   readiness_port: zod.int().min(1).max(createTemplateRequestReadinessPortMax).nullish(),
   readiness_path: zod.string().max(createTemplateRequestReadinessPathMax).nullish(),
   dns_servers: zod

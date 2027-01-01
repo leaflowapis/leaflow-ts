@@ -10,15 +10,22 @@
  * Every management request carries a project-scoped bearer token (`bearerAuth`). Neither the path
  * nor headers carry a `project_id`; the current project is determined by the token.
  *
- * For direct programmatic sandbox creation and execution via the E2B-compatible regional API
- * endpoint (`e2b_api_url` on each `Region`), create a project API key via `POST /api/v1/api-keys`
- * and pass it as `X-API-Key`.
+ * ## Regional runtime
+ *
+ * The regional runtime supports a subset of the E2B API. Choose a region from `GET /api/v1/regions`
+ * and pass its `id` as `region_id` to `POST /api/v1/api-keys`. A key belongs to one project and
+ * one region. To use another region, create a separate key.
+ *
+ * For E2B clients, set `E2B_API_KEY` to the returned `secret` and `E2B_DOMAIN` to the matching
+ * region's `domain`. For direct HTTP calls, send `X-API-Key` to that region's `endpoint`.
+ * If the region or its address is missing, refresh the region list before connecting.
+ * Do not send the project bearer token to the runtime.
  *
  * ## Resource Identifiers
  *
  * - Sandboxes use DNS-safe lowercase identifiers (`sbx-<26-char-crockford-base32>`) so hostnames
  *   such as `{port}-{sandboxId}.{sandboxDomain}` remain RFC 1123 and wildcard-TLS compliant.
- * - Regions use Compute region identifiers (`region_...`).
+ * - Regions use Sandbox region identifiers (`region_...`).
  * - Templates use `sbxtpl_...` identifiers and API keys use `sbxkey_...` identifiers.
  * OpenAPI spec version: 1.0.0
  */
@@ -29,10 +36,6 @@ import { CreateApiKeyRequest } from "./validators/createApiKeyRequest.zod.js";
 import { CreateSandboxRequest } from "./validators/createSandboxRequest.zod.js";
 
 import { CreateTemplateRequest } from "./validators/createTemplateRequest.zod.js";
-
-import { EnableSandboxRequest } from "./validators/enableSandboxRequest.zod.js";
-
-import { ExecSandboxRequest } from "./validators/execSandboxRequest.zod.js";
 
 import { ExtendSandboxRequest } from "./validators/extendSandboxRequest.zod.js";
 
@@ -54,14 +57,6 @@ export const GetRegionParams = zod.strictObject({
     .max(getRegionPathRegionIdMax)
     .describe("Region identifier (`region_...`)."),
 });
-
-/**
- * Initiates or confirms Sandbox enablement for the project. May return `status: pending_payment`
- * with a `checkout_session_id` when billing checkout completion is required, or `status: active`
- * when activation completes immediately.
- * @summary Enable Sandbox for the current project
- */
-export const EnableSandboxBody = EnableSandboxRequest;
 
 /**
  * @summary List sandboxes in the current project
@@ -195,8 +190,8 @@ export const ExtendSandboxParams = zod.strictObject({
 export const ExtendSandboxBody = ExtendSandboxRequest;
 
 /**
- * Mints a short-lived signed ticket bound to this project, region, sandbox, and optional port
- * allow-list for direct browser or client access to exposed sandbox services.
+ * Mints a short-lived signed ticket bound to this project, region, sandbox, and a single purpose.
+ * Send only this ticket to the regional endpoint. Port restrictions apply to traffic tickets.
  * @summary Issue a short-lived sandbox data-plane access token
  */
 export const issueSandboxAccessTokenPathSandboxIdRegExp = new RegExp(
@@ -211,23 +206,6 @@ export const IssueSandboxAccessTokenParams = zod.strictObject({
 });
 
 export const IssueSandboxAccessTokenBody = IssueSandboxAccessTokenRequest;
-
-/**
- * Convenience endpoint for quick console verification and non-interactive commands. Execution
- * timeout is capped at 60 seconds and combined stdout/stderr output is truncated at 1 MiB.
- * Command arguments and output are never written to audit or service logs.
- * @summary Execute a bounded non-interactive command inside a running sandbox
- */
-export const execSandboxCommandPathSandboxIdRegExp = new RegExp("^sbx-[0-9a-hjkmnp-tv-z]{26}$");
-
-export const ExecSandboxCommandParams = zod.strictObject({
-  sandboxId: zod
-    .string()
-    .regex(execSandboxCommandPathSandboxIdRegExp)
-    .describe("DNS-safe sandbox identifier (`sbx-...`)."),
-});
-
-export const ExecSandboxCommandBody = ExecSandboxRequest;
 
 /**
  * @summary List public and project-private templates
@@ -373,8 +351,14 @@ export const RebuildTemplateParams = zod.strictObject({
 export const RebuildTemplateBody = RebuildTemplateRequest;
 
 /**
+ * Filter by `region_id` to list keys for one region. Omit it to include all regions.
  * @summary List project Sandbox API keys
  */
+export const listApiKeysQueryRegionIdMax = 64;
+
+export const listApiKeysQueryRegionIdRegExp = new RegExp("\\S");
+export const listApiKeysQueryQMax = 128;
+
 export const listApiKeysQueryPageDefault = 1;
 export const listApiKeysQueryPageMax = 2147483647;
 
@@ -382,7 +366,15 @@ export const listApiKeysQueryPageSizeDefault = 50;
 export const listApiKeysQueryPageSizeMax = 200;
 
 export const ListApiKeysQueryParams = zod.strictObject({
+  region_id: zod
+    .string()
+    .min(1)
+    .max(listApiKeysQueryRegionIdMax)
+    .regex(listApiKeysQueryRegionIdRegExp)
+    .optional()
+    .describe("Region.id (`region_...`) the key is bound to."),
   status: zod.enum(["active", "revoked"]).optional(),
+  q: zod.string().max(listApiKeysQueryQMax).optional().describe("Substring search query."),
   page: zod
     .int()
     .min(1)
@@ -398,9 +390,9 @@ export const ListApiKeysQueryParams = zod.strictObject({
 });
 
 /**
- * Creates a new API key for the E2B-compatible regional API. The plaintext `secret` is
- * returned only once in this creation response and cannot be retrieved again.
- * @summary Create a project Sandbox API key
+ * Use the selected region's `id` from `GET /api/v1/regions`. Save the returned `secret`
+ * at creation time. For E2B clients, pair it with the same region's `domain` as `E2B_DOMAIN`.
+ * @summary Create a Sandbox API key for one region
  */
 export const CreateApiKeyBody = CreateApiKeyRequest;
 
